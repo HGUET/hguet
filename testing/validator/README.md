@@ -26,3 +26,7 @@ production HTTPS transport or public cluster finality.
 See the [workflow](../../.github/workflows/validator-local.yml) for exact
 commands and environment. The initial result is pending. No broader validator,
 v1, token/CPI, or real ALT cooldown timing claim.
+
+## Isolation regression
+
+The initial run 46093200272 stopped before validator startup because inherited sysfs exposed host interface names. The guard now queries the current kernel namespace using socket.if_nameindex() and requires its namespace identity to differ from the parent. Evidence records both namespace identities and interfaces. It still refuses to start unless the only interface is loopback. Retry pending.

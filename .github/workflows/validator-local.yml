@@ -48,7 +48,9 @@ jobs:
         shell: bash
         run: |
           python_path="$(command -v python)"
+          parent_netns="$(readlink /proc/self/ns/net)"
           sudo unshare --net -- bash -c 'ip link set lo up; exec "$@"' _ "$python_path" testing/validator/run.py \
+            --parent-netns "$parent_netns" \
             --validator "$HGUET_VALIDATOR" --hguet "$PWD/target/debug/hguet" \
             --replay "$PWD/target/debug/examples/validator_history" --out "$HGUET_EVIDENCE"
       - name: Preserve evidence excluding ephemeral ledger and keys

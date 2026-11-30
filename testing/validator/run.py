@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import socket
 import subprocess
 import time
 import urllib.request
@@ -102,6 +103,7 @@ def main():
     p.add_argument("--hguet", type=Path, required=True)
     p.add_argument("--replay", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--parent-netns", required=True)
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     out = args.out.resolve()
@@ -116,7 +118,18 @@ def main():
     save()
     # This script is only run in a fresh Linux network namespace with loopback up.
     # Refuse even a caller's ordinary host namespace with non-loopback interfaces.
-    assert sorted(os.listdir("/sys/class/net")) == ["lo"], "isolated loopback namespace required"
+    # Query the kernel in the current network namespace, not the inherited
+    # sysfs mount (which may still show host interfaces after unshare).
+    interfaces = sorted(name for _, name in socket.if_nameindex())
+    current_netns = os.readlink("/proc/self/ns/net")
+    record["isolation"] = {"interfaces": interfaces, "network_namespace": current_netns,
+                           "parent_namespace": args.parent_netns}
+    if interfaces != ["lo"] or current_netns == args.parent_netns:
+        record["acceptance"] = "FAIL"
+        record["error"] = "isolated loopback namespace required"
+        save()
+        raise RuntimeError(record["error"])
+    save()
     home = out / "temporary-home"
     home.mkdir()
     with (out / "validator.log").open("wb") as log:

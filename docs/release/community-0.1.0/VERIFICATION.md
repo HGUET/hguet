@@ -91,3 +91,7 @@ Exact source e265036de6d0c6950c05fa4f25d4d0dc1cf9411e: [full Runtime SUCCESS](ht
 ## First ASan fuzz smoke
 
 Exact source 36b3bcbd442ff9ad52202552c2e74a4dd681c13f: [fuzz CI SUCCESS](https://github.com/HGUET/hguet/actions/runs/46090470828), [artifact 15240219223](https://github.com/HGUET/hguet/actions/runs/46090470828/artifacts/15240219223). All 506 file hashes match, ZIP SHA-256 `8b94043e9421363a1788b2fc7b80bb7f1f727e566d8bf6a9ec2b6fc84825fd45`. Wire 20,000 runs, cov=1527, ft=2584, corp=215; reports 20,000 runs, cov=3580, ft=6395, corp=263. No saved crash files. ASan on nightly-2026-10-01 (rustc 1.101.0-nightly, 21b707e3f), cargo-fuzz 0.13.2. Bounded smoke only, no source-coverage percentage. Full Runtime passed at 0eb3e4b. Local Agave validator harness added subsequently; hosted execution pending.
+
+## Agave first attempt — failure retained
+
+At 9b00b17360ffee351dd6095ae7aa3a803de3bbef Runtime, PQ and ASan workflows succeeded (46093200284, 46093200287, 46093200290). Agave workflow 46093200272 failed before launching the validator at the sysfs interface guard. The guard is corrected to use current kernel interface enumeration and compare parent/child namespace identities. This does not relax isolation. No validator execution pass is claimed until the retry completes.
