@@ -37,8 +37,11 @@ jobs:
       - name: Run measurements without network
         shell: bash
         run: |
-          sudo unshare --net -- sh -c 'test "$(ls /sys/class/net | tr "\n" " ")" = "lo " && exec "$@"' sh \
+          parent_netns="$(readlink /proc/self/ns/net)"
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            env "PATH=$PATH" "HOME=$HOME" \
             "$(command -v python3)" testing/performance/run.py \
+            --parent-netns "$parent_netns" \
             --cli target/release/hguet --engine target/release/examples/performance_probe \
             --out "$RUNNER_TEMP/hguet-performance/results" \
             2>&1 | tee "$RUNNER_TEMP/hguet-performance/run.log"

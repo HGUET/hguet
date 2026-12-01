@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import platform
 import statistics
+import socket
 import subprocess
 import sys
 import time
@@ -83,11 +84,17 @@ def check_cli(op, data):
 def run(args, out, rows):
     if platform.system() != "Linux":
         raise RuntimeError("RSS backend is Linux-only")
+    netns = os.readlink("/proc/self/ns/net")
+    interfaces = sorted(name for _, name in socket.if_nameindex())
+    if args.parent_netns and (netns == args.parent_netns or interfaces != ["lo"]):
+        raise RuntimeError("network namespace isolation failed")
     cli, engine = str(args.cli.resolve()), str(args.engine.resolve())
     meta = {"source": capture(["git", "rev-parse", "HEAD"]),
             "tracked_status": capture(["git", "status", "--porcelain", "--untracked-files=no"]),
             "rustc": capture(["rustc", "-Vv"]), "cargo": capture(["cargo", "-V"]),
             "python": sys.version, "platform": platform.platform(),
+            "network_namespace": netns, "parent_netns": args.parent_netns,
+            "network_interfaces": interfaces,
             "cpu": capture(["lscpu"]), "memory": Path("/proc/meminfo").read_text(),
             "affinity": sorted(os.sched_getaffinity(0)),
             "cli_sha256": digest(Path(cli).read_bytes()),
@@ -175,6 +182,7 @@ def main():
     p.add_argument("--cli", type=Path, required=True)
     p.add_argument("--engine", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--parent-netns", help="Require a distinct loopback-only namespace")
     p.add_argument("--samples", type=int, default=2000)
     p.add_argument("--batch", type=int, default=5000)
     p.add_argument("--cli-samples", type=int, default=50)
