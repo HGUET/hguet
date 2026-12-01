@@ -25,3 +25,7 @@ Offline report/program/flow/authority/diff, restrictive inspect/check, synthetic
 - [ ] Verify website/profile point to real published packages only after explicit release approval.
 
 No independent production security certification. Full [release gates](RELEASE_GATES.md) remain in force for later Community Edition target.
+
+## Progress — 2026-12-01
+
+Agave 3/3 passed at 9c8b85b; exact release-candidate rerun remains required. Separate fuzz lockfile recovered and pinned; million-execution budget configured but not yet measured. See [VERIFICATION.md](VERIFICATION.md). No checklist gate waived.
