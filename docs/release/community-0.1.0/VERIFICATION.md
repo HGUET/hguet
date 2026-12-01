@@ -107,3 +107,16 @@ At 9c8b85be68a81a2da1182755a3d77532f652e942 [Runtime](https://github.com/HGUET/h
 ## Benchmark evidence accounting increment
 
 Per-property reporting now distinguishes PASS/FAIL/NOT_TESTED/NOT_APPLICABLE, explicit applicability and tested denominators; UNKNOWN/WARN without evidence no longer qualifies for the blocked-only metric. Existing labels and verdicts are unchanged. New framework regressions and full benchmark rerun pending. Missing evidence is not authorization or proof of unsafe signing.
+
+## Expanded ASan validation — 2026-12-01
+
+Exact source [1879f37](https://github.com/HGUET/hguet/commit/1879f375406f86fc5b0fdf989713742bda97ed4d), [fuzz workflow SUCCESS](https://github.com/HGUET/hguet/actions/runs/46542994522). The actual job log records both targets reaching DONE and completing 500,000 runs each, with no ASan error observed in the inspected log. Both lockfiles were checked during the build. Nightly-2026-10-01, cargo-fuzz 0.13.2, ASan, seed 314159, maximum input 4097 bytes, 10-second input timeout, 2048 MB RSS limit; network-isolated execution.
+
+| Target | Executions | Time (s) | Final cov | Final ft | Corpus entries | Final RSS (MB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| wire | 500000 | 25 | 1635 | 3070 | 325 | 519 |
+| reports | 500000 | 387 | 3901 | 8100 | 445 | 554 |
+
+[Evidence artifact 15436929367](https://github.com/HGUET/hguet/actions/runs/46542994522/artifacts/15436929367) exists and is not expired. GitHub reports digest sha256:45dff6d8ab21aa5510aa10d4be9b190d344e6fb50e26775cd3eba8dac92af200; archive contents and internal manifest have not been independently downloaded/verified for this checkpoint. The observed one million executions are not unique transactions, a coverage percentage, a production throughput measurement, or an audit. Exact candidate revalidation remains open.
+
+Subsequent [Runtime SUCCESS](https://github.com/HGUET/hguet/actions/runs/46543480789) at c1221c47deb633608f263113de9fe28361fe1ef7 and [PQ SUCCESS](https://github.com/HGUET/hguet/actions/runs/46543216631) at af81623b7638ff35ad8bc57dfdac41d6745f55e2 are separate scoped evidence; no claim that all release gates passed on a single candidate. Dependency advisory/license audit, release performance measurements, artifact verification, exact candidate validation and packaging remain open.
