@@ -36,7 +36,7 @@ Any panic, ASan finding, invariant violation or timeout must be investigated;
 preserve the failing input and add a focused regression before claiming a fix.
 A smoke pass is not exhaustive fuzz coverage or an independent audit.
 Existing deterministic differential tests and cargo-mutants code mutation
-testing are distinct techniques. Hosted execution pending.
+testing are distinct techniques. See measured hosted runs below.
 
 ## First measured smoke
 
@@ -44,4 +44,4 @@ Source 36b3bcb passed both targets in run 46090470828: 20,000 executions each, n
 
 ## Expanded budget
 
-CI now targets 500,000 executions per target, one million total. The committed fuzz lockfile matches the archived 9b00b17 run (SHA-256 eead12e41f7c79924a723f319c4840022f721bae15033d0502ab14f322255ff8). All 531 archive manifest hashes matched during recovery. The expanded run is pending; configured budget is not measured coverage.
+CI now targets 500,000 executions per target, one million total. The committed fuzz lockfile matches the archived 9b00b17 run (SHA-256 eead12e41f7c79924a723f319c4840022f721bae15033d0502ab14f322255ff8). All 531 archive manifest hashes matched during recovery. The expanded run completed successfully at 1879f37 ([workflow](https://github.com/HGUET/hguet/actions/runs/46542994522)): 500,000 runs per target, one million total. Final wire cov=1635, ft=3070, corp=325; reports cov=3901, ft=8100, corp=445. These counters are not source coverage percentages. See the [verification record](../docs/release/community-0.1.0/VERIFICATION.md) for log evidence and outstanding archive verification.
