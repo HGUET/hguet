@@ -36,6 +36,7 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 - [Verification record](release/community-0.1.0/VERIFICATION.md): exact source, runs, artifacts, measured outcomes and outstanding failures.
 - [Runtime harness](../testing/runtime/README.md) and [security benchmark](../testing/README.md): independent SDK construction, actual LiteSVM versus synthetic/mock scenarios.
 - [Supply chain evidence](release/community-0.1.0/SUPPLY_CHAIN.md): RustSec, license/source checks and scoped SBOMs; hosted validation pending.
+- [Performance engineering](release/community-0.1.0/PERFORMANCE.md): offline release API/CLI latency, throughput and RSS; measured baseline pending.
 - [Contributing](../CONTRIBUTING.md): scoped development and regression discipline.
 
 ## Release and design records

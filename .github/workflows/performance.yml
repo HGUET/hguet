@@ -1,0 +1,61 @@
+name: Release performance evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - 'rust-toolchain.toml'
+      - 'testing/performance/**'
+      - '.github/workflows/performance.yml'
+permissions:
+  contents: read
+jobs:
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Record source and build locked release
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/hguet-performance"
+          mkdir -p "$evidence"
+          printf '%s\n' "$GITHUB_SHA" > "$evidence/source.txt"
+          rustup toolchain install 1.100.0 --profile minimal
+          sha256sum Cargo.lock > "$evidence/lock.sha256"
+          printf '%s\n' 'cargo build --release --locked -p hguet --bin hguet --example performance_probe' > "$evidence/build-command.txt"
+          cargo build --release --locked -p hguet --bin hguet --example performance_probe 2>&1 | tee "$evidence/build.log"
+          sha256sum -c "$evidence/lock.sha256"
+      - name: Verify benchmark statistics
+        shell: bash
+        run: python3 -m unittest discover -s testing/performance -p 'test_*.py' -v
+      - name: Run measurements without network
+        shell: bash
+        run: |
+          sudo unshare --net -- sh -c 'test "$(ls /sys/class/net | tr "\n" " ")" = "lo " && exec "$@"' sh \
+            "$(command -v python3)" testing/performance/run.py \
+            --cli target/release/hguet --engine target/release/examples/performance_probe \
+            --out "$RUNNER_TEMP/hguet-performance/results" \
+            2>&1 | tee "$RUNNER_TEMP/hguet-performance/run.log"
+      - name: Preserve evidence
+        if: always()
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/hguet-performance"
+          mkdir -p "$evidence"
+          if [ ! -f "$evidence/results/report.json" ]; then
+            printf '%s\n' '{"status":"NOT_RUN","reason":"Build or measurement did not complete"}' > "$evidence/status.json"
+          fi
+          cd "$evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: performance-evidence
+          path: ${{ runner.temp }}/hguet-performance/
+          if-no-files-found: error

@@ -182,6 +182,8 @@ In the synthetic benchmark, 119 BAD scenarios were denied, 77 UNKNOWN scenarios 
 
 The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) is implemented; measured results and release provenance are pending.
 
+The [offline release performance harness](docs/release/community-0.1.0/PERFORMANCE.md) separates Rust API and CLI timings, throughput and Linux process RSS. First measured results pending.
+
 ## Local-first by design
 
 Community Edition is the primary MIT-licensed toolkit. No account, custody, mandatory Cloud, subscription, license server or hidden telemetry. Explicit RPC requests may incur provider charges. Optional Cloud protocol and PQ transport research are maintained separately; a public paid Cloud service is not available.
