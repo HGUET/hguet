@@ -33,3 +33,5 @@ Agave 3/3 passed at 9c8b85b; exact release-candidate rerun remains required. Sep
 Supply chain audit and SBOM workflow implemented; first hosted execution, diagnostics and artifact review pending. See [SUPPLY_CHAIN.md](SUPPLY_CHAIN.md). No gate marked PASS.
 
 Offline release performance harness implemented: API/CLI timings, throughput and Linux process RSS. First hosted measurement and artifact review pending. See [PERFORMANCE.md](PERFORMANCE.md). No performance gate marked PASS.
+
+Initial performance baseline PASS at 0ddd525 (64 rows, 135/135 hashes, raw statistics rechecked). Initial supply-chain audit FAIL at c6b6fec (55/55 hashes, two unique advisories); URL and SBOM candidate fixes, scoped license allowances pending review, crypto advisory still blocking. See [PERFORMANCE.md](PERFORMANCE.md) and [SUPPLY_CHAIN.md](SUPPLY_CHAIN.md). No release gate waived.

@@ -180,9 +180,9 @@ In the synthetic benchmark, 119 BAD scenarios were denied, 77 UNKNOWN scenarios 
 
 [Exact evidence, commands and checksums](docs/release/community-0.1.0/VERIFICATION.md) · [Runtime workflow](https://github.com/HGUET/hguet/actions/runs/46541794014) · [PQ workflow](https://github.com/HGUET/hguet/actions/runs/46089660871) · [Benchmark](testing/README.md)
 
-The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) is implemented; measured results and release provenance are pending.
+The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) has a verified initial FAIL with two unique RustSec advisories; candidate remediation and release provenance remain open.
 
-The [offline release performance harness](docs/release/community-0.1.0/PERFORMANCE.md) separates Rust API and CLI timings, throughput and Linux process RSS. First measured results pending.
+The [offline release performance harness](docs/release/community-0.1.0/PERFORMANCE.md) separates Rust API and CLI timings, throughput and Linux process RSS. First measured Linux baseline: 64/64 measurement rows, 135/135 manifest hashes verified, selected SPL Token combined report p50 10.671 µs and 92,817 calls/s on a hosted Xeon. Source-specific, not representative throughput or final release evidence.
 
 ## Local-first by design
 

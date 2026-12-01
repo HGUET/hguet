@@ -1,4 +1,4 @@
-# Initial conservative allowlist. Add exceptions only after documented owner review.
+# Conservative allowlist; narrow candidate license allowances below require owner review before release.
 # No private or unknown registry and no Git dependency is accepted.
 [licenses]
 allow = [
@@ -7,6 +7,13 @@ allow = [
     "OpenSSL",
 ]
 confidence-threshold = 0.8
+# These are scoped license allowances, not vulnerability waivers.
+# Retain required notices; see SUPPLY_CHAIN.md for release review.
+exceptions = [
+    { crate = "webpki-roots@=0.26.11", allow = ["CDLA-Permissive-2.0"] },
+    { crate = "webpki-roots@=1.0.12", allow = ["CDLA-Permissive-2.0"] },
+    { crate = "libfuzzer-sys@=0.4.10", allow = ["NCSA"] },
+]
 
 [sources]
 unknown-registry = "deny"

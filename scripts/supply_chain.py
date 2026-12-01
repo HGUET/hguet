@@ -118,7 +118,10 @@ def collect(ev, db):
             ("fuzz", "fuzz/Cargo.toml", ["fuzz"], TARGETS[:1]),
         ):
             for target in targets:
-                paths = [ROOT / member / "bom.json" for member in dirs]
+                packages = [tomllib.loads((ROOT / member / "Cargo.toml").read_text())["package"]["name"]
+                            for member in dirs]
+                paths = [ROOT / member / (pkg + ".cdx.json")
+                         for member, pkg in zip(dirs, packages)]
                 label = scope + "/" + target
                 if not ev.assertion(label + "/no-stale-bom",
                                     not any(p.exists() for p in paths),
@@ -127,8 +130,7 @@ def collect(ev, db):
                 ev.run(label + "/cyclonedx", ["cargo", "cyclonedx", "--manifest-path",
                        manifest, "--format", "json", "--spec-version", "1.5",
                        "--describe", "crate", "--all", "--target", target])
-                for member, path in zip(dirs, paths):
-                    pkg = tomllib.loads((ROOT / member / "Cargo.toml").read_text())["package"]["name"]
+                for pkg, path in zip(packages, paths):
                     dest = ev.out / label / (pkg + ".cdx.json")
                     if not path.is_file():
                         ev.assertion(label + "/" + pkg, False, "Missing generated BOM")
