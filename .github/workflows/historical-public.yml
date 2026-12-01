@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'Cargo.lock'
+      - 'crates/hguet-core/Cargo.toml'
       - 'testing/history/**'
       - '.github/workflows/historical-public.yml'
 permissions:

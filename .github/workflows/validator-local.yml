@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'Cargo.lock'
+      - 'crates/hguet-core/Cargo.toml'
       - 'testing/validator/**'
       - 'crates/hguet-cli/examples/validator_history.rs'
       - '.github/workflows/validator-local.yml'

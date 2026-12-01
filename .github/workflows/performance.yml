@@ -2,7 +2,7 @@ name: Release performance evidence
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'security/ed25519-v3']
     paths:
       - 'crates/**'
       - 'Cargo.lock'

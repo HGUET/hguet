@@ -1,4 +1,4 @@
-name: Crypto migration candidate
+name: Locked crypto acceptance
 on:
   push:
     branches: ['security/ed25519-v3']
@@ -6,22 +6,20 @@ on:
 permissions:
   contents: read
 jobs:
-  resolve-and-test:
+  locked-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Resolve candidate lockfiles with Cargo
+      - name: Validate committed lockfiles
         shell: bash
         run: |
           evidence="$RUNNER_TEMP/crypto-migration"
           mkdir -p "$evidence"
           printf '%s\n' "$GITHUB_SHA" > "$evidence/source.txt"
           rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
-          cargo update -p ed25519-dalek --precise 3.0.0 2>&1 | tee "$evidence/resolve.log"
-          cargo update --manifest-path fuzz/Cargo.toml -p ed25519-dalek --precise 3.0.0 2>&1 | tee "$evidence/resolve-fuzz.log"
           cp Cargo.lock "$evidence/Cargo.lock"
           cp fuzz/Cargo.lock "$evidence/fuzz-Cargo.lock"
           sha256sum Cargo.lock fuzz/Cargo.lock > "$evidence/locks.sha256"
@@ -58,6 +56,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: crypto-migration-candidate
+          name: crypto-locked-acceptance
           path: ${{ runner.temp }}/crypto-migration/
           if-no-files-found: error

@@ -1,7 +1,7 @@
 name: Supply chain audit and SBOM
 on:
   push:
-    branches: [main]
+    branches: [main, 'security/ed25519-v3']
     paths:
       - '**/Cargo.toml'
       - '**/Cargo.lock'

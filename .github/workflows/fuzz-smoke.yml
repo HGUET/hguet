@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'Cargo.lock'
+      - 'crates/hguet-core/Cargo.toml'
       - 'fuzz/**'
       - '.github/workflows/fuzz-smoke.yml'
 permissions:
