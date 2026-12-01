@@ -1,0 +1,63 @@
+name: Crypto migration candidate
+on:
+  push:
+    branches: ['security/ed25519-v3']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve candidate lockfiles with Cargo
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/crypto-migration"
+          mkdir -p "$evidence"
+          printf '%s\n' "$GITHUB_SHA" > "$evidence/source.txt"
+          rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
+          cargo update -p ed25519-dalek --precise 3.0.0 2>&1 | tee "$evidence/resolve.log"
+          cargo update --manifest-path fuzz/Cargo.toml -p ed25519-dalek --precise 3.0.0 2>&1 | tee "$evidence/resolve-fuzz.log"
+          cp Cargo.lock "$evidence/Cargo.lock"
+          cp fuzz/Cargo.lock "$evidence/fuzz-Cargo.lock"
+          sha256sum Cargo.lock fuzz/Cargo.lock > "$evidence/locks.sha256"
+          cargo metadata --locked --format-version 1 > "$evidence/metadata.json"
+          cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > "$evidence/fuzz-metadata.json"
+          python3 - "$evidence" <<'PY'
+          import json, pathlib, sys
+          for name in ("metadata.json", "fuzz-metadata.json"):
+              packages = json.loads((pathlib.Path(sys.argv[1]) / name).read_text())["packages"]
+              for pkg, expected in (("ed25519-dalek", "3.0.0"), ("curve25519-dalek", "5.1.0")):
+                  versions = {p["version"] for p in packages if p["name"] == pkg}
+                  assert versions == {expected}, (name, pkg, versions)
+              for node in json.loads((pathlib.Path(sys.argv[1]) / name).read_text())["resolve"]["nodes"]:
+                  if any(x in node["id"] for x in ("ed25519-dalek@", "curve25519-dalek@")):
+                      assert "legacy_compatibility" not in node["features"], node
+          PY
+      - name: Strict crypto and full workspace tests
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/crypto-migration"
+          cargo fmt --all -- --check 2>&1 | tee "$evidence/format.log"
+          cargo test --workspace --locked 2>&1 | tee "$evidence/tests.log"
+          cargo test --release --locked -p hguet-core --test crypto_strict 2>&1 | tee "$evidence/strict-release.log"
+          cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee "$evidence/clippy.log"
+          sha256sum -c "$evidence/locks.sha256"
+      - name: Preserve candidate and evidence
+        if: always()
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/crypto-migration"
+          mkdir -p "$evidence"
+          cd "$evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: crypto-migration-candidate
+          path: ${{ runner.temp }}/crypto-migration/
+          if-no-files-found: error
