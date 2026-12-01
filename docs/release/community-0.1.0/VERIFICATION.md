@@ -95,3 +95,7 @@ Exact source 36b3bcbd442ff9ad52202552c2e74a4dd681c13f: [fuzz CI SUCCESS](https:/
 ## Agave first attempt — failure retained
 
 At 9b00b17360ffee351dd6095ae7aa3a803de3bbef Runtime, PQ and ASan workflows succeeded (46093200284, 46093200287, 46093200290). Agave workflow 46093200272 failed before launching the validator at the sysfs interface guard. The guard is corrected to use current kernel interface enumeration and compare parent/child namespace identities. This does not relax isolation. No validator execution pass is claimed until the retry completes.
+
+## Agave retry — partial execution evidence
+
+At 91369f3da217bb51e75c2d2da64283af56f4c5c6 full Runtime [46540758202](https://github.com/HGUET/hguet/actions/runs/46540758202) passed. Local Agave [46540758188](https://github.com/HGUET/hguet/actions/runs/46540758188) failed overall, but isolation was confirmed (only lo; distinct parent/child namespace), and legacy transfer and atomic rollback passed on Agave 2.3.13 (recipient deltas 500 and 0, fee 5000 for both; rollback error instruction 1 custom 1). Third v0 lookup case timed out in finalized(signature). [Artifact 15436946173](https://github.com/HGUET/hguet/actions/runs/46540758188/artifacts/15436946173) verified 10/10 manifest entries. Next revision checks actual finalized table bytes/warmup and enables confirmed preflight and bounded retries for successful local submissions. Precise cause of dropped v0 submission remains unproven; no complete validator pass.

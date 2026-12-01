@@ -1,0 +1,27 @@
+# Proposed Community Edition 0.1.0-alpha.1 — candidate checklist
+
+Not a release, tag, or gate waiver. Owner must approve advertised scope and exact candidate before publication.
+
+## P0 foundation
+
+- [ ] All three local Agave comparisons green at exact candidate source; preserve two legacy passes and v0 timeout history.
+- [ ] Pin separately resolved fuzz dependency lockfile and extend ASan budget; retain failures, counters and source attribution.
+- [ ] Expand public historical corpus with independently sourced real mainnet fixtures; never sign or submit on a public network.
+- [ ] Benchmark per-property PASS / FAIL / NOT_TESTED / NOT_APPLICABLE, including signing-boundary denominator; independent reviewers sought, absent review disclosed.
+- [ ] Dependency advisory/license audit and bounded throughput/memory measurement on a stated host.
+- [ ] Fresh full Runtime, PQ (when relevant), fuzz and validator evidence; record exceptions rather than waive.
+
+## Candidate product scope
+
+Offline report/program/flow/authority/diff, restrictive inspect/check, synthetic lab, JSON/HTML. Historical/RPC commands remain explicitly provider-dependent and scoped. No automatic authorization, custody, mandatory Cloud, general DeFi coverage, x402 or public integrations claimed. No public paid service.
+
+## Packaging
+
+- [ ] Set version deliberately, update lockfile, release notes and help. Existing version remains 0.0.0 until candidate approved.
+- [ ] Build locked release for each advertised OS/architecture; real clean-host smoke of help, lab, report/diff, malformed input, refusal and no-network behavior.
+- [ ] Publish only validated platforms. Linux x64 first if other hosts lack evidence; Windows x64, macOS ARM64, Linux ARM64 are targets.
+- [ ] Record SBOM, checksums, source/toolchain, verifiable provenance and publisher identity. Checksums alone are not authentication.
+- [ ] Ship installation/verification steps, limitations, security contact and reproducible demo.
+- [ ] Verify website/profile point to real published packages only after explicit release approval.
+
+No independent production security certification. Full [release gates](RELEASE_GATES.md) remain in force for later Community Edition target.

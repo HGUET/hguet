@@ -39,3 +39,7 @@ Phase 1.1 accepted at the measured snapshot in [PHASE_01_1.md](PHASE_01_1.md). P
 The initial vertical slices 2.0–2.5 and Demo Lab are implemented and have passed their scoped functional comparisons. The latest measured source has a formatting-only CI failure; see [VERIFICATION.md](VERIFICATION.md). These are not whole-phase or release-gate passes.
 
 Next priority is Phase 2.6 / Phase 3 validation rather than additional command breadth: fix formatting and run exact-source acceptance, validate read-only public historical samples, expand SDK differential and actual LiteSVM/validator cases (especially Token-2022, authority and ALT), exercise bounded fuzzing, and publish reproducible reviewed evidence. DOT, richer alignment and semantic reconciliation remain open. No broader DEX, mandate, x402 or integration claim until its own acceptance. Existing roadmap gates stay mandatory.
+
+## Delivery order — 2026-12-01
+
+Finish engineering foundation before new commands; synchronize organization and site in parallel. Then prepare explicitly scoped Developer Preview candidate ([PREVIEW_ALPHA.md](PREVIEW_ALPHA.md)), without claiming full 0.1.0 gates satisfied. Later extract reusable intelligence library, develop external benchmark adapter and independent review, expand graph/intent/protocol semantics and integrations. Optional private Intelligence research remains separate. Cloud billing is not a dependency of public preview.

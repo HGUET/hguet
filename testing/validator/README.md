@@ -30,3 +30,5 @@ v1, token/CPI, or real ALT cooldown timing claim.
 ## Isolation regression
 
 The initial run 46093200272 stopped before validator startup because inherited sysfs exposed host interface names. The guard now queries the current kernel namespace using socket.if_nameindex() and requires its namespace identity to differ from the parent. Evidence records both namespace identities and interfaces. It still refuses to start unless the only interface is loopback. Retry pending.
+
+At 91369f3, isolation passed and the real validator completed both legacy scenarios. The v0 lookup submission timed out waiting for finalization. Next revision checks finalized ALT bytes and warmup and uses confirmed preflight for expected-success transactions with a bounded retry count (same signed bytes). Expected rollback still skips preflight to capture actual failed execution. Strictly loopback-only.

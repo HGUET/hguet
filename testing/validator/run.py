@@ -24,7 +24,7 @@ from solders.transaction import VersionedTransaction
 ENDPOINT = "http://127.0.0.1:8899"
 MAX_RESPONSE = 1_048_576
 METHODS = {"getHealth", "getGenesisHash", "getVersion", "getLatestBlockhash",
-           "getSignatureStatuses", "getTransaction", "getBalance", "getSlot",
+           "getSignatureStatuses", "getTransaction", "getBalance", "getSlot", "getAccountInfo",
            "requestAirdrop", "sendTransaction"}
 
 
@@ -83,7 +83,8 @@ def submit(tx, expected_error=None):
     raw = bytes(tx)
     signature = str(tx.signatures[0])
     result = rpc("sendTransaction", [base64.b64encode(raw).decode(), {
-        "encoding": "base64", "skipPreflight": True, "maxRetries": 0}])
+        "encoding": "base64", "skipPreflight": expected_error is not None,
+        "preflightCommitment": "confirmed", "maxRetries": 5}])
     assert result == signature
     status = finalized(signature)
     assert status["err"] == expected_error, status
@@ -222,7 +223,20 @@ def main():
                 authority_address=payer.pubkey(), payer_address=payer.pubkey(),
                 new_addresses=[receiver.pubkey()]))
             submit(legacy([extend]))
-            # Finalization already advances the slot beyond extension.
+            # Read the actual finalized table and require warmup before using it.
+            table_info = rpc("getAccountInfo", [str(table), {
+                "encoding": "base64", "commitment": "finalized"}])
+            table_account = table_info["value"]
+            assert table_account is not None
+            table_bytes = base64.b64decode(table_account["data"][0], validate=True)
+            assert len(table_bytes) == 88 and table_bytes[56:] == bytes(receiver.pubkey())
+            extension_slot = int.from_bytes(table_bytes[12:20], "little")
+            wait(lambda: True if rpc("getSlot", [{"commitment": "confirmed"}]) > extension_slot else None)
+            record["lookup_table"] = {"address": str(table), "extension_slot": extension_slot,
+                "finalized_context_slot": table_info["context"]["slot"],
+                "loaded_address": str(receiver.pubkey()),
+                "data_sha256": hashlib.sha256(table_bytes).hexdigest()}
+            save()
             msg = MessageV0.try_compile(payer.pubkey(), [move(501)],
                 [AddressLookupTableAccount(table, [receiver.pubkey()])], blockhash())
             assert len(msg.address_table_lookups) == 1
