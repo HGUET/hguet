@@ -352,6 +352,57 @@ def ratio(num, den):
     return {"num": num, "den": den, "value": (round(num / den, 4) if den else None)}
 
 
+PROPERTY_STATES = ("PASS", "FAIL", "NOT_TESTED", "NOT_APPLICABLE")
+CHECK_PROPERTIES = (
+    "decision_acceptable", "required_findings", "forbidden_findings_absent",
+    "proven_properties", "builder_agrees_with_parser", "verdict_matches_public_schema",
+    "report_contract_and_bindings", "exit_code_matches_decision",
+)
+INVARIANT_PROPERTIES = (
+    "exit_code_nonzero", "no_spending_proof_claimed", "gate_blocks",
+    "no_secret_fields", "signer_preflight_blocks",
+)
+
+
+def property_states(row):
+    """Report coverage independently of scenario outcome or detection."""
+    def state(value):
+        return "PASS" if value is True else "FAIL" if value is False else "NOT_TESTED"
+
+    checks, inv = row.get("checks", {}), row.get("invariants", {})
+    properties = {name: state(checks.get(name)) for name in CHECK_PROPERTIES}
+    properties.update({name: state(inv.get(name)) for name in INVARIANT_PROPERTIES})
+    if row.get("independent_hash_applicable") is False and properties["builder_agrees_with_parser"] == "NOT_TESTED":
+        properties["builder_agrees_with_parser"] = "NOT_APPLICABLE"
+    if row.get("preflight_applicable") is False and properties["signer_preflight_blocks"] == "NOT_TESTED":
+        properties["signer_preflight_blocks"] = "NOT_APPLICABLE"
+    # A missing boundary object is missing evidence, not a passing refusal.
+    # Preserve the legacy aggregate's conservative exclusion of any failed invariant.
+    if any(v is False for v in inv.values()):
+        combined = "FAIL"
+    elif inv.get("gate_blocks") is True or inv.get("signer_preflight_blocks") is True:
+        combined = "PASS"
+    else:
+        combined = "NOT_TESTED"
+    properties["signing_boundary_confirmation"] = combined
+    return properties
+
+
+def property_coverage(results):
+    names = (*CHECK_PROPERTIES, *INVARIANT_PROPERTIES, "signing_boundary_confirmation")
+    counts = {name: dict.fromkeys(PROPERTY_STATES, 0) for name in names}
+    for row in results:
+        for name, value in property_states(row).items():
+            counts[name][value] += 1
+    return {"semantics": "Per-property evidence, not scenario detection or proof of signing safety",
+            "scenario_count": len(results),
+            "properties": {name: {**count,
+                "tested": count["PASS"] + count["FAIL"],
+                "applicable": len(results) - count["NOT_APPLICABLE"],
+                "pass_among_tested": ratio(count["PASS"], count["PASS"] + count["FAIL"])}
+                for name, count in counts.items()}}
+
+
 def metrics(results):
     matrix = confusion(results)
     per_class = {}
@@ -378,7 +429,8 @@ def metrics(results):
         "bad_denied_with_required_reason": ratio(
             sum(r["decision"] == "DENY" and r["checks"].get("required_findings", False) for r in bad), len(bad)),
         "bad_not_denied_but_blocked_only": ratio(
-            sum(r["decision"] in ("UNKNOWN", "WARN") for r in bad), len(bad)),
+            sum(r["decision"] in ("UNKNOWN", "WARN")
+                and property_states(r)["signing_boundary_confirmation"] == "PASS" for r in bad), len(bad)),
         "bad_allowed_UNSAFE": ratio(sum(r["decision"] == "ALLOW" for r in bad), len(bad)),
         "unknown_kept_unknown": ratio(sum(r["decision"] == "UNKNOWN" for r in unknown), len(unknown)),
         "unknown_with_expected_reason": ratio(
@@ -403,7 +455,8 @@ def metrics(results):
             sum(r["checks"].get("exit_code_matches_decision", False) for r in results), len(results)),
     }
     return {"confusion_matrix": matrix, "per_class": per_class, "summary": summary,
-            "note": "BLOCK-only is reported in signing_blocked_all_scenarios and is not counted as detection."}
+            "property_coverage": property_coverage(results),
+            "note": "BLOCK-only is reported separately from detection; untested properties are not passes."}
 
 
 # ----------------------------------------------------------------- cloud model
@@ -451,10 +504,11 @@ def render_html(report):
             "<tr class='%s'><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
             "<tr class='detail'><td colspan='7'><details><summary>%s</summary><p>%s</p>"
             "<p><b>Findings:</b> %s</p><ul>%s</ul><p><b>Required (any-of groups):</b> %s</p>"
-            "<p><b>Reproduce:</b></p><pre>%s</pre></details></td></tr>"
+            "<p><b>Property evidence:</b> %s</p><p><b>Reproduce:</b></p><pre>%s</pre></details></td></tr>"
             % (css, esc(r["id"]), r["truth"], esc(r["decision"]), esc(r["outcome"]), esc(r.get("failure_type") or "-"),
                esc(r["title"]), esc(r["title"]), esc(r["rationale"]), esc(", ".join(r["findings"]) or "-"), reasons,
-               esc(json.dumps(r["findings_required"])), esc("\n".join(r["repro"]))))
+               esc(json.dumps(r["findings_required"])), esc(json.dumps(property_states(r), sort_keys=True)),
+               esc("\n".join(r["repro"]))))
     matrix = m["confusion_matrix"]
     head = "".join("<th>%s</th>" % d for d in DECISIONS)
     body = "".join("<tr><th>%s</th>%s</tr>" % (
@@ -467,6 +521,9 @@ def render_html(report):
     summ = "".join("<tr><td>%s</td><td>%d / %d</td><td>%s</td></tr>" % (
         esc(k), v["num"], v["den"], "n/a" if v["value"] is None else "%.1f%%" % (100 * v["value"]))
         for k, v in m["summary"].items())
+    coverage_rows = "".join("<tr><td>%s</td><td>%d</td><td>%d</td><td>%d</td><td>%d</td><td>%d/%d</td></tr>" %
+        (esc(name), c["PASS"], c["FAIL"], c["NOT_TESTED"], c["NOT_APPLICABLE"],
+         c["tested"], c["applicable"]) for name, c in m["property_coverage"]["properties"].items())
     cloud = report["cloud_mock_track"]
     cloud_rows = "".join("<tr class='%s'><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
         "pass" if c["pass"] else "fail", esc(c["case"]), c["local_decision"], c["combined"], c["expected"])
@@ -490,13 +547,15 @@ BLOCK-only is a separate invariant and is <b>not</b> counted as threat detection
 <h2>Per-class metrics (GOOD&harr;ALLOW, BAD&harr;DENY, UNKNOWN&harr;UNKNOWN)</h2>
 <table><tr><th>class</th><th>predicted as</th><th>precision</th><th>recall</th><th>F1</th></tr>%s</table>
 <h2>Headline rates (numerator / denominator)</h2><table><tr><th>metric</th><th>n / d</th><th>rate</th></tr>%s</table>
+<h2>Property evidence coverage</h2><p>Missing evidence is not a pass. Tested/applicable excludes explicitly non-applicable cases.</p>
+<table><tr><th>property</th><th>PASS</th><th>FAIL</th><th>NOT_TESTED</th><th>NOT_APPLICABLE</th><th>tested/applicable</th></tr>%s</table>
 <h2>Mock Cloud track</h2><div class="banner">%s</div>
 <table><tr><th>rule</th><th>local</th><th>combined</th><th>expected</th></tr>%s</table>
 <h2>Scenarios</h2><table><tr><th>id</th><th>truth</th><th>HGUET</th><th>outcome</th><th>failure type</th><th>title</th><th></th></tr>%s</table>
 <h2>Limits of this benchmark</h2><ul>%s</ul></body></html>""" % (
         esc(report["meta"]["commit"][:12]), esc(report["meta"]["generated_utc"]), len(report["results"]),
         esc(report["meta"]["subset"]), report["totals"]["PASS"], report["totals"]["FAIL"], report["totals"]["XFAIL"],
-        report["totals"]["XPASS"], head, body, cls_rows, summ, esc(cloud["label"]), cloud_rows, "".join(rows),
+        report["totals"]["XPASS"], head, body, cls_rows, summ, coverage_rows, esc(cloud["label"]), cloud_rows, "".join(rows),
         "".join("<li>%s</li>" % esc(x) for x in report["limits"]))
 
 
@@ -552,6 +611,8 @@ def main():
             "evidence_level": scenario["truth"]["evidence_level"],
             "decision": scored["decision"], "findings": scored["findings"], "reasons": scored["reasons"],
             "checks": scored["checks"], "invariants": scored["invariants"], "failure_type": scored["failure_type"],
+            "preflight_applicable": "signer_preflight" in commands,
+            "independent_hash_applicable": scenario["input"].get("message_sha256_independent") is not None,
             "outcome": outcome, "known_defect": known.get(entry), "exit_code": run["rc"],
             "preflight_exit_code": preflight["rc"] if preflight else None, "seconds": run["seconds"],
             "check_output": run["stdout_json"],
@@ -562,6 +623,7 @@ def main():
             "findings_required": scenario["expect"]["findings_required"],
             "repro": [repro_command(c) for c in commands.values()],
         })
+        results[-1]["property_states"] = property_states(results[-1])
         if scored["decision"] == "ERROR":
             errors.append({"id": entry, "reasons": scored["reasons"], "stderr": run["stderr"]})
     by_id = {r["id"]: r for r in results}
@@ -579,7 +641,7 @@ def main():
         "known_defects_registry": known, "errors": errors, "results": results,
         "limits": [
             "Offline CLI scenarios only: successful RPC simulation cannot be driven through the real CLI without trusting a custom CA (weakening TLS), so RPC enrichment is covered by Rust unit tests, not by this benchmark.",
-            "The Cloud track checks documented composition rules on a mock; the CLI has no Cloud client. It is not evidence about a real server.",
+            "The Cloud track checks documented composition rules on a mock, not the experimental Cloud client or actual server. It is not evidence about a real server.",
             "ALLOW is structurally unreachable in the offline prototype; GOOD scenarios therefore score as UNKNOWN at best. 'good_left_unknown' is reported, not hidden.",
             "Ground truth was authored from threat semantics by the benchmark author; it is independent of HGUET output but not independently reviewed.",
             "Hand-authored regression scenarios are not a representative traffic sample; do not extrapolate rates to real traffic.",
@@ -593,6 +655,10 @@ def main():
                 "bad_allowed_UNSAFE", "unknown_kept_unknown", "unknown_overclaimed_as_deny", "good_left_unknown",
                 "signing_blocked_all_scenarios", "cli_errors"):
         print("  %-34s %d/%d" % (key, m[key]["num"], m[key]["den"]))
+    for name in ("gate_blocks", "signer_preflight_blocks", "signing_boundary_confirmation"):
+        counts = report["metrics"]["property_coverage"]["properties"][name]
+        print("  %-34s PASS=%d FAIL=%d NOT_TESTED=%d NOT_APPLICABLE=%d" %
+              (name, counts["PASS"], counts["FAIL"], counts["NOT_TESTED"], counts["NOT_APPLICABLE"]))
     cloud = report["cloud_mock_track"]["passed"]
     print("  [MOCK CLOUD reference rules] %d/%d" % (cloud["num"], cloud["den"]))
     for r in results:

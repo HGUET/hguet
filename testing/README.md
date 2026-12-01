@@ -132,3 +132,7 @@ the verdict/exit contract. A broken baseline cannot inflate modeled Cloud uplift
 Rust PQ integration tests are explicitly ignored in ordinary runs. The PQ workflow runs
 both with `--ignored` in its OpenSSL-capable container; unavailable cryptography then fails
 instead of turning into a reported pass. A successful remote run is still required.
+
+## Per-property evidence accounting
+
+The JSON report adds `property_states` per scenario and `metrics.property_coverage`, with PASS, FAIL, NOT_TESTED and NOT_APPLICABLE counts and explicit tested/applicable denominators. An independent preflight without intent or trusted key is non-applicable to that invocation, not a verified signing block. A missing check boundary or missing applicable preflight is NOT_TESTED. Combined boundary confirmation requires positive evidence and no false invariant; a false invariant remains FAIL. The legacy `signing_blocked_all_scenarios` numerator remains conservative. `bad_not_denied_but_blocked_only` now requires actual block evidence rather than counting all UNKNOWN/WARN outcomes. No changes to ground-truth labels or engine verdicts. Scenario PASS and evidence coverage are separate, and independent review remains open.

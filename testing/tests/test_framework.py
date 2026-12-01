@@ -100,6 +100,29 @@ class Metrics(unittest.TestCase):
         self.assertEqual(s["bad_denied"]["num"], 0)
         self.assertEqual(s["signing_blocked_all_scenarios"]["num"], 3)
 
+    def test_property_evidence_distinguishes_missing_inapplicable_and_failure(self):
+        rows = [self.row("GOOD", "UNKNOWN") for _ in range(4)]
+        rows[0]["invariants"]["signer_preflight_blocks"] = True
+        rows[0]["preflight_applicable"] = True
+        rows[1]["invariants"] = {"gate_blocks": None}
+        rows[1]["preflight_applicable"] = False
+        rows[2]["invariants"] = {"gate_blocks": True, "signer_preflight_blocks": False}
+        rows[2]["preflight_applicable"] = True
+        rows[3]["invariants"] = {}
+        rows[3]["preflight_applicable"] = True
+        properties = rb.property_coverage(rows)["properties"]
+        preflight = properties["signer_preflight_blocks"]
+        self.assertEqual([preflight[k] for k in rb.PROPERTY_STATES], [1, 1, 1, 1])
+        self.assertEqual((preflight["tested"], preflight["applicable"]), (2, 3))
+        combined = properties["signing_boundary_confirmation"]
+        self.assertEqual([combined[k] for k in rb.PROPERTY_STATES], [1, 1, 2, 0])
+        self.assertEqual(rb.metrics(rows)["summary"]["signing_blocked_all_scenarios"]["num"], 1)
+
+    def test_unknown_without_block_evidence_does_not_count_as_blocked_only(self):
+        row = self.row("BAD", "UNKNOWN")
+        row["invariants"] = {}
+        self.assertEqual(rb.metrics([row])["summary"]["bad_not_denied_but_blocked_only"]["num"], 0)
+
     def test_evaluate_flags_violated_invariants(self):
         scenario = next(x for x in SCENARIOS if x["id"] == "G-001")
         out = {"verdict": {"decision": "UNKNOWN", "findings": []},

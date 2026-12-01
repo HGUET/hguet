@@ -103,3 +103,7 @@ At 91369f3da217bb51e75c2d2da64283af56f4c5c6 full Runtime [46540758202](https://g
 ## Agave full PASS and locked fuzz workspace
 
 At 9c8b85be68a81a2da1182755a3d77532f652e942 [Runtime](https://github.com/HGUET/hguet/actions/runs/46541794014) and [Agave](https://github.com/HGUET/hguet/actions/runs/46541794072) succeeded. [Artifact 15437156945](https://github.com/HGUET/hguet/actions/runs/46541794072/artifacts/15437156945) has 12/12 verified hashes; all three real local comparisons passed, recipient deltas 500/0/501, fees 5000 each, rollback exact error. Network isolation and ALT warmup captured. Separate fuzz lockfile recovered from [artifact 15241304282](https://github.com/HGUET/hguet/actions/runs/46093200290/artifacts/15241304282), 531/531 verified manifest entries; Git blob e85b0a8d8e4e43fe51dbbf9e78dcf6e916000239 matches the committed lockfile exactly. Expanded ASan run pending.
+
+## Benchmark evidence accounting increment
+
+Per-property reporting now distinguishes PASS/FAIL/NOT_TESTED/NOT_APPLICABLE, explicit applicability and tested denominators; UNKNOWN/WARN without evidence no longer qualifies for the blocked-only metric. Existing labels and verdicts are unchanged. New framework regressions and full benchmark rerun pending. Missing evidence is not authorization or proof of unsafe signing.
