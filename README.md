@@ -157,7 +157,7 @@ Legacy, v0 and v1 wire structures are decoded; selected SDK-built transactions i
 
 ## Verification, not promises
 
-Latest measured full Runtime CI source: [`e265036`](https://github.com/HGUET/hguet/commit/e265036de6d0c6950c05fa4f25d4d0dc1cf9411e), 2026-11-28.
+Measured full Runtime and Agave CI source: [`9c8b85b`](https://github.com/HGUET/hguet/commit/9c8b85be68a81a2da1182755a3d77532f652e942), 2026-12-01. Later benchmark accounting and expanded fuzz runs are pending.
 
 | Evidence | Observed result |
 | --- | ---: |
@@ -174,10 +174,11 @@ Latest measured full Runtime CI source: [`e265036`](https://github.com/HGUET/hgu
 | Public historical Devnet smoke | 1/1 (9eef59d) |
 | ALT lifecycle runtime groups | 2/2 |
 | ASan coverage-guided smoke | 40,000 executions, no saved crashes (36b3bcb) |
+| Real local Agave 2.3.13 | 3/3 legacy/v0 comparisons (9c8b85b) |
 
 In the synthetic benchmark, 119 BAD scenarios were denied, 77 UNKNOWN scenarios retained uncertainty, and 31 GOOD scenarios remained UNKNOWN. This is expected for a refusal-only engine, not a 100% real-world detection or approval rate. Ground truth is project-authored, not independently reviewed.
 
-[Exact evidence, commands and checksums](docs/release/community-0.1.0/VERIFICATION.md) · [Runtime workflow](https://github.com/HGUET/hguet/actions/runs/46090077710) · [PQ workflow](https://github.com/HGUET/hguet/actions/runs/46089660871) · [Benchmark](testing/README.md)
+[Exact evidence, commands and checksums](docs/release/community-0.1.0/VERIFICATION.md) · [Runtime workflow](https://github.com/HGUET/hguet/actions/runs/46541794014) · [PQ workflow](https://github.com/HGUET/hguet/actions/runs/46089660871) · [Benchmark](testing/README.md)
 
 ## Local-first by design
 
@@ -187,7 +188,7 @@ HGUET cannot replace the customer-controlled wallet or independently protected s
 
 ## Project status
 
-The foundation is accepted on its recorded source snapshot. Program, asset, authority, diff, historical-audit, HTML and lab increments are implemented; their broader acceptance criteria remain open. **Extended runtime validation** is underway: the first 120-case SDK differential corpus and two atomic rollback comparisons passed. A first [published historical fixture and read-only public smoke](testing/history/README.md) passed end-to-end on public Devnet ([evidence](https://github.com/HGUET/hguet/actions/runs/46089512195)). Wider public history, Token-2022 and authority behavior, validator comparisons, fuzzing and independently reviewed benchmark evidence remain open.
+The foundation is accepted on its recorded source snapshot. Program, asset, authority, diff, historical-audit, HTML and lab increments are implemented; their broader acceptance criteria remain open. **Extended runtime validation** is underway: the first 120-case SDK differential corpus and two atomic rollback comparisons passed. A first [published historical fixture and read-only public smoke](testing/history/README.md) passed end-to-end on public Devnet ([evidence](https://github.com/HGUET/hguet/actions/runs/46089512195)). Three [local Agave 2.3.13 comparisons](https://github.com/HGUET/hguet/actions/runs/46541794072) passed, including v0 ALT and atomic rollback. First bounded ASan smoke passed; separately locked million-execution run and updated per-property benchmark accounting are pending. Wider public history, Token-2022 and authority behavior, broader validator/fuzz coverage and independently reviewed benchmark evidence remain open. See [proposed alpha checklist](docs/release/community-0.1.0/PREVIEW_ALPHA.md).
 
 Semantic mandates, x402 exact SVM verification, released Rust/TypeScript integrations, optional read-only MCP, DOT export and verified release packages are future deliverables, not available products. No 0.1.0 release is claimed.
 
