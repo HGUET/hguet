@@ -1,6 +1,7 @@
 # Supply chain security — source evidence
 
 Status: implementation checkpoint; hosted execution and artifact review pending.
+Initial workflow run [46547539032](https://github.com/HGUET/hguet/actions/runs/46547539032) failed before any job started; runner-scoped Cargo home is now initialized in a step rather than job-level environment. No audit result is claimed from the failed run.
 This is not a dependency clean bill of health, legal opinion, or binary provenance.
 
 The [workflow](../../../.github/workflows/supply-chain.yml) checks the main and

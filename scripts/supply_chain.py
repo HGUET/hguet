@@ -75,7 +75,7 @@ def collect(ev, db):
         ev.run("rustc", ["rustc", "-Vv"])
         ev.run("cargo", ["cargo", "-V"])
         for tool, version in TOOLS.items():
-            ok = ev.run(tool, [tool, "--version"])
+            ok = ev.run(tool, ["cargo", tool.removeprefix("cargo-"), "--version"])
             actual = (ev.out / (tool + ".stdout.txt")).read_text(errors="replace").split()
             ev.assertion(tool + "-pinned", ok and version in actual, "Expected " + version)
         # One fresh RustSec snapshot shared by both audits; no per-audit refresh.

@@ -26,12 +26,13 @@ jobs:
   audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      CARGO_HOME: ${{ runner.temp }}/hguet-supply-cargo
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Initialize isolated Cargo home
+        shell: bash
+        run: echo "CARGO_HOME=$RUNNER_TEMP/hguet-supply-cargo" >> "$GITHUB_ENV"
       - name: Install pinned tools
         shell: bash
         run: |
