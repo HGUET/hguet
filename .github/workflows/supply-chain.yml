@@ -1,0 +1,68 @@
+name: Supply chain audit and SBOM
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'deny.toml'
+      - 'scripts/supply_chain.py'
+      - '.github/workflows/supply-chain.yml'
+  pull_request:
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'deny.toml'
+      - 'scripts/supply_chain.py'
+      - '.github/workflows/supply-chain.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '21 5 * * 1'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_HOME: ${{ runner.temp }}/hguet-supply-cargo
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned tools
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/hguet-supply-bootstrap"
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo install --locked --version 0.22.0 cargo-audit 2>&1 | tee "$RUNNER_TEMP/hguet-supply-bootstrap/audit-install.log"
+          cargo install --locked --version 0.19.7 cargo-deny 2>&1 | tee "$RUNNER_TEMP/hguet-supply-bootstrap/deny-install.log"
+          cargo install --locked --version 0.5.10 cargo-cyclonedx 2>&1 | tee "$RUNNER_TEMP/hguet-supply-bootstrap/cyclonedx-install.log"
+      - name: Run source-attributed supply chain checks
+        shell: bash
+        run: |
+          python3 scripts/supply_chain.py --out "$RUNNER_TEMP/hguet-supply-evidence" --db "$RUNNER_TEMP/hguet-rustsec"
+      - name: Preserve evidence and checksums even on failure
+        if: always()
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/hguet-supply-evidence"
+          mkdir -p "$evidence"
+          printf '%s\n' "$GITHUB_SHA" > "$evidence/workflow-source.txt"
+          if [ -d "$RUNNER_TEMP/hguet-supply-bootstrap" ]; then
+            cp -r "$RUNNER_TEMP/hguet-supply-bootstrap" "$evidence/bootstrap"
+          fi
+          if [ ! -f "$evidence/status.json" ]; then
+            printf '%s\n' '{"status":"NOT_RUN","reason":"Collector did not complete; inspect workflow and bootstrap logs"}' > "$evidence/status.json"
+          fi
+          cd "$evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: supply-chain-evidence
+          path: ${{ runner.temp }}/hguet-supply-evidence/
+          if-no-files-found: error

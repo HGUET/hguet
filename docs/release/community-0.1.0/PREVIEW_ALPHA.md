@@ -29,3 +29,5 @@ No independent production security certification. Full [release gates](RELEASE_G
 ## Progress — 2026-12-01
 
 Agave 3/3 passed at 9c8b85b; exact release-candidate rerun remains required. Separate fuzz lockfile recovered and pinned; million-execution ASan run completed successfully at 1879f37 (500,000 per target); artifact manifest verification and exact candidate rerun remain open. See [VERIFICATION.md](VERIFICATION.md). No checklist gate waived.
+
+Supply chain audit and SBOM workflow implemented; first hosted execution, diagnostics and artifact review pending. See [SUPPLY_CHAIN.md](SUPPLY_CHAIN.md). No gate marked PASS.
