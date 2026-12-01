@@ -31,7 +31,10 @@ fn measure<T, F: FnMut() -> T>(mut run: F, samples: usize, batch: usize) -> serd
 }
 
 fn main() {
-    assert!(!cfg!(debug_assertions), "use the release profile");
+    if cfg!(debug_assertions) {
+        eprintln!("use the release profile");
+        std::process::exit(2);
+    }
     let args: Vec<String> = std::env::args().collect();
     assert_eq!(args.len(), 6, "OP INPUT_B64 AFTER_B64 SAMPLES BATCH");
     let op = args[1].as_str();
@@ -65,9 +68,17 @@ fn main() {
             samples,
             batch,
         ),
-        "programs" => measure(|| programs::inspect(black_box(wire)).unwrap(), samples, batch),
+        "programs" => measure(
+            || programs::inspect(black_box(wire)).unwrap(),
+            samples,
+            batch,
+        ),
         "flow" => measure(|| flow::inspect(black_box(wire)).unwrap(), samples, batch),
-        "authority" => measure(|| authority::inspect(black_box(wire)).unwrap(), samples, batch),
+        "authority" => measure(
+            || authority::inspect(black_box(wire)).unwrap(),
+            samples,
+            batch,
+        ),
         "diff" => measure(
             || diff::compare(black_box(wire), black_box(after.as_slice())).unwrap(),
             samples,
@@ -79,7 +90,11 @@ fn main() {
             samples,
             batch,
         ),
-        "html" => measure(|| html::render(black_box(&dossier)).unwrap(), samples, batch),
+        "html" => measure(
+            || html::render(black_box(&dossier)).unwrap(),
+            samples,
+            batch,
+        ),
         "report-json" => measure(
             || serde_json::to_vec(&report::inspect(black_box(wire)).unwrap()).unwrap(),
             samples,

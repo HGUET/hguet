@@ -73,3 +73,5 @@ Selected legacy SPL Token fixture (microseconds, nearest-rank latency; operation
 | report-html | 340.517 | 356.842 | 2928 |
 
 Across the four fixtures, report p50 ranges 3.571–10.671 µs, median batch throughput 92,817–278,610 calls/s (rounded). CLI report p50 570.905–615.879 µs. Peak process RSS for all API cases 2744–3132 KiB and CLI 3920–4624 KiB. HTML rendering dominates report+HTML on these workloads; investigate rendering before optimizing the parser. No cross-host regression claim, concurrency, representative traffic or Windows measurements. These are pre-remediation dependency measurements, not final candidate evidence.
+
+Separate full Runtime CI [46548250070](https://github.com/HGUET/hguet/actions/runs/46548250070) at the measured source failed formatting and strict Clippy (constant assertion) in the new example, despite build/tests/benchmark passing. Diagnostics inspected in [artifact 15440076642](https://github.com/HGUET/hguet/actions/runs/46548250070/artifacts/15440076642). Applied formatting and an explicit debug-profile process refusal; rerun required. Performance measurement PASS does not supersede full Runtime failure.
