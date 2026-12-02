@@ -180,7 +180,7 @@ In the synthetic benchmark, 119 BAD scenarios were denied, 77 UNKNOWN scenarios 
 
 [Exact evidence, commands and checksums](docs/release/community-0.1.0/VERIFICATION.md) · [Runtime workflow](https://github.com/HGUET/hguet/actions/runs/46541794014) · [PQ workflow](https://github.com/HGUET/hguet/actions/runs/46089660871) · [Benchmark](testing/README.md)
 
-The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) has a verified initial FAIL with two unique advisories, both remediated at 3f4b369: zero RustSec vulnerabilities or warnings in both lockfiles, 47/47 checks and 13 source SBOMs. Release provenance and license/notice review remain open.
+The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) has a verified initial FAIL with two unique advisories, both remediated at 3f4b369: zero RustSec vulnerabilities or warnings in both lockfiles, 47/47 checks and 13 source SBOMs. Internal package provenance verified at b46288d; consumer installation and license/notice review remain open.
 
 The [offline release performance harness](docs/release/community-0.1.0/PERFORMANCE.md) separates Rust API and CLI timings, throughput and Linux process RSS. Post-crypto-migration Linux baseline at 3f4b369: 64/64 measurement rows, 135/135 manifest hashes verified, selected SPL Token combined report p50 10.617 µs and 92,962 calls/s on a hosted Xeon. Source-specific, not representative throughput or final release evidence.
 
@@ -205,3 +205,5 @@ Independent runtime fixtures, parser differential tests, evidence reviews, repro
 [MIT license](LICENSE) · [Support development](docs/support.md) · [HGUET organization](https://github.com/HGUET) · [hguet.fr](https://hguet.fr)
 
 Cryptographic migration [acceptance evidence](docs/release/community-0.1.0/CRYPTO_HARDENING.md): eight exact-source workflows PASS on 3f4b369, 1,546/1,546 internal artifact hashes verified. This is not a product release or independent security certification.
+
+[Internal distribution evidence](docs/release/community-0.1.0/DISTRIBUTION.md): Linux x64 and Windows x64 candidate packages built reproducibly on hosted runners, with verified SLSA provenance and packaged CLI smoke tests. Not a public release or a claim of broad platform compatibility.

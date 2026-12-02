@@ -1,6 +1,6 @@
 # Verifiable distribution — internal candidates
 
-Status: initial Distribution CI failed binary reproducibility; schema validation passed. Corrective rerun pending. No version bump, tag or GitHub Release.
+Status: internal distribution acceptance PASS at b46288d; consumer OS and license approval pending. No version bump, tag or GitHub Release.
 Linux x64 and Windows x64 only, both subject to actual verification.
 
 The release-build workflow audits both locks, generates 13 source CycloneDX BOMs,
@@ -44,3 +44,41 @@ Exact source a861999de3d3d23f6e059d3aaed3af5ccdc8ec4c, [distribution run 4678598
 | Windows CLI | 2967dee05cdac9a5536262ef7ed2fe3fb87a3e4b7d4f9b76bb97f38e2bf13442 | 3e9c4ccc445f0a14cd91db6efaba5b49767327db46440319ba561e4f6d1487e2 |
 
 Candidate correction remaps target/OUT_DIR paths, normalizes native Linux C paths and the MSVC PDB reference; these are hypotheses, not a proven root cause. Failed pairs are retained under explicitly unverified diagnostic artifact names with size/offset/string comparisons, never attested or packaged. Added SBOM manifest verification before building and automatic rerun on relevant source/lock changes. Exact original binary equality remains required; no stripping or post-hoc patching of mismatched binaries.
+
+## Distribution acceptance — 2026-12-02
+
+Exact source `b46288dd1cc7f8f1cd9f11f48a3f6a0a632cdd96`, [workflow 46793175090](https://github.com/HGUET/hguet/actions/runs/46793175090): all six jobs SUCCESS. Independent Runtime workflow [46793175066](https://github.com/HGUET/hguet/actions/runs/46793175066) also SUCCESS. The correction made both CLI pairs identical; it did not isolate which path flag was causal. No release or version bump. Reproducibility means two builds in different paths on each hosted runner, not independent machine reproducibility or deterministic ZIP across runs.
+
+| Artifact | ID | GitHub outer ZIP SHA-256 |
+| --- | --- | --- |
+| Linux candidate | [15562368213](https://github.com/HGUET/hguet/actions/runs/46793175090/artifacts/15562368213) | `59215a48e4c3f93be6ca876d5894df4c1994ef5fc4cff4eb119f79f229cdd7f8` |
+| Windows candidate | [15564125432](https://github.com/HGUET/hguet/actions/runs/46793175090/artifacts/15564125432) | `f0a9471bc4d447761e64b08c4640b49c54950b2e36131741fe7d25fcaa655ad4` |
+| Linux reproduction | [15561629706](https://github.com/HGUET/hguet/actions/runs/46793175090/artifacts/15561629706) | `f8bf328e5ccf158e5a4b239d60a994e552798297daaaf2007e8f5c2612339839` |
+| Windows reproduction | [15564185189](https://github.com/HGUET/hguet/actions/runs/46793175090/artifacts/15564185189) | `43d93eea29e2982e4717b15687e4ae6eb09a8e8e96d2344d7168f69ca11423c8` |
+| Source SBOM | [15562778024](https://github.com/HGUET/hguet/actions/runs/46793175090/artifacts/15562778024) | `1ae4c00e64f828dbc78ec123f5921d54441236ba6acbdf66057ac95ef16acf01` |
+| Linux verification | [15562813832](https://github.com/HGUET/hguet/actions/runs/46793175090/artifacts/15562813832) | `3e2f963d64ce22b36414cc79edafd26ef99cba4f139a605f5aa83672fdbb142f` |
+| Windows verification | [15564275055](https://github.com/HGUET/hguet/actions/runs/46793175090/artifacts/15564275055) | `8d9dc3441373caa8077ab69e7617227663ac6e445a9f1ab0da98e0334d462a74` |
+
+All seven outer ZIP hashes verified independently. Internal manifests: Linux 262/262, Windows 260/260, supply chain 68/68 (590 total). Both locks unchanged; RustSec snapshot `8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8`, zero vulnerabilities/warnings in both graphs, 47/47 checks. All 13 BOMs independently revalidated against the three included official schema documents, and packaged BOMs match source evidence byte-for-byte.
+
+The following hashes are for the **inner package ZIP**, the actual attested subject, NOT the GitHub artifact wrapper.
+
+| Package / binary | Bytes | SHA-256 |
+| --- | ---: | --- |
+| hguet-x86_64-unknown-linux-gnu-candidate.zip | 3519203 | `f83437547668d33ffb03aa6aa404b8be6c15894b85d8a4f6cabc5cbbc0097998` |
+| hguet-x86_64-pc-windows-msvc-candidate.zip | 2695717 | `c7bedf6812a734925e706503d2f94c2c0f20389fe259aba008946437ff0fcd0d` |
+| Linux hguet | 6535696 | `99394ba9120f0ed5eb40c64466a0f950336943105774dfd96bb1446156c330f9` |
+| Linux hguet-signer-isolate | 1086664 | `840374dd38d4c2cb68207be20ae33f2eca42000a0d94374fab10f783160bfd49` |
+| Windows hguet.exe | 5067264 | `b438786cc55eda3abd8a4ea9c625dcdc5590be88bac635117019fbdf4cc0a729` |
+
+Binary hashes match both builds and package manifests. Both fresh smoke runners verified provenance using gh before extraction and executed help/version/demo/lab/report/diff/HTML/malformed/refusal checks. Linux proved distinct loopback-only network namespace; Windows offline flags only. Downloaded verification records contain an in-toto SLSA v1 statement naming both ZIP hashes, source SHA, repository, workflow and github-hosted runner, Rekor timestamp 2026-12-02T02:20:46Z. Independently verified DSSE ECDSA signature against the supplied leaf certificate and compared signed payload to verification statement. Full Sigstore trust chain and log verification were performed by the two CI gh commands, not independently repeated locally. No Authenticode or detached binary signature.
+
+## Consumer compatibility and license review — open
+
+Static inspection of the verified Linux ELF binaries: dynamic interpreter /lib64/ld-linux-x86-64.so.2; NEEDED libc.so.6, libgcc_s.so.1 and ld-linux-x86-64.so.2. Highest imported glibc symbol version: CLI GLIBC_2.39, signer isolate GLIBC_2.34. Do not promise compatibility with Ubuntu 22.04 or Debian 12. Ubuntu 24.04 hosted runner tested; consumer installations and minimum supported distributions not yet tested. Windows PE imports VCRUNTIME140.dll and UCRT API sets, bcryptprimitives.dll and Windows system libraries. A Visual C++ x64 runtime may be necessary on a clean Windows system; hosted Windows 2025 is not a consumer Windows 11 installation. No proof of Windows kernel-enforced network isolation.
+
+Each package inventory contains 150 source packages, 135 with copied notice/license-like files, 15 without: six HGUET workspace packages (root MIT LICENSE is included) and nine protoc-bin-vendored build-tool packages (marked excluded in CLI source BOM, not separate executables in the distribution). The latter require review of build-tool licensing and generated-code obligations; missing per-crate notices alone do not prove noncompliance. Review actual license texts and attribution, including webpki-roots, ring and transitive dependencies; do not claim inventory completeness or legal approval. Full schema validity does not prove binary SBOM completeness.
+
+## Next: consumer acceptance
+
+Use the above exact inner archives, verify gh attestation with source digest before extraction, then validate SHA256SUMS. On separately provisioned Ubuntu 24.04 and Windows 11 x64 consumer systems without a Rust toolchain, record OS version, architecture, glibc/runtime prerequisites, version/help, demo/lab, offline report/diff, malformed input and refusal. Record missing runtime errors rather than silently installing prerequisites; retest after documented prerequisite installation. For Linux compatibility consider an older supported glibc build baseline or a separately tested musl target rather than broadening current claims. Windows outbound block needs a separate verified test. G12 remains open pending consumer tests, notice review, final version, owner scope approval and exact release-candidate reruns.

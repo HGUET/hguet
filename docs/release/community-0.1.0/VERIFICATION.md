@@ -130,3 +130,7 @@ Subsequent [Runtime SUCCESS](https://github.com/HGUET/hguet/actions/runs/4654348
 Exact accepted source `3f4b369860ecd55636aa1b87356ec0b2e2ba30e4`. All eight workflows concluded success on that SHA; all eight ZIP digests matched GitHub metadata; all 1,546 internal manifest entries verified with no unexpected files. Source identifiers matched. main was fast-forwarded from 4ae50a2 to the tested commit on 2026-12-02, without force or a new merge commit. Documentation following that commit records the evidence, not a new binary qualification.
 
 See [CRYPTO_HARDENING.md](CRYPTO_HARDENING.md) for all eight artifact digests and acceptance details, [SUPPLY_CHAIN.md](SUPPLY_CHAIN.md) for the clean RustSec results and [PERFORMANCE.md](PERFORMANCE.md) for the same-CPU-model comparison. No release gate waived.
+
+## Internal distribution acceptance — 2026-12-02
+
+[Distribution evidence](DISTRIBUTION.md) at b46288d: workflow 46793175090 SUCCESS (six jobs), all seven downloaded artifact digests verified, 590 internal hashes, independently repeated 13 schema checks, both inner ZIPs match attested subjects and embedded DSSE signature verified against supplied leaf. Full trust verification in separate smoke jobs. Linux/Windows hosted runners passed packaged CLI checks. No consumer clean-system or public alpha acceptance.

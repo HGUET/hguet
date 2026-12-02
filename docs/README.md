@@ -47,4 +47,4 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 
 - [Cryptographic migration acceptance](release/community-0.1.0/CRYPTO_HARDENING.md): eight same-source workflows and verified artifacts; Ed25519 v3 migration accepted.
 
-- [Verifiable distribution](release/community-0.1.0/DISTRIBUTION.md): internal candidate packaging, source SBOM schema validation and provenance; first run pending.
+- [Verifiable distribution](release/community-0.1.0/DISTRIBUTION.md): internal candidate packaging PASS at b46288d, source SBOM schema validation and provenance verified; consumer tests pending.

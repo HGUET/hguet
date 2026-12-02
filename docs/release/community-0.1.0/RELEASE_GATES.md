@@ -65,3 +65,7 @@ No entire gate is waived by this checkpoint.
 ## Extended validation checkpoint
 
 Full Runtime CI succeeded on 29486e4 (including formatting and Clippy); 120 differential and 2 actual rollback cases passed, with all 502 artifact manifest entries verified. See [VERIFICATION.md](VERIFICATION.md). G03/G04 receive additional scoped evidence; no whole gate is waived. A first published historical fixture and separate live public smoke are implemented but not yet verified by hosted execution.
+
+## Distribution checkpoint — 2026-12-02
+
+G12 partial evidence: internal distribution pipeline passed six jobs at b46288d; two reproducible platform builds, verified packages and provenance, 13 schema-valid source BOMs and separate hosted runner smoke. [Distribution evidence](DISTRIBUTION.md). Not whole G12 acceptance: final version and exact release candidate, consumer OS and dependencies, notice obligations, binary SBOM scope and explicit owner approval remain open.
