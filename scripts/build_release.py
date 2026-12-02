@@ -22,6 +22,8 @@ import hashlib
 import json
 import os
 import shutil
+import shlex
+import re
 import subprocess
 import sys
 import tempfile
@@ -55,6 +57,7 @@ def build(source, target_dir):
         ["git", "log", "-1", "--format=%ct"], ROOT, capture=True)
     flags = [
         "--remap-path-prefix=%s=/hguet" % source,
+        "--remap-path-prefix=%s=/target" % target_dir,
         "--remap-path-prefix=%s=/cargo" % cargo_home,
         "--remap-path-prefix=%s=/rustup" % rustup_home,
     ]
@@ -62,11 +65,22 @@ def build(source, target_dir):
         # MSVC link.exe stamps the PE header with the build time unless /Brepro is given, so two
         # otherwise identical builds differ (observed: hguet.exe differed between directories on
         # windows-latest). /Brepro derives the timestamp from the content instead.
-        flags.append("-Clink-arg=/Brepro")
+        flags.extend(["-Clink-arg=/Brepro", "-Clink-arg=/PDBALTPATH:%_PDB%"])
+        # rustc paths can use either separator on Windows.
+        for path, dest in ((source, "/hguet"), (target_dir, "/target"),
+                           (cargo_home, "/cargo"), (rustup_home, "/rustup")):
+            alternate = path.as_posix()
+            if alternate != str(path):
+                flags.append("--remap-path-prefix=%s=%s" % (alternate, dest))
     env = dict(os.environ, CARGO_INCREMENTAL="0", SOURCE_DATE_EPOCH=epoch,
                CARGO_TARGET_DIR=str(target_dir),
                CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags))
     env.pop("RUSTFLAGS", None)
+    if sys.platform.startswith("linux"):
+        # Native C dependencies do not inherit rustc path mappings.
+        native_flags = ["-ffile-prefix-map=%s=%s" % (p, dest) for p, dest in
+                        ((source, "/hguet"), (target_dir, "/target"), (cargo_home, "/cargo"))]
+        env["CFLAGS"] = " ".join(filter(None, [env.get("CFLAGS", ""), shlex.join(native_flags)]))
     run(["cargo", "build", "--release", "--locked", "-p", "hguet", "-p", "hguet-signer"],
         source, env)
     return {name + EXE: sha256(target_dir / "release" / (name + EXE)) for name in BINARIES}
@@ -111,6 +125,8 @@ def main():
             second = build(second_dir, Path(scratch) / "t2")
             if first == second and args.package_verified:
                 package(out, Path(scratch) / "t1", first, commit, True)
+            if first != second:
+                record_mismatch(out, Path(scratch), first, second, commit)
         if first != second:
             print("FAIL: builds differ between directories")
             for name in first:
@@ -125,6 +141,45 @@ def main():
     hashes = build(ROOT, target)
     package(out, target, hashes, commit, False)
     return 0
+
+
+
+def record_mismatch(out, scratch, first, second, commit):
+    """Preserve diagnostic evidence, never turn a failed pair into a candidate."""
+    directory = out / "repro-failure"
+    directory.mkdir(parents=True, exist_ok=False)
+    report = {"status": "FAIL", "source": commit, "toolchain": toolchain(),
+              "first": first, "second": second, "differences": []}
+    for name in sorted(first):
+        if first[name] == second[name]:
+            continue
+        left = scratch / "t1" / "release" / name
+        right = scratch / "t2" / "release" / name
+        row = {"binary": name, "sizes": [left.stat().st_size, right.stat().st_size]}
+        data_a, data_b = left.read_bytes(), right.read_bytes()
+        row["first_differing_offsets"] = []
+        different = 0
+        for offset, (x, y) in enumerate(zip(data_a, data_b)):
+            if x != y:
+                different += 1
+                if len(row["first_differing_offsets"]) < 64:
+                    row["first_differing_offsets"].append(offset)
+        row["same_offset_different_bytes"] = different
+        # ASCII strings are diagnostic only; not exhaustive path detection.
+        def strings(data):
+            return {m.group().decode("ascii") for m in re.finditer(rb"[ -~]{8,}", data)}
+        sa, sb = strings(data_a), strings(data_b)
+        row["first_only_strings"] = sorted(sa - sb)[:200]
+        row["second_only_strings"] = sorted(sb - sa)[:200]
+        row["first_build_path_strings"] = sorted(x for x in sa if "hguet-repro-" in x)[:200]
+        row["second_build_path_strings"] = sorted(x for x in sb if "hguet-repro-" in x)[:200]
+        report["differences"].append(row)
+        for label, src in (("A", left), ("B", right)):
+            dest = directory / (label + "-" + name + ".unverified")
+            shutil.copyfile(src, dest)
+    (directory / "diagnostics.json").write_text(json.dumps(report, indent=2) + "\n",
+                                                encoding="utf-8")
+    print("FAIL: unverified diagnostic binaries preserved separately")
 
 
 def package(out, target, hashes, commit, reproduced):

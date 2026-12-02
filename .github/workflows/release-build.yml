@@ -8,6 +8,13 @@ on:
       - 'scripts/package_candidate.py'
       - 'scripts/smoke_distribution.py'
       - 'scripts/validate_sbom.py'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - 'crates/**'
+      - 'protocol/**'
+      - 'rust-toolchain.toml'
+      - 'deny.toml'
+      - 'scripts/supply_chain.py'
       - '.github/workflows/release-build.yml'
 permissions:
   contents: read
@@ -33,6 +40,13 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/schema-venv"
           "$RUNNER_TEMP/schema-venv/bin/pip" install 'jsonschema==4.25.1' 'referencing==0.36.2'
           "$RUNNER_TEMP/schema-venv/bin/python" scripts/validate_sbom.py --evidence "$RUNNER_TEMP/release-sbom" --schemas "$RUNNER_TEMP/release-sbom/schemas"
+      - name: Hash SBOM evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-sbom"
+          cd "$RUNNER_TEMP/release-sbom"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -64,6 +78,7 @@ jobs:
         run: |
           rustup toolchain install 1.100.0 --profile minimal
           rustc -Vv
+          (cd "$RUNNER_TEMP/release-sbom" && sha256sum -c SHA256SUMS)
           python scripts/build_release.py --verify-reproducible --package-verified --out "$RUNNER_TEMP/release-build" 2>&1 | tee "$RUNNER_TEMP/repro.log"
           python scripts/package_candidate.py create --dist "$RUNNER_TEMP/release-build/dist" --sbom "$RUNNER_TEMP/release-sbom" --target "${{ matrix.target }}" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -76,6 +91,12 @@ jobs:
         with:
           name: repro-${{ matrix.target }}
           path: ${{ runner.temp }}/repro.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: unverified-repro-diagnostics-${{ matrix.target }}
+          path: ${{ runner.temp }}/release-build/repro-failure/
           if-no-files-found: warn
   attest:
     needs: build
