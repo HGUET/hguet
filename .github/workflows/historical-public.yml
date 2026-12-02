@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'docs/release/community-0.1.0/ALPHA_CANDIDATE.md'
       - 'Cargo.lock'
       - 'crates/hguet-core/Cargo.toml'
       - 'testing/history/**'

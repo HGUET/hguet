@@ -40,7 +40,7 @@ try {
     Push-Location $scratch
     try {
         Invoke-Hguet -Arguments @('--help') | Out-Null
-        $info = Get-Content -Raw (Join-Path $PackageDir 'BUILD-INFO.json') | ConvertFrom-Json
+        $info = Get-Content -Raw (Join-Path (Split-Path -Parent $exe) 'BUILD-INFO.json') | ConvertFrom-Json
         $versionOutput = Invoke-Hguet -Arguments @('--version')
         if ($versionOutput.Trim() -ne "hguet $($info.package_version) (unreleased candidate)") { throw 'CLI/package version mismatch' }
         Write-Output $versionOutput
