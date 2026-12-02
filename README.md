@@ -180,7 +180,7 @@ In the synthetic benchmark, 119 BAD scenarios were denied, 77 UNKNOWN scenarios 
 
 [Exact evidence, commands and checksums](docs/release/community-0.1.0/VERIFICATION.md) · [Runtime workflow](https://github.com/HGUET/hguet/actions/runs/46541794014) · [PQ workflow](https://github.com/HGUET/hguet/actions/runs/46089660871) · [Benchmark](testing/README.md)
 
-The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) has a verified initial FAIL with two unique advisories, both remediated at 3f4b369: zero RustSec vulnerabilities or warnings in both lockfiles, 47/47 checks and 13 source SBOMs. Internal package provenance verified at b46288d; consumer installation and license/notice review remain open.
+The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) has a verified initial FAIL with two unique advisories, both remediated at 3f4b369: zero RustSec vulnerabilities or warnings in both lockfiles, 47/47 checks and 13 source SBOMs. Internal package provenance and scoped consumer CI verified at cf4b7f8; Windows 11 consumer installation and license/notice review remain open.
 
 The [offline release performance harness](docs/release/community-0.1.0/PERFORMANCE.md) separates Rust API and CLI timings, throughput and Linux process RSS. Post-crypto-migration Linux baseline at 3f4b369: 64/64 measurement rows, 135/135 manifest hashes verified, selected SPL Token combined report p50 10.617 µs and 92,962 calls/s on a hosted Xeon. Source-specific, not representative throughput or final release evidence.
 
@@ -194,7 +194,7 @@ HGUET cannot replace the customer-controlled wallet or independently protected s
 
 The foundation is accepted on its recorded source snapshot. Program, asset, authority, diff, historical-audit, HTML and lab increments are implemented; their broader acceptance criteria remain open. **Extended runtime validation** is underway: the first 120-case SDK differential corpus and two atomic rollback comparisons passed. A first [published historical fixture and read-only public smoke](testing/history/README.md) passed end-to-end on public Devnet ([evidence](https://github.com/HGUET/hguet/actions/runs/46089512195)). Three [local Agave 2.3.13 comparisons](https://github.com/HGUET/hguet/actions/runs/46541794072) passed, including v0 ALT and atomic rollback. The separately locked million-execution ASan run passed; artifact manifest verification and updated per-property benchmark reporting remain open. Wider public history, Token-2022 and authority behavior, broader validator/fuzz coverage and independently reviewed benchmark evidence remain open. See [proposed alpha checklist](docs/release/community-0.1.0/PREVIEW_ALPHA.md).
 
-Semantic mandates, x402 exact SVM verification, released Rust/TypeScript integrations, optional read-only MCP, DOT export and verified release packages are future deliverables, not available products. No 0.1.0 release is claimed.
+Semantic mandates, x402 exact SVM verification, released Rust/TypeScript integrations, optional read-only MCP and DOT export are future deliverables, not available products. Internal distribution evidence is available; final public release packages are not. No 0.1.0 release is claimed.
 
 [Roadmap](docs/release/community-0.1.0/ROADMAP.md) · [Coverage matrix](docs/release/community-0.1.0/COVERAGE_MATRIX.md) · [Release gates](docs/release/community-0.1.0/RELEASE_GATES.md)
 

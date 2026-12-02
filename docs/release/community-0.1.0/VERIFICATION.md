@@ -134,3 +134,5 @@ See [CRYPTO_HARDENING.md](CRYPTO_HARDENING.md) for all eight artifact digests an
 ## Internal distribution acceptance — 2026-12-02
 
 [Distribution evidence](DISTRIBUTION.md) at b46288d: workflow 46793175090 SUCCESS (six jobs), all seven downloaded artifact digests verified, 590 internal hashes, independently repeated 13 schema checks, both inner ZIPs match attested subjects and embedded DSSE signature verified against supplied leaf. Full trust verification in separate smoke jobs. Linux/Windows hosted runners passed packaged CLI checks. No consumer clean-system or public alpha acceptance.
+
+Consumer compatibility CI accepted at cf4b7f8 (6/6 jobs plus Runtime; seven wrapper hashes and 596/596 internal hashes verified, 13 independent schema validations, glibc 2.34 and no external VC++ runtime DLL, three Linux userspaces and Windows Server 2025 firewall smoke PASS). Windows 11 consumer test, license notice review, independent review, expanded history and exact-source final acceptance remain open. No tag or release. See [DISTRIBUTION.md](DISTRIBUTION.md).

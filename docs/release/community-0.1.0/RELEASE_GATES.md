@@ -69,3 +69,7 @@ Full Runtime CI succeeded on 29486e4 (including formatting and Clippy); 120 diff
 ## Distribution checkpoint — 2026-12-02
 
 G12 partial evidence: internal distribution pipeline passed six jobs at b46288d; two reproducible platform builds, verified packages and provenance, 13 schema-valid source BOMs and separate hosted runner smoke. [Distribution evidence](DISTRIBUTION.md). Not whole G12 acceptance: final version and exact release candidate, consumer OS and dependencies, notice obligations, binary SBOM scope and explicit owner approval remain open.
+
+## Consumer distribution checkpoint
+
+G12 partial evidence: cf4b7f8 Distribution CI six jobs passed, three minimal Linux consumer userspaces and Windows Server 2025 native smoke passed, provenance and 596 internal hashes verified. Windows 11, license review, final version and exact-source release acceptance remain open. See [DISTRIBUTION.md](DISTRIBUTION.md).

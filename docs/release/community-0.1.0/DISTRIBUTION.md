@@ -1,6 +1,6 @@
 # Verifiable distribution — internal candidates
 
-Status: internal distribution acceptance PASS at b46288d; consumer OS and license approval pending. No version bump, tag or GitHub Release.
+Status: internal distribution and scoped consumer CI acceptance PASS at cf4b7f8; consumer Windows 11 and license approval pending. No version bump, tag or GitHub Release.
 Linux x64 and Windows x64 only, both subject to actual verification.
 
 The release-build workflow audits both locks, generates 13 source CycloneDX BOMs,
@@ -101,3 +101,21 @@ All seven downloaded outer ZIP digests matched GitHub. All 596 manifest entries 
 [Linux verification](https://github.com/HGUET/hguet/actions/runs/46872444246/artifacts/15600480573), [Windows verification (job failed)](https://github.com/HGUET/hguet/actions/runs/46872444246/artifacts/15599917008), [source SBOM evidence](https://github.com/HGUET/hguet/actions/runs/46872444246/artifacts/15599916056). Both packages include THIRD-PARTY-NOTICES.md and notice-review.json; 150 inventory packages each, 109 required source components in Linux, 107 Windows, no missing required third-party notices according to generator. Nine unresolved excluded protoc-bin-vendored packages remain. Notice status REVIEW_REQUIRED, not legal approval.
 
 The Windows log ends with native smoke PASS followed by process exit 1. Likely cause is propagation of an expected nonzero refusal exit through PowerShell/GitHub's native exit handling; cleanup failure must also remain a hard failure. Corrective change invokes the harness in its own pwsh process, logs and checks actual CLI exit codes, verifies temporary firewall rule removal, emits final PASS and explicit exit 0 only after all assertions and cleanup succeed. Parent checks the child exit explicitly. No product behavior or accepted refusal codes changed. Rerun required. Runtime CI [46872444230](https://github.com/HGUET/hguet/actions/runs/46872444230) passed separately on the same source. No release approval.
+
+## Consumer compatibility acceptance — 2026-12-02
+
+Exact source `cf4b7f80d3add7d4b4875fb0a4b86c58f6f4d17f`: [Distribution workflow 46874439706](https://github.com/HGUET/hguet/actions/runs/46874439706), all six jobs SUCCESS; [Runtime workflow 46874439696](https://github.com/HGUET/hguet/actions/runs/46874439696) SUCCESS. Both CLI builds are bit-identical in separate build paths per target. Native Windows log confirms successful help, version, demo, lab, report, diff and HTML exit 0; malformed report exit 40, check refusal exit 30; active per-executable outbound firewall rule and verified rule removal. Linux consumer logs confirm three network-none minimal userspaces (Ubuntu 22.04.5, Debian 12, Ubuntu 24.04.5) PASS. Both Linux binaries import GLIBC_2.34 maximum. Windows imports advapi32.dll, api-ms-win-core-synch-l1-2-0.dll, bcrypt.dll, bcryptprimitives.dll, kernel32.dll, ntdll.dll, ws2_32.dll; no external VC++ runtime DLL observed. This is not a consumer Windows 11 VM test or packet-capture proof.
+
+| Artifact | ID | GitHub wrapper SHA-256 |
+| --- | --- | --- |
+| Linux package | [15600647649](https://github.com/HGUET/hguet/actions/runs/46874439706/artifacts/15600647649) | d7b2d3f72ff9ffede66c4f9ee4e6a4c3e0f917d401cfad3546d8fa8946fb7734 |
+| Windows package | [15600546063](https://github.com/HGUET/hguet/actions/runs/46874439706/artifacts/15600546063) | bd4dd4a34551af3b37511d0b31d264e9ab2c2c4e35252d581df3ec2fc9665bfc |
+| Linux verification | [15599787596](https://github.com/HGUET/hguet/actions/runs/46874439706/artifacts/15599787596) | 5765a20401324abe2d4889731fd9d6a7e8a8c5560e4744ec5b223bd3194a1789 |
+| Windows verification | [15601056653](https://github.com/HGUET/hguet/actions/runs/46874439706/artifacts/15601056653) | 2289f524c6bf9a00a9fab683e4fedf4bdec6780050325c5db1dc8ea6b8e3bd8d |
+| Linux reproduction | [15599214192](https://github.com/HGUET/hguet/actions/runs/46874439706/artifacts/15599214192) | 6c98dcb61277e414685b99e45d4e1ef41d21f51fa378174bfc906636bd63ffe4 |
+| Windows reproduction | [15600561000](https://github.com/HGUET/hguet/actions/runs/46874439706/artifacts/15600561000) | cf6046a3e9107177203ec09c86fab2ecf53a498c83691fdc850e90d3235a370c |
+| Source SBOM | [15598269431](https://github.com/HGUET/hguet/actions/runs/46874439706/artifacts/15598269431) | 2b7ba02d68c418620dda9397bccf82faeada6650b75cd9b0e82dfd274e186c4d |
+
+All seven wrapper digests checked locally. 596/596 manifest entries verified, including exact coverage (265 Linux, 263 Windows, 68 supply-chain). Repeated official schema validation of 13 documents locally using included pinned schemas. 47/47 supply checks PASS; RustSec snapshot 9f3c50ad6a9b0dd1c74c5a15e16df52c7e29604c, zero advisories/warnings in both graphs. Inner ZIP hashes (the actual attested subjects) Linux `227584846313abf79ee085d5fefdbe6907809b5a95b86d6e197d58df5db6a9d2` (3,527,593 bytes), Windows `a900bcf90b542e31d2e8279e39d6e42802b23d997fba3e10d1dab13e01097eba` (2,750,589 bytes). Both verification records name both exact subject hashes, workflow, main ref, hosted runner and source SHA; gh attestation verify passed in CI. Full cryptographic trust verification not independently repeated in this review. Notice inventory 150 packages each; required source components 109 Linux, 107 Windows including workspace packages; nine unresolved build-tool packages each, notice status REVIEW_REQUIRED. No legal approval.
+
+These are accepted internal 0.0.0 packages, not final alpha packages. Version-only alpha preparation requires fresh exact-source evidence, actual Windows 11 validation, remaining license review, expanded history and independent reviewer status. Owner approval is still required before tag/release publication.
