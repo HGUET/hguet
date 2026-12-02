@@ -124,3 +124,9 @@ Subsequent [Runtime SUCCESS](https://github.com/HGUET/hguet/actions/runs/4654348
 ## Performance and supply-chain evidence checkpoint — 2026-12-01
 
 [Performance baseline](PERFORMANCE.md) succeeded on 0ddd525 (64/64 measurement rows, 135/135 hashes, independently recalculated raw statistics). [Supply chain audit](SUPPLY_CHAIN.md) failed on c6b6fec (55/55 hashes, two unique RustSec advisories and license/BOM collector failures). Dependency and SBOM candidate corrections are not yet verified; cryptographic advisory remains open, no exceptions to vulnerability policy. No whole release gate closed.
+
+## Cryptographic migration acceptance — 2026-12-02
+
+Exact accepted source `3f4b369860ecd55636aa1b87356ec0b2e2ba30e4`. All eight workflows concluded success on that SHA; all eight ZIP digests matched GitHub metadata; all 1,546 internal manifest entries verified with no unexpected files. Source identifiers matched. main was fast-forwarded from 4ae50a2 to the tested commit on 2026-12-02, without force or a new merge commit. Documentation following that commit records the evidence, not a new binary qualification.
+
+See [CRYPTO_HARDENING.md](CRYPTO_HARDENING.md) for all eight artifact digests and acceptance details, [SUPPLY_CHAIN.md](SUPPLY_CHAIN.md) for the clean RustSec results and [PERFORMANCE.md](PERFORMANCE.md) for the same-CPU-model comparison. No release gate waived.

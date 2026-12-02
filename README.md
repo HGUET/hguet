@@ -180,9 +180,9 @@ In the synthetic benchmark, 119 BAD scenarios were denied, 77 UNKNOWN scenarios 
 
 [Exact evidence, commands and checksums](docs/release/community-0.1.0/VERIFICATION.md) · [Runtime workflow](https://github.com/HGUET/hguet/actions/runs/46541794014) · [PQ workflow](https://github.com/HGUET/hguet/actions/runs/46089660871) · [Benchmark](testing/README.md)
 
-The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) has a verified initial FAIL with two unique RustSec advisories; candidate remediation and release provenance remain open.
+The [supply chain audit and SBOM workflow](docs/release/community-0.1.0/SUPPLY_CHAIN.md) has a verified initial FAIL with two unique advisories, both remediated at 3f4b369: zero RustSec vulnerabilities or warnings in both lockfiles, 47/47 checks and 13 source SBOMs. Release provenance and license/notice review remain open.
 
-The [offline release performance harness](docs/release/community-0.1.0/PERFORMANCE.md) separates Rust API and CLI timings, throughput and Linux process RSS. First measured Linux baseline: 64/64 measurement rows, 135/135 manifest hashes verified, selected SPL Token combined report p50 10.671 µs and 92,817 calls/s on a hosted Xeon. Source-specific, not representative throughput or final release evidence.
+The [offline release performance harness](docs/release/community-0.1.0/PERFORMANCE.md) separates Rust API and CLI timings, throughput and Linux process RSS. Post-crypto-migration Linux baseline at 3f4b369: 64/64 measurement rows, 135/135 manifest hashes verified, selected SPL Token combined report p50 10.617 µs and 92,962 calls/s on a hosted Xeon. Source-specific, not representative throughput or final release evidence.
 
 ## Local-first by design
 
@@ -203,3 +203,5 @@ Semantic mandates, x402 exact SVM verification, released Rust/TypeScript integra
 Independent runtime fixtures, parser differential tests, evidence reviews, reproducible security regressions and integration examples are especially welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Never publish private keys, live claim secrets or confidential transaction data.
 
 [MIT license](LICENSE) · [Support development](docs/support.md) · [HGUET organization](https://github.com/HGUET) · [hguet.fr](https://hguet.fr)
+
+Cryptographic migration [acceptance evidence](docs/release/community-0.1.0/CRYPTO_HARDENING.md): eight exact-source workflows PASS on 3f4b369, 1,546/1,546 internal artifact hashes verified. This is not a product release or independent security certification.

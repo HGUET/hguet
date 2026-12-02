@@ -1,6 +1,6 @@
 # Supply chain security — source evidence
 
-Status: initial audit FAIL, verified evidence below; candidate remediation pending validation.
+Status: initial audit FAIL retained below; remediation accepted at 3f4b369 (zero RustSec findings, 47/47 checks). Release-specific licensing/provenance remain open.
 Initial workflow run [46547539032](https://github.com/HGUET/hguet/actions/runs/46547539032) failed before any job started; runner-scoped Cargo home is now initialized in a step rather than job-level environment. No audit result is claimed from the failed run.
 This is not a dependency clean bill of health, legal opinion, or binary provenance.
 
@@ -66,3 +66,9 @@ Source c6b6fecd1299beef72520d86d11fd4901821be5e, [workflow FAIL](https://github.
 | Missing SBOM | Collector now uses default crate-name.cdx.json filename from pinned cargo-cyclonedx 0.5.10, preserving target separation and root validation. Rerun and schema validation required. |
 
 No vulnerability exceptions, license compliance certification, or gate waiver. License allowances are scoped candidates, not an assertion of legal compliance; review before publishing or changing versions. No silent suppression of RustSec findings. Verify new lockfile resolution and tests before accepting URL remediation. Old measurements are tied to the old dependency set; repeat performance on final candidate.
+
+## Accepted remediation — 2026-12-02
+
+Exact accepted source `3f4b369860ecd55636aa1b87356ec0b2e2ba30e4`. All eight workflows concluded success on that SHA; all eight ZIP digests matched GitHub metadata; all 1,546 internal manifest entries verified with no unexpected files. Source identifiers matched. main was fast-forwarded from 4ae50a2 to the tested commit on 2026-12-02, without force or a new merge commit. Documentation following that commit records the evidence, not a new binary qualification.
+
+[Supply chain run 46554178542](https://github.com/HGUET/hguet/actions/runs/46554178542), [artifact 15443325419](https://github.com/HGUET/hguet/actions/runs/46554178542/artifacts/15443325419), 68/68 hashes verified. RustSec snapshot 8cfccd2c20916f01964332b40623bc7cb8e1f211. Both workspace and fuzz audits return vulnerabilities.count=0 and empty warnings. 47/47 collector checks PASS, all 13 CycloneDX 1.5 source BOMs structurally accepted. Both lock hashes before/after match the committed candidate. URL and curve advisory remediation accepted; no advisory waivers. Full schema validation, attribution/notice review and release binary attestation remain required. See [CRYPTO_HARDENING.md](CRYPTO_HARDENING.md).

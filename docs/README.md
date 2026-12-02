@@ -35,8 +35,8 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 - [Current architecture](architecture/current.md): implemented crate/module responsibilities and trust boundaries.
 - [Verification record](release/community-0.1.0/VERIFICATION.md): exact source, runs, artifacts, measured outcomes and outstanding failures.
 - [Runtime harness](../testing/runtime/README.md) and [security benchmark](../testing/README.md): independent SDK construction, actual LiteSVM versus synthetic/mock scenarios.
-- [Supply chain evidence](release/community-0.1.0/SUPPLY_CHAIN.md): RustSec, license/source checks and scoped SBOMs; initial FAIL verified; remediation pending.
-- [Performance engineering](release/community-0.1.0/PERFORMANCE.md): offline release API/CLI latency, throughput and RSS; first Linux baseline verified; candidate rerun pending.
+- [Supply chain evidence](release/community-0.1.0/SUPPLY_CHAIN.md): RustSec, license/source checks and scoped SBOMs; initial FAIL retained; remediation accepted at 3f4b369.
+- [Performance engineering](release/community-0.1.0/PERFORMANCE.md): offline release API/CLI latency, throughput and RSS; baseline and post-migration rerun verified.
 - [Contributing](../CONTRIBUTING.md): scoped development and regression discipline.
 
 ## Release and design records
@@ -44,3 +44,5 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 [Roadmap](release/community-0.1.0/ROADMAP.md), [Phase 2](release/community-0.1.0/PHASE_02.md), [coverage matrix](release/community-0.1.0/COVERAGE_MATRIX.md), [release gates](release/community-0.1.0/RELEASE_GATES.md) and [baseline](release/community-0.1.0/BASELINE.md) govern the unreleased 0.1.0 target.
 
 [Architecture design archive](architecture/README.md) and [implementation history](implementation/README.md) retain earlier component designs and development checkpoints, including experimental Cloud and signer work. Do not treat target grammar or old counts in those documents as current availability. The current CLI, contracts and measured evidence take precedence.
+
+- [Cryptographic migration acceptance](release/community-0.1.0/CRYPTO_HARDENING.md): eight same-source workflows and verified artifacts; Ed25519 v3 migration accepted.

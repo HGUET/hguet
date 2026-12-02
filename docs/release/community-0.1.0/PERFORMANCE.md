@@ -1,6 +1,6 @@
 # Performance engineering — initial offline baseline
 
-Status: first measured and independently checked baseline below; final candidate rerun pending.
+Status: baseline and post-crypto-migration rerun verified; final release candidate remains unqualified.
 
 ## Method
 
@@ -75,3 +75,24 @@ Selected legacy SPL Token fixture (microseconds, nearest-rank latency; operation
 Across the four fixtures, report p50 ranges 3.571–10.671 µs, median batch throughput 92,817–278,610 calls/s (rounded). CLI report p50 570.905–615.879 µs. Peak process RSS for all API cases 2744–3132 KiB and CLI 3920–4624 KiB. HTML rendering dominates report+HTML on these workloads; investigate rendering before optimizing the parser. No cross-host regression claim, concurrency, representative traffic or Windows measurements. These are pre-remediation dependency measurements, not final candidate evidence.
 
 Separate full Runtime CI [46548250070](https://github.com/HGUET/hguet/actions/runs/46548250070) at the measured source failed formatting and strict Clippy (constant assertion) in the new example, despite build/tests/benchmark passing. Diagnostics inspected in [artifact 15440076642](https://github.com/HGUET/hguet/actions/runs/46548250070/artifacts/15440076642). Applied formatting and an explicit debug-profile process refusal; rerun required. Performance measurement PASS does not supersede full Runtime failure.
+
+## Post-migration performance — 2026-12-02
+
+[Run 46554178552](https://github.com/HGUET/hguet/actions/runs/46554178552), [artifact 15442946868](https://github.com/HGUET/hguet/actions/runs/46554178552/artifacts/15442946868), source `3f4b369860ecd55636aa1b87356ec0b2e2ba30e4`; 135/135 manifest hashes, all 64 rows independently rechecked from raw samples for nearest-rank percentiles, median batch throughput and RSS. Same CPU model (Xeon 6975P-C), 4 vCPU, OS/kernel and Rust version as original 0ddd525 baseline; all input and after hashes equal. Most recent pre-migration run 46549017906 used AMD EPYC 9V74, so not a comparable hardware baseline. Different hosted runners and URL dependency changes confound causal attribution; no enforced latency threshold.
+
+SPL Token fixture, p50 µs and post-migration median batch calls/s:
+
+| API | Original p50 | New p50 | Change | New calls/s |
+| --- | ---: | ---: | ---: | ---: |
+| parse | 8.654 | 8.656 | +0.02% | 113400 |
+| programs | 9.466 | 9.445 | -0.22% | 104365 |
+| flow | 10.223 | 10.211 | -0.12% | 97195 |
+| authority | 9.623 | 9.672 | +0.51% | 102147 |
+| diff | 37.086 | 36.981 | -0.28% | 26750 |
+| report | 10.671 | 10.617 | -0.51% | 92962 |
+| json | 4.142 | 4.757 | +14.85% | 211934 |
+| html | 322.949 | 320.377 | -0.80% | 3131 |
+| report-json | 15.631 | 16.558 | +5.93% | 59536 |
+| report-html | 340.517 | 339.283 | -0.36% | 2958 |
+
+API process peak RSS 2736–3188 KiB, CLI 3844–4828 KiB. CLI SPL Token report p50 624.592 µs (baseline 615.879). JSON slowdown warrants controlled remeasurement, not reverting security fixes. All 64 rows complete; no universal speed claim or final release gate waiver.
