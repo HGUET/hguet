@@ -193,8 +193,12 @@ def package(out, target, hashes, commit, reproduced):
         raise RuntimeError("packaged binary differs from measured build")
     (dist / "SHA256SUMS").write_text("".join("%s  %s\n" % (h, n) for n, h in sorted(hashes.items())),
                                      encoding="utf-8", newline="\n")
+    metadata = json.loads(run(["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"],
+                              ROOT, capture=True))
+    product_version = next(p["version"] for p in metadata["packages"] if p["name"] == "hguet")
     (dist / "BUILD-INFO.json").write_text(json.dumps({
-        "commit": commit, "platform": sys.platform, "unsigned": True,
+        "commit": commit, "package_version": product_version,
+        "release_status": "unreleased-candidate", "platform": sys.platform, "unsigned": True,
         "block_only": True, "reproduced": reproduced,
         "lock_sha256": sha256(ROOT / "Cargo.lock"), "toolchain": toolchain()}, indent=2, sort_keys=True) + "\n",
         encoding="utf-8", newline="\n")

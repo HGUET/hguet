@@ -30,7 +30,9 @@ def verify_files(root, expected):
 def create(args):
     dist = args.dist.resolve()
     info = json.loads((dist / "BUILD-INFO.json").read_text())
-    if not info.get("reproduced") or info["commit"] != args.source:
+    if (not info.get("reproduced") or info["commit"] != args.source
+            or info.get("release_status") != "unreleased-candidate"
+            or not info.get("package_version")):
         raise ValueError("not a verified same-source build")
     names = ["hguet.exe"] if args.target.endswith("msvc") else ["hguet", "hguet-signer-isolate"]
     hashes = dict(line.split("  ", 1)[::-1] for line in (dist / "SHA256SUMS").read_text().splitlines())
@@ -62,6 +64,8 @@ def create(args):
             shutil.copyfile(dist / name, stage / name)
         for name in ("LICENSE", "QUICKSTART.md", "LIMITATIONS.md", "SECURITY.md"):
             shutil.copyfile(ROOT / name, stage / name)
+        for name in ("INSTALL.md", "ALPHA_RELEASE_NOTES.md"):
+            shutil.copyfile(ROOT / "docs" / "release" / "community-0.1.0" / name, stage / name)
         (stage / "sbom").mkdir()
         for crate in ("hguet", "hguet-signer") if len(names) == 2 else ("hguet",):
             path = args.sbom / "workspace" / args.target / (crate + ".cdx.json")
@@ -92,8 +96,11 @@ def create(args):
                               "workspace": p["source"] is None,
                               "copied_files": [f.name for f in files]})
         (stage / "third-party" / "inventory.json").write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
+        local_versions = {p["version"] for p in metadata["packages"] if p["source"] is None}
+        if local_versions != {info["package_version"]}:
+            raise ValueError(f"workspace version mismatch: {local_versions}")
         generate_notices(stage, inventory)
-        (stage / "CANDIDATE.txt").write_text("INTERNAL UNRELEASED CANDIDATE\nLicense inventory is not final legal approval. Source SBOM is not binary-level inventory.\n", encoding="utf-8")
+        (stage / "CANDIDATE.txt").write_text(f"INTERNAL UNRELEASED CANDIDATE {info['package_version']}\nLicense inventory is not final legal approval. Source SBOM is not binary-level inventory.\n", encoding="utf-8")
         entries = sorted(p for p in stage.rglob("*") if p.is_file())
         (stage / "SHA256SUMS").write_text("".join(
             f"{digest(p)}  {p.relative_to(stage).as_posix()}\n" for p in entries), encoding="utf-8", newline="\n")

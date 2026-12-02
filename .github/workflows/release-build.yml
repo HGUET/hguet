@@ -13,6 +13,9 @@ on:
       - 'scripts/linux_consumer_smoke.sh'
       - 'scripts/windows_consumer_smoke.ps1'
       - 'scripts/test_license_notices.py'
+      - 'scripts/check_candidate_version.py'
+      - 'docs/release/community-0.1.0/INSTALL.md'
+      - 'docs/release/community-0.1.0/ALPHA_RELEASE_NOTES.md'
       - 'Cargo.lock'
       - 'Cargo.toml'
       - 'crates/**'
@@ -31,6 +34,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Validate candidate versions and both lockfiles
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          python3 scripts/check_candidate_version.py
       - name: Test notice generator
         run: python3 scripts/test_license_notices.py
       - name: Generate and audit source BOMs

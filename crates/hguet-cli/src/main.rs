@@ -749,7 +749,7 @@ fn main() {
             process::exit(0)
         }
         Ok(v) if v.command == "--version" => {
-            println!("hguet unreleased-draft (no product version or release)");
+            println!("hguet {} (unreleased candidate)", env!("CARGO_PKG_VERSION"));
             process::exit(0)
         }
         Ok(v) => {

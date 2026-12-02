@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased — Community Edition 0.1.0
+## 0.1.0-alpha.1 — unreleased candidate
 
-Development record, not published release notes. Source-attributed results and outstanding failures: [VERIFICATION.md](docs/release/community-0.1.0/VERIFICATION.md).
+Development record, not published release notes. The alpha candidate is prepared but not approved or published. Source-attributed results and outstanding failures: [VERIFICATION.md](docs/release/community-0.1.0/VERIFICATION.md).
 
 ### Added
 
@@ -33,3 +33,10 @@ Development record, not published release notes. Source-attributed results and o
 ### Not yet released
 
 Broader runtime and public historical verification, semantic mandates, x402 exact SVM, released SDK integrations, optional MCP, DOT, independently reviewed benchmark and verified release packaging remain open. No signing authorization, custody, public paid Cloud or general safety guarantee.
+
+### Candidate distribution
+
+- Updated local workspace and fuzz package versions only; third-party dependency versions retained.
+- Internal reproducible Linux and Windows distributions passed scoped consumer CI at cf4b7f8 before the version bump. Rebuild and requalify the alpha source.
+- Added source SBOM schema validation, scoped third-party notices, package provenance, ABI checks and installation instructions. Consumer Windows 11 and legal review are still open.
+- See [draft alpha release notes](docs/release/community-0.1.0/ALPHA_RELEASE_NOTES.md) and [installation](docs/release/community-0.1.0/INSTALL.md).

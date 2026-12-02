@@ -17,7 +17,7 @@ Offline report/program/flow/authority/diff, restrictive inspect/check, synthetic
 
 ## Packaging
 
-- [ ] Set version deliberately, update lockfile, release notes and help. Existing version remains 0.0.0 until candidate approved.
+- [ ] Set version deliberately, update lockfile, release notes and help. Internal version is now 0.1.0-alpha.1; no tag or publication approval.
 - [ ] Build locked release for each advertised OS/architecture; real clean-host smoke of help, lab, report/diff, malformed input, refusal and no-network behavior.
 - [ ] Publish only validated platforms. Linux x64 first if other hosts lack evidence; Windows x64, macOS ARM64, Linux ARM64 are targets.
 - [ ] Record SBOM, checksums, source/toolchain, verifiable provenance and publisher identity. Checksums alone are not authentication.
@@ -47,3 +47,5 @@ Consumer compatibility candidate changes: Ubuntu 22.04 build baseline, glibc and
 Consumer compatibility evidence at c310dfb: Linux userspace 3/3 PASS, glibc 2.34 imports, Windows static CRT import gate and both package attestations PASS, 596/596 internal hashes verified. Windows native smoke assertions logged PASS but process exited 1, so full distribution workflow FAIL. Corrective rerun required; Windows 11 and legal notice review remain open. See [DISTRIBUTION.md](DISTRIBUTION.md).
 
 Consumer compatibility CI accepted at cf4b7f8 (6/6 jobs plus Runtime; seven wrapper hashes and 596/596 internal hashes verified, 13 independent schema validations, glibc 2.34 and no external VC++ runtime DLL, three Linux userspaces and Windows Server 2025 firewall smoke PASS). Windows 11 consumer test, license notice review, independent review, expanded history and exact-source final acceptance remain open. No tag or release. See [DISTRIBUTION.md](DISTRIBUTION.md).
+
+Internal alpha version prepared: all six workspace manifests, independent fuzz manifest and their local lock entries set to 0.1.0-alpha.1, external dependency entries unchanged. Version report and package metadata checked in CI. [Draft notes](ALPHA_RELEASE_NOTES.md) and [installation](INSTALL.md) included in packages. Exact-source acceptance remains pending; no public release.

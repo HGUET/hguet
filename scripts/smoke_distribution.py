@@ -39,7 +39,10 @@ def main():
                 raise RuntimeError(f"{argv}: {result.returncode} {result.stderr!r} {result.stdout[:500]!r}")
             return result.stdout
         assert run(["--help"])
-        assert run(["--version"])
+        info = json.loads((args.package_dir / "BUILD-INFO.json").read_text())
+        expected = f"hguet {info['package_version']} (unreleased candidate)"
+        if run(["--version"]).decode().strip() != expected:
+            raise RuntimeError("CLI/package version mismatch")
         assert json.loads(run(["demo", "--json"]))
         assert json.loads(run(["lab", "payment", "--json"]))
         report = json.loads(run(["report", fixture, "--offline", "--encoding", "base64"]))
