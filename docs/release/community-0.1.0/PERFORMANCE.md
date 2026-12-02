@@ -96,3 +96,7 @@ SPL Token fixture, p50 µs and post-migration median batch calls/s:
 | report-html | 340.517 | 339.283 | -0.36% | 2958 |
 
 API process peak RSS 2736–3188 KiB, CLI 3844–4828 KiB. CLI SPL Token report p50 624.592 µs (baseline 615.879). JSON slowdown warrants controlled remeasurement, not reverting security fixes. All 64 rows complete; no universal speed claim or final release gate waiver.
+
+## Alpha candidate performance
+
+At fe8dbe6, 64 rows PASS, 135/135 manifest entries verified; 243,600 samples and 600,000 batch calls independently rechecked. AMD EPYC 9V74, SPL Token report p50 12.558 us, median batch throughput 78,941/s, CLI report p50 860.577 us. Different host from previous Xeon, no causal regression conclusion. Exact evidence in [ALPHA_QUALIFICATION.md](ALPHA_QUALIFICATION.md).

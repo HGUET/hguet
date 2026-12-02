@@ -209,3 +209,5 @@ Cryptographic migration [acceptance evidence](docs/release/community-0.1.0/CRYPT
 [Internal distribution evidence](docs/release/community-0.1.0/DISTRIBUTION.md): Linux x64 and Windows x64 candidate packages built reproducibly on hosted runners, with verified SLSA provenance and packaged CLI smoke tests. Not a public release or a claim of broad platform compatibility.
 
 [Alpha candidate installation and verification](docs/release/community-0.1.0/INSTALL.md) · [Draft release notes](docs/release/community-0.1.0/ALPHA_RELEASE_NOTES.md). No public release, no tag, no production security certification. The internal alpha version bump requires a new exact-source acceptance run.
+
+[Automated alpha qualification](docs/release/community-0.1.0/ALPHA_QUALIFICATION.md): nine same-source workflows passed on fe8dbe6, verified 15 artifacts and 2,106 manifest entries. Internal alpha only; remaining consumer Windows 11, license, historical corpus, independent review and owner publication decision open.

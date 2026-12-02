@@ -73,3 +73,7 @@ G12 partial evidence: internal distribution pipeline passed six jobs at b46288d;
 ## Consumer distribution checkpoint
 
 G12 partial evidence: cf4b7f8 Distribution CI six jobs passed, three minimal Linux consumer userspaces and Windows Server 2025 native smoke passed, provenance and 596 internal hashes verified. Windows 11, license review, final version and exact-source release acceptance remain open. See [DISTRIBUTION.md](DISTRIBUTION.md).
+
+## Automated alpha qualification checkpoint
+
+Automated alpha qualification PASS on fe8dbe63ff18e168b6b3991fecd937c753987d19 (9/9 workflows, 15/15 outer artifact digests, 2,106/2,106 internal manifest entries, 13 independent CycloneDX schema checks). Scope and exact evidence: [ALPHA_QUALIFICATION.md](ALPHA_QUALIFICATION.md). Publication BLOCKED pending remaining owner/human gates. G12 scoped automated evidence PASS; remaining manual tests and notice review open. G03/G04/G05/G11 broader evidence and review open. No entire gate waived.

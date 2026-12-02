@@ -51,3 +51,7 @@ Consumer compatibility CI accepted at cf4b7f8 (6/6 jobs plus Runtime; seven wrap
 Internal alpha version prepared: all six workspace manifests, independent fuzz manifest and their local lock entries set to 0.1.0-alpha.1, external dependency entries unchanged. Version report and package metadata checked in CI. [Draft notes](ALPHA_RELEASE_NOTES.md) and [installation](INSTALL.md) included in packages. Exact-source acceptance remains pending; no public release.
 
 Alpha packaging candidate follow-up: fixed malformed shell version assertion, added early POSIX shell syntax check, resolved Windows package root from absolute binary path. A deliberate ALPHA_CANDIDATE.md evidence marker triggers the nine acceptance workflows on the same commit, in main only. This marker is a request to test, not a public release or gate waiver.
+
+## Automated alpha qualification — 2026-12-02
+
+Automated alpha qualification PASS on fe8dbe63ff18e168b6b3991fecd937c753987d19 (9/9 workflows, 15/15 outer artifact digests, 2,106/2,106 internal manifest entries, 13 independent CycloneDX schema checks). Scope and exact evidence: [ALPHA_QUALIFICATION.md](ALPHA_QUALIFICATION.md). Publication BLOCKED pending remaining owner/human gates.

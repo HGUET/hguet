@@ -136,3 +136,7 @@ See [CRYPTO_HARDENING.md](CRYPTO_HARDENING.md) for all eight artifact digests an
 [Distribution evidence](DISTRIBUTION.md) at b46288d: workflow 46793175090 SUCCESS (six jobs), all seven downloaded artifact digests verified, 590 internal hashes, independently repeated 13 schema checks, both inner ZIPs match attested subjects and embedded DSSE signature verified against supplied leaf. Full trust verification in separate smoke jobs. Linux/Windows hosted runners passed packaged CLI checks. No consumer clean-system or public alpha acceptance.
 
 Consumer compatibility CI accepted at cf4b7f8 (6/6 jobs plus Runtime; seven wrapper hashes and 596/596 internal hashes verified, 13 independent schema validations, glibc 2.34 and no external VC++ runtime DLL, three Linux userspaces and Windows Server 2025 firewall smoke PASS). Windows 11 consumer test, license notice review, independent review, expanded history and exact-source final acceptance remain open. No tag or release. See [DISTRIBUTION.md](DISTRIBUTION.md).
+
+## Automated alpha qualification — 2026-12-02
+
+Automated alpha qualification PASS on fe8dbe63ff18e168b6b3991fecd937c753987d19 (9/9 workflows, 15/15 outer artifact digests, 2,106/2,106 internal manifest entries, 13 independent CycloneDX schema checks). Scope and exact evidence: [ALPHA_QUALIFICATION.md](ALPHA_QUALIFICATION.md). Publication BLOCKED pending remaining owner/human gates.

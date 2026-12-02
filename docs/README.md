@@ -48,3 +48,5 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 - [Cryptographic migration acceptance](release/community-0.1.0/CRYPTO_HARDENING.md): eight same-source workflows and verified artifacts; Ed25519 v3 migration accepted.
 
 - [Verifiable distribution](release/community-0.1.0/DISTRIBUTION.md): internal candidate packaging and scoped consumer CI PASS at cf4b7f8; Windows 11 and license review pending.
+
+- [Alpha qualification record](release/community-0.1.0/ALPHA_QUALIFICATION.md) and [reviewer handoff](release/community-0.1.0/REVIEW_HANDOFF.md): automated PASS, manual release blockers open.
