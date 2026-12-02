@@ -46,3 +46,5 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 [Architecture design archive](architecture/README.md) and [implementation history](implementation/README.md) retain earlier component designs and development checkpoints, including experimental Cloud and signer work. Do not treat target grammar or old counts in those documents as current availability. The current CLI, contracts and measured evidence take precedence.
 
 - [Cryptographic migration acceptance](release/community-0.1.0/CRYPTO_HARDENING.md): eight same-source workflows and verified artifacts; Ed25519 v3 migration accepted.
+
+- [Verifiable distribution](release/community-0.1.0/DISTRIBUTION.md): internal candidate packaging, source SBOM schema validation and provenance; first run pending.

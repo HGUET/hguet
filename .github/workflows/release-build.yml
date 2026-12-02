@@ -1,37 +1,148 @@
-name: Reproducible CLI build (unsigned test artifacts)
+name: Verifiable distribution candidate (not a release)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_release.py'
+      - 'scripts/package_candidate.py'
+      - 'scripts/smoke_distribution.py'
+      - 'scripts/validate_sbom.py'
+      - '.github/workflows/release-build.yml'
 permissions:
   contents: read
 jobs:
+  sbom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Generate and audit source BOMs
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo install --locked --version 0.22.0 cargo-audit
+          cargo install --locked --version 0.19.7 cargo-deny
+          cargo install --locked --version 0.5.10 cargo-cyclonedx
+          python3 scripts/supply_chain.py --out "$RUNNER_TEMP/release-sbom" --db "$RUNNER_TEMP/release-rustsec"
+      - name: Validate official CycloneDX schema
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/schema-venv"
+          "$RUNNER_TEMP/schema-venv/bin/pip" install 'jsonschema==4.25.1' 'referencing==0.36.2'
+          "$RUNNER_TEMP/schema-venv/bin/python" scripts/validate_sbom.py --evidence "$RUNNER_TEMP/release-sbom" --schemas "$RUNNER_TEMP/release-sbom/schemas"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: distribution-source-sbom
+          path: ${{ runner.temp }}/release-sbom/
+          if-no-files-found: error
   build:
+    needs: sbom
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest]
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          toolchain: 1.100.0   # must match rust-toolchain.toml
-      - name: Verify two builds from different directories are bit-identical
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: distribution-source-sbom
+          path: ${{ runner.temp }}/release-sbom
+      - name: Build twice and package only matching bytes
         shell: bash
         run: |
-          python scripts/build_release.py --verify-reproducible > repro.out 2>&1 || {
-            echo "::error title=reproducibility ${{ matrix.os }}::$(tail -c 900 repro.out | tr -s '[:space:]' ' ')"
-            cat repro.out
-            exit 1
-          }
-          cat repro.out
-      - name: Build artifacts and SHA-256 sums
-        run: python scripts/build_release.py
-      - name: Show hashes
-        shell: bash
-        run: cat dist/dist/SHA256SUMS dist/dist/BUILD-INFO.json
-      - uses: actions/upload-artifact@v4
+          rustup toolchain install 1.100.0 --profile minimal
+          rustc -Vv
+          python scripts/build_release.py --verify-reproducible --package-verified --out "$RUNNER_TEMP/release-build" 2>&1 | tee "$RUNNER_TEMP/repro.log"
+          python scripts/package_candidate.py create --dist "$RUNNER_TEMP/release-build/dist" --sbom "$RUNNER_TEMP/release-sbom" --target "${{ matrix.target }}" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hguet-${{ matrix.os }}-unsigned
-          path: dist/dist/
+          name: candidate-${{ matrix.target }}
+          path: ${{ runner.temp }}/candidate/*.zip
           if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: repro-${{ matrix.target }}
+          path: ${{ runner.temp }}/repro.log
+          if-no-files-found: warn
+  attest:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: candidate-*
+          path: candidates
+          merge-multiple: true
+      - name: Require both platform packages
+        shell: bash
+        run: |
+          test "$(find candidates -type f | wc -l)" -eq 2
+          test -f candidates/hguet-x86_64-unknown-linux-gnu-candidate.zip
+          test -f candidates/hguet-x86_64-pc-windows-msvc-candidate.zip
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: 'candidates/*.zip'
+  smoke:
+    needs: attest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-${{ matrix.target }}
+          path: ${{ runner.temp }}/candidate
+      - name: Verify provenance before extraction or execution
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/distribution-verification"
+          gh --version
+          gh attestation verify "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-build.yml" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners --format json > "$RUNNER_TEMP/distribution-verification/attestation.json"
+          python scripts/package_candidate.py extract --package "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip" --out "$RUNNER_TEMP/installed" --source "$GITHUB_SHA"
+      - name: Offline smoke on fresh Linux runner
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            "$(command -v python)" scripts/smoke_distribution.py --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
+      - name: Smoke on fresh Windows runner (offline flags, no kernel network isolation)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python scripts/smoke_distribution.py --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: verification-${{ matrix.target }}
+          path: ${{ runner.temp }}/distribution-verification/
+          if-no-files-found: warn

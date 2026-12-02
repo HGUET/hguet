@@ -89,10 +89,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", default=str(ROOT / "dist"))
     parser.add_argument("--verify-reproducible", action="store_true")
+    parser.add_argument("--package-verified", action="store_true",
+                        help="Package first build only after hashes match")
     args = parser.parse_args()
     out = Path(args.out).resolve()
     commit = run(["git", "rev-parse", "HEAD"], ROOT, capture=True)
 
+    if args.package_verified and not args.verify_reproducible:
+        parser.error("--package-verified requires --verify-reproducible")
     if args.verify_reproducible:
         if run(["git", "status", "--porcelain", "--untracked-files=no"], ROOT, capture=True):
             print("FAIL: working tree has uncommitted changes; HEAD is what gets verified")
@@ -105,6 +109,8 @@ def main():
             export_head(second_dir)
             first = build(first_dir, Path(scratch) / "t1")
             second = build(second_dir, Path(scratch) / "t2")
+            if first == second and args.package_verified:
+                package(out, Path(scratch) / "t1", first, commit, True)
         if first != second:
             print("FAIL: builds differ between directories")
             for name in first:
@@ -117,16 +123,24 @@ def main():
 
     target = out / "target"
     hashes = build(ROOT, target)
+    package(out, target, hashes, commit, False)
+    return 0
+
+
+def package(out, target, hashes, commit, reproduced):
     dist = out / "dist"
     shutil.rmtree(dist, ignore_errors=True)
     dist.mkdir(parents=True)
     for name in hashes:
         shutil.copy2(target / "release" / name, dist / name)
+    if any(sha256(dist / name) != digest for name, digest in hashes.items()):
+        raise RuntimeError("packaged binary differs from measured build")
     (dist / "SHA256SUMS").write_text("".join("%s  %s\n" % (h, n) for n, h in sorted(hashes.items())),
                                      encoding="utf-8", newline="\n")
     (dist / "BUILD-INFO.json").write_text(json.dumps({
         "commit": commit, "platform": sys.platform, "unsigned": True,
-        "block_only": True, "toolchain": toolchain()}, indent=2, sort_keys=True) + "\n",
+        "block_only": True, "reproduced": reproduced,
+        "lock_sha256": sha256(ROOT / "Cargo.lock"), "toolchain": toolchain()}, indent=2, sort_keys=True) + "\n",
         encoding="utf-8", newline="\n")
     print("Artifacts in %s (UNSIGNED, BLOCK-only):" % dist)
     for name, digest in sorted(hashes.items()):
