@@ -190,7 +190,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          ./scripts/windows_consumer_smoke.ps1 -PackageDir "$env:RUNNER_TEMP/installed" -Fixture tests/fixtures/legacy-noop.base64 -BlockOutbound | Tee-Object -FilePath "$env:RUNNER_TEMP/distribution-verification/windows-native.log"
+          $PSNativeCommandUseErrorActionPreference = $false
+          & pwsh -NoLogo -NoProfile -NonInteractive -File ./scripts/windows_consumer_smoke.ps1 -PackageDir "$env:RUNNER_TEMP/installed" -Fixture tests/fixtures/legacy-noop.base64 -BlockOutbound 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/distribution-verification/windows-native.log"
+          $smokeExit = $LASTEXITCODE
+          if ($smokeExit -ne 0) { throw "Native Windows smoke failed: $smokeExit" }
+          Write-Host "Native Windows smoke process exit: $smokeExit"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

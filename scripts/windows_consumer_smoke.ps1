@@ -14,9 +14,11 @@ $created = $false
 New-Item -ItemType Directory -Path $scratch | Out-Null
 function Invoke-Hguet([string[]]$Arguments, [int[]]$Expected = @(0)) {
     $stdout = & $exe @Arguments 2>$null
-    if ($Expected -notcontains $LASTEXITCODE) {
-        throw "Unexpected exit $LASTEXITCODE for $($Arguments -join ' ')"
+    $nativeExit = $LASTEXITCODE
+    if ($Expected -notcontains $nativeExit) {
+        throw "Unexpected exit $nativeExit for $($Arguments -join ' ')"
     }
+    Write-Host "PASS: $($Arguments[0]) exit=$nativeExit"
     return ($stdout -join "`n")
 }
 try {
@@ -51,9 +53,18 @@ try {
         Invoke-Hguet -Arguments @('report','malformed','--offline') -Expected @(40) | Out-Null
         Invoke-Hguet -Arguments @('check',$fixturePath,'--mode','local','--network','devnet','--encoding','base64') -Expected @(20,30) | Out-Null
     } finally { Pop-Location }
-    Write-Output 'PASS: native Windows consumer CLI smoke (no Rust or Python required)'
 } finally {
     try {
-        if ($created) { Remove-NetFirewallRule -Name $rule }
+        if ($created) {
+            Remove-NetFirewallRule -Name $rule -ErrorAction Stop
+            $remaining = Get-NetFirewallRule -PolicyStore ActiveStore -ErrorAction Stop | Where-Object Name -eq $rule
+            if ($remaining) { throw 'Temporary firewall rule still active after cleanup' }
+            Write-Output 'PASS: temporary outbound rule removed'
+        }
     } finally { Remove-Item -Recurse -Force $scratch }
 }
+
+# Expected nonzero CLI refusal exits must not leak into the script process exit.
+# This point is reachable only after all assertions and cleanup succeeded.
+Write-Output 'PASS: native Windows consumer CLI smoke (no Rust or Python required)'
+exit 0
