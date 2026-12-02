@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import socket
 import tempfile
 
 
@@ -12,7 +13,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--package-dir", type=Path, required=True)
     p.add_argument("--fixture", type=Path, required=True)
+    p.add_argument("--parent-netns", help="Require a distinct loopback-only network namespace")
     args = p.parse_args()
+    if args.parent_netns:
+        namespace = os.readlink("/proc/self/ns/net")
+        if namespace == args.parent_netns or sorted(n for _, n in socket.if_nameindex()) != ["lo"]:
+            raise RuntimeError("network isolation not established")
+        print("PASS: distinct loopback-only network namespace", namespace)
     exe = (args.package_dir / ("hguet.exe" if os.name == "nt" else "hguet")).resolve()
     with tempfile.TemporaryDirectory(prefix="hguet-clean-") as tmp:
         root = Path(tmp)
@@ -34,7 +41,7 @@ def main():
         assert run(["--help"])
         assert run(["--version"])
         assert json.loads(run(["demo", "--json"]))
-        assert json.loads(run(["lab", "match", "--json"]))
+        assert json.loads(run(["lab", "payment", "--json"]))
         report = json.loads(run(["report", fixture, "--offline", "--encoding", "base64"]))
         assert report["signing_authorization"] == "NOT_AUTHORIZED" and report["execution_proven"] is False
         comparison = json.loads(run(["diff", fixture, fixture, "--offline", "--encoding", "base64"]))

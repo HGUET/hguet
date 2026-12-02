@@ -134,8 +134,9 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
+          parent_netns="$(readlink /proc/self/ns/net)"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
-            "$(command -v python)" scripts/smoke_distribution.py --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
+            "$(command -v python)" scripts/smoke_distribution.py --parent-netns "$parent_netns" --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
       - name: Smoke on fresh Windows runner (offline flags, no kernel network isolation)
         if: runner.os == 'Windows'
         shell: bash
