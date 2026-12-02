@@ -8,8 +8,10 @@ cat /etc/os-release
 getconf GNU_LIBC_VERSION
 test "$(uname -m)" = x86_64
 test "$(ls /sys/class/net)" = lo
-! command -v cargo
-! command -v rustc
+if command -v cargo || command -v rustc; then
+    echo 'FAIL: compiler unexpectedly present in consumer image' >&2
+    exit 1
+fi
 bin=/package/hguet
 "$bin" --help >/dev/null
 "$bin" --version

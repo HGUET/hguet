@@ -53,6 +53,11 @@ def create(args):
     verify_files(args.sbom, sbom_hashes)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
+        compatibility = json.loads((dist / "COMPATIBILITY.json").read_text())
+        if compatibility.get("status") != "PASS" or compatibility.get("target") != args.target:
+            raise ValueError("compatibility gate not passed")
+        if {r["binary"] for r in compatibility["binaries"]} != set(names):
+            raise ValueError("compatibility binary set mismatch")
         for name in names + ["BUILD-INFO.json", "COMPATIBILITY.json"]:
             shutil.copyfile(dist / name, stage / name)
         for name in ("LICENSE", "QUICKSTART.md", "LIMITATIONS.md", "SECURITY.md"):
@@ -75,7 +80,7 @@ def create(args):
                 if not declared_path.is_file() or (p["source"] is not None and src.resolve() not in declared_path.parents):
                     raise ValueError(f"invalid declared license file: {p['name']}")
                 files.add(declared_path)
-            files = sorted(files)
+            files = sorted({f.resolve() for f in files})
             if len({f.name.casefold() for f in files}) != len(files):
                 raise ValueError("colliding notice names")
             dest = stage / "third-party" / (p["name"] + "-" + p["version"])

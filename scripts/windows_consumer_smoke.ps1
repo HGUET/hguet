@@ -5,6 +5,7 @@ param(
     [switch]$BlockOutbound
 )
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 $exe = (Resolve-Path (Join-Path $PackageDir 'hguet.exe')).Path
 $fixturePath = (Resolve-Path $Fixture).Path
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
@@ -52,6 +53,7 @@ try {
     } finally { Pop-Location }
     Write-Output 'PASS: native Windows consumer CLI smoke (no Rust or Python required)'
 } finally {
-    if ($created) { Remove-NetFirewallRule -Name $rule }
-    Remove-Item -Recurse -Force $scratch
+    try {
+        if ($created) { Remove-NetFirewallRule -Name $rule }
+    } finally { Remove-Item -Recurse -Force $scratch }
 }
