@@ -2,7 +2,7 @@ name: "PQ interoperability (ML-DSA-87 known answers, protocol harness)"
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'security/ed25519-v3']
+    branches: [main]
     paths:
       - 'crates/**'
       - 'protocol/**'

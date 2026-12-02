@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import zipfile
 
+from license_notices import generate as generate_notices
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -51,7 +53,7 @@ def create(args):
     verify_files(args.sbom, sbom_hashes)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
-        for name in names + ["BUILD-INFO.json"]:
+        for name in names + ["BUILD-INFO.json", "COMPATIBILITY.json"]:
             shutil.copyfile(dist / name, stage / name)
         for name in ("LICENSE", "QUICKSTART.md", "LIMITATIONS.md", "SECURITY.md"):
             shutil.copyfile(ROOT / name, stage / name)
@@ -65,16 +67,27 @@ def create(args):
         inventory = []
         for p in metadata["packages"]:
             src = Path(p["manifest_path"]).parent
-            files = sorted(x for x in src.iterdir() if x.is_file() and
-                           x.name.upper().startswith(("LICENSE", "COPYING", "NOTICE", "COPYRIGHT")))
+            files = {x for x in src.iterdir() if x.is_file() and
+                     x.name.upper().startswith(("LICENSE", "COPYING", "NOTICE", "COPYRIGHT"))}
+            declared = p.get("license_file")
+            if declared:
+                declared_path = (src / declared).resolve()
+                if not declared_path.is_file() or (p["source"] is not None and src.resolve() not in declared_path.parents):
+                    raise ValueError(f"invalid declared license file: {p['name']}")
+                files.add(declared_path)
+            files = sorted(files)
+            if len({f.name.casefold() for f in files}) != len(files):
+                raise ValueError("colliding notice names")
             dest = stage / "third-party" / (p["name"] + "-" + p["version"])
             dest.mkdir(parents=True, exist_ok=True)
             for f in files:
                 shutil.copyfile(f, dest / f.name)
             inventory.append({"name": p["name"], "version": p["version"],
-                              "license": p["license"], "license_file": p["license_file"],
+                              "license": p["license"], "license_file": Path(declared).name if declared else None,
+                              "workspace": p["source"] is None,
                               "copied_files": [f.name for f in files]})
         (stage / "third-party" / "inventory.json").write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
+        generate_notices(stage, inventory)
         (stage / "CANDIDATE.txt").write_text("INTERNAL UNRELEASED CANDIDATE\nLicense inventory is not final legal approval. Source SBOM is not binary-level inventory.\n", encoding="utf-8")
         entries = sorted(p for p in stage.rglob("*") if p.is_file())
         (stage / "SHA256SUMS").write_text("".join(

@@ -8,6 +8,11 @@ on:
       - 'scripts/package_candidate.py'
       - 'scripts/smoke_distribution.py'
       - 'scripts/validate_sbom.py'
+      - 'scripts/license_notices.py'
+      - 'scripts/check_binary_dependencies.py'
+      - 'scripts/linux_consumer_smoke.sh'
+      - 'scripts/windows_consumer_smoke.ps1'
+      - 'scripts/test_license_notices.py'
       - 'Cargo.lock'
       - 'Cargo.toml'
       - 'crates/**'
@@ -26,6 +31,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Test notice generator
+        run: python3 scripts/test_license_notices.py
       - name: Generate and audit source BOMs
         shell: bash
         run: |
@@ -59,7 +66,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
+          - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
@@ -80,6 +87,8 @@ jobs:
           rustc -Vv
           (cd "$RUNNER_TEMP/release-sbom" && sha256sum -c SHA256SUMS)
           python scripts/build_release.py --verify-reproducible --package-verified --out "$RUNNER_TEMP/release-build" 2>&1 | tee "$RUNNER_TEMP/repro.log"
+          if [ "$RUNNER_OS" = Windows ]; then python -m pip install "pefile==2024.8.26"; fi
+          python scripts/check_binary_dependencies.py --dist "$RUNNER_TEMP/release-build/dist" --target "${{ matrix.target }}"
           python scripts/package_candidate.py create --dist "$RUNNER_TEMP/release-build/dist" --sbom "$RUNNER_TEMP/release-sbom" --target "${{ matrix.target }}" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -158,10 +167,29 @@ jobs:
           parent_netns="$(readlink /proc/self/ns/net)"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
             "$(command -v python)" scripts/smoke_distribution.py --parent-netns "$parent_netns" --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
-      - name: Smoke on fresh Windows runner (offline flags, no kernel network isolation)
+      - name: Minimal Linux consumer userspaces (no Rust, network none)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          for image in ubuntu:22.04 debian:12 ubuntu:24.04; do
+            docker pull "$image"
+            docker image inspect "$image" --format '{{.Id}} {{json .RepoDigests}}'
+            docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+              --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
+              -v "$RUNNER_TEMP/installed:/package:ro" \
+              -v "$GITHUB_WORKSPACE/scripts/linux_consumer_smoke.sh:/smoke.sh:ro" \
+              -v "$GITHUB_WORKSPACE/tests/fixtures/legacy-noop.base64:/fixture:ro" \
+              "$image" /bin/sh /smoke.sh
+          done 2>&1 | tee "$RUNNER_TEMP/distribution-verification/linux-consumers.log"
+      - name: Smoke on fresh Windows runner (offline flags)
         if: runner.os == 'Windows'
         shell: bash
         run: python scripts/smoke_distribution.py --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
+      - name: Native Windows smoke with outbound rule
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/windows_consumer_smoke.ps1 -PackageDir "$env:RUNNER_TEMP/installed" -Fixture tests/fixtures/legacy-noop.base64 -BlockOutbound | Tee-Object -FilePath "$env:RUNNER_TEMP/distribution-verification/windows-native.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

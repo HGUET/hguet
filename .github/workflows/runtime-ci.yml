@@ -1,7 +1,7 @@
 name: Independent LiteSVM runtime comparisons
 on:
   push:
-    branches: [main, 'security/ed25519-v3']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:

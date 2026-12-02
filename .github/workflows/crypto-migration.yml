@@ -1,7 +1,12 @@
 name: Locked crypto acceptance
 on:
   push:
-    branches: ['security/ed25519-v3']
+    branches: [main]
+    paths:
+      - 'Cargo.lock'
+      - 'fuzz/Cargo.lock'
+      - 'crates/**'
+      - '.github/workflows/crypto-migration.yml'
   workflow_dispatch:
 permissions:
   contents: read

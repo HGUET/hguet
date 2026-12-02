@@ -65,7 +65,8 @@ def build(source, target_dir):
         # MSVC link.exe stamps the PE header with the build time unless /Brepro is given, so two
         # otherwise identical builds differ (observed: hguet.exe differed between directories on
         # windows-latest). /Brepro derives the timestamp from the content instead.
-        flags.extend(["-Clink-arg=/Brepro", "-Clink-arg=/PDBALTPATH:%_PDB%"])
+        flags.extend(["-Clink-arg=/Brepro", "-Clink-arg=/PDBALTPATH:%_PDB%",
+                      "-Ctarget-feature=+crt-static"])
         # rustc paths can use either separator on Windows.
         for path, dest in ((source, "/hguet"), (target_dir, "/target"),
                            (cargo_home, "/cargo"), (rustup_home, "/rustup")):

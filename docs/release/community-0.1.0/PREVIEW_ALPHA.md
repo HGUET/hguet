@@ -41,3 +41,5 @@ Cryptographic migration accepted and fast-forwarded to main at 3f4b369. All eigh
 Verifiable distribution pipeline implemented (internal candidates only); official schema validation, matching-build packaging, provenance and separate runner smoke awaiting first evidence. See [DISTRIBUTION.md](DISTRIBUTION.md). No release gate waived.
 
 Internal distribution acceptance PASS at b46288d: two matched builds per target, official SBOM validation 13/13, seven verified outer archives, 590/590 internal hashes, both package attestations and fresh runner smoke verified. Current binaries remain 0.0.0. Linux CLI requires GLIBC_2.39; Windows imports VCRUNTIME140.dll. Consumer OS acceptance, notice review, final version and exact release candidate acceptance remain open. See [DISTRIBUTION.md](DISTRIBUTION.md).
+
+Consumer compatibility candidate changes: Ubuntu 22.04 build baseline, glibc and PE import gates, network-none minimal Linux userspace tests, native Windows smoke and temporary firewall rule, generated notices and unresolved license review report. CI and real Windows 11 acceptance pending. See [DISTRIBUTION.md](DISTRIBUTION.md).
