@@ -11,3 +11,4 @@ All gates require current exact-source evidence. Prior qualification does not qu
 - Current installation and limits, no invented guarantees or approval. Owner approves exact scope and artifacts.
 
 Current status: pending fresh CI and manual review. Record only current results after inspection.
+- Rust-only migration complete: zero Python sources or dependency manifests, no Python/pip invocation in active workflows or scripts; all replacement suites independently validated. See [RUST_ONLY.md](RUST_ONLY.md).

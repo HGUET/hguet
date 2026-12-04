@@ -7,6 +7,7 @@ on:
       - 'Cargo.lock'
       - 'crates/hguet-core/Cargo.toml'
       - 'fuzz/**'
+      - 'crates/hguet-cli/examples/dev_tools.rs'
       - '.github/workflows/fuzz-smoke.yml'
 permissions:
   contents: read
@@ -48,7 +49,7 @@ jobs:
           git diff -- Cargo.lock fuzz/Cargo.lock > "$HGUET_EVIDENCE/lockfile.diff"
           test "$build_status" -eq 0
           sha256sum --check "$HGUET_EVIDENCE/lockfiles.sha256"
-          python fuzz/seeds.py --out "$HGUET_EVIDENCE/corpus"
+          cargo +"$NIGHTLY" run --locked -p hguet --example dev_tools -- seeds "$HGUET_EVIDENCE/corpus"
       - name: Run coverage-guided wire and report smoke
         shell: bash
         run: |

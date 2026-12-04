@@ -1,0 +1,16 @@
+# Rust-only development and test infrastructure
+
+Decision: remove all project-owned Python code, Python dependencies and Python/pip CI invocations. Keep shell/PowerShell only for OS-specific orchestration. No Python compatibility layer or embedded interpreter. Work in main; no historical migration evidence retained after completion. Independent official SDK/runtime oracles, strict contracts, refusal and sandbox checks remain mandatory.
+
+Current migration is incomplete. Native dev_tools example replaces deterministic seed materialization, locked version verification and local-only guards. Existing core dependencies are reused; production manifests and locks are unchanged. The inventory in testing/rust-migration-remaining.txt lists 58 remaining Python files and 2 requirements files. The migration guard forbids inventory growth or unrecorded deletion; the strict no-python gate intentionally fails until the migration is complete.
+
+## Work packages
+
+1. Native tooling foundation: seed materialization, version and boundary guards, regression tests. Validate the same source fixture inventory and both lockfiles; test on hosted runners.
+2. Independent test workspace: Rust Solana SDK and LiteSVM as test-only dependencies, outside the production Cargo graph. Port runtime acceptance, differential formats, token/ALT/rollback, local Agave and public read-only history. Keep exact case IDs, counts, expected outputs and failure/skip semantics. Compare independent oracle outcomes before removing legacy drivers.
+3. Contracts and security benchmark: use a maintained Rust JSON Schema validator with local reference registry, no remote fetch; preserve catalogue and fixture consistency, 227-case generator/scorer semantics, malformed evidence tests, actual CLI integration and report denominators.
+4. Signer system tests: port launcher, sandbox, admission, backend and protected journal tooling with real OS isolation tests. No unsafe degradation or skip-as-pass. No private keys in the installed application.
+5. Native release engineering: performance runner/raw samples, binary inspection, supply chain, official CycloneDX schema verification, deterministic packaging, license inventory, archive path/hash validation and smoke. Use separate tooling dependencies so product remains small. Preserve full provenance and reproducibility.
+6. Delete remaining Python files and requirements, remove every Python invocation, migrate documentation, run strict no-python gate plus complete exact-source CI. Verify all replaced properties; no public release before acceptance.
+
+A work package is complete only after its Rust implementation passes tests and all callers switch; never simply delete coverage to make a language count zero. The current temporary Python acceptance runner is not the final architecture.

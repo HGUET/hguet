@@ -47,7 +47,7 @@ def validate(root, schema_dir):
         except Exception as exc:
             rows.append({"file": name, "status": "FAIL", "error": str(exc)[:2000]})
     return {"schema_revision": REV, "schema_sha256": hashes, "checks": rows,
-            "status": "PASS" if len(rows) == 13 and all(r["status"] == "PASS" for r in rows) else "FAIL"}
+            "status": "PASS" if len(rows) == len(expected) and all(r["status"] == "PASS" for r in rows) else "FAIL"}
 
 
 def main():

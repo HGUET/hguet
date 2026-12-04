@@ -22,3 +22,5 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 | Combined report | [report](../protocol/report/v2/README.md) |
 | HTML | [html](../protocol/html/README.md) |
 | Lab | [lab](../protocol/lab/v1/report.schema.json) |
+
+- [Rust-only tooling migration](release/community-0.1.0/RUST_ONLY.md).
