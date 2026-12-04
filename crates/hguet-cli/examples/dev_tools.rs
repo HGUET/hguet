@@ -202,7 +202,10 @@ fn version_check(root: &Path) -> Result<()> {
         }
         let mut locked_local = BTreeMap::new();
         for (name, version, external) in lock_packages(&before)? {
-            require(!retired_dependency(&name), format!("retired package {name}"))?;
+            require(
+                !retired_dependency(&name),
+                format!("retired package {name}"),
+            )?;
             if !external {
                 require(
                     locked_local.insert(name, version).is_none(),
@@ -210,7 +213,10 @@ fn version_check(root: &Path) -> Result<()> {
                 )?;
             }
         }
-        require(local == expected, format!("{manifest}: unexpected local versions"))?;
+        require(
+            local == expected,
+            format!("{manifest}: unexpected local versions"),
+        )?;
         require(locked_local == local, "lock/metadata identity mismatch")?;
         require(before == fs::read(lock)?, "Cargo modified the lockfile")?;
         println!("{manifest} {version} PASS {} local packages", local.len());
@@ -220,7 +226,9 @@ fn version_check(root: &Path) -> Result<()> {
 
 fn tracked(root: &Path) -> Result<Vec<String>> {
     let bytes = output(
-        Command::new("git").current_dir(root).args(["ls-files", "-z"]),
+        Command::new("git")
+            .current_dir(root)
+            .args(["ls-files", "-z"]),
         0,
         Duration::from_secs(30),
     )?;
@@ -265,18 +273,26 @@ fn local_only(root: &Path, binary: &Path) -> Result<()> {
         if ["crates/", "scripts/", "testing/", "protocol/", ".github/"]
             .iter()
             .any(|prefix| name.starts_with(prefix))
-            && ["rs", "py", "yml", "yaml", "toml", "proto", "json", "sh", "ps1"]
-                .contains(&path.extension().and_then(|e| e.to_str()).unwrap_or(""))
+            && [
+                "rs", "py", "yml", "yaml", "toml", "proto", "json", "sh", "ps1",
+            ]
+            .contains(&path.extension().and_then(|e| e.to_str()).unwrap_or(""))
         {
             let value = fs::read_to_string(path)?;
             for marker in banned_text {
-                require(!value.contains(marker), format!("retired reference in {name}: {marker}"))?;
+                require(
+                    !value.contains(marker),
+                    format!("retired reference in {name}: {marker}"),
+                )?;
             }
         }
     }
     for path in ["Cargo.lock", "fuzz/Cargo.lock"] {
         for (name, _, _) in lock_packages(&fs::read(root.join(path))?)? {
-            require(!retired_dependency(&name), format!("retired dependency {name}"))?;
+            require(
+                !retired_dependency(&name),
+                format!("retired dependency {name}"),
+            )?;
         }
     }
     let binary = binary.canonicalize()?;
@@ -288,7 +304,10 @@ fn local_only(root: &Path, binary: &Path) -> Result<()> {
         )
     };
     let help = String::from_utf8(run(&["--help"], 0)?)?;
-    require(!help.to_lowercase().contains("hguet cloud"), "retired command advertised")?;
+    require(
+        !help.to_lowercase().contains("hguet cloud"),
+        "retired command advertised",
+    )?;
     let config: Value = serde_json::from_slice(&run(&["config", "show", "--json"], 0)?)?;
     require(
         config["edition"] == "community"
@@ -302,8 +321,7 @@ fn local_only(root: &Path, binary: &Path) -> Result<()> {
     }
     let doctor: Value = serde_json::from_slice(&run(&["doctor", "--json"], 0)?)?;
     require(
-        doctor["network_access"] == false
-            && doctor["signing_authorization"] == "NOT_AUTHORIZED",
+        doctor["network_access"] == false && doctor["signing_authorization"] == "NOT_AUTHORIZED",
         "doctor trust boundary",
     )?;
     println!("PASS: local-only source, lockfiles, CLI configuration and rejected retired commands");
@@ -324,7 +342,14 @@ fn migration_guard(root: &Path, strict: bool) -> Result<()> {
             .map(str::to_owned)
             .collect()
     };
-    require(actual == allowed, format!("Python migration inventory mismatch: new {:?}, removed {:?}", actual.difference(&allowed).collect::<Vec<_>>(), allowed.difference(&actual).collect::<Vec<_>>()))?;
+    require(
+        actual == allowed,
+        format!(
+            "Python migration inventory mismatch: new {:?}, removed {:?}",
+            actual.difference(&allowed).collect::<Vec<_>>(),
+            allowed.difference(&actual).collect::<Vec<_>>()
+        ),
+    )?;
     println!("Remaining Python artifacts: {}", actual.len());
     Ok(())
 }
@@ -363,7 +388,8 @@ mod tests {
     fn corpus_hashes_and_boundary_seeds() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let count = seeds(&root(), dir.path())?;
-        let manifest: Vec<Value> = serde_json::from_slice(&fs::read(dir.path().join("seed-manifest.json"))?)?;
+        let manifest: Vec<Value> =
+            serde_json::from_slice(&fs::read(dir.path().join("seed-manifest.json"))?)?;
         assert_eq!(manifest.len(), count);
         assert!(count > 7);
         let mut expected = BTreeSet::new();
@@ -380,7 +406,10 @@ mod tests {
             assert!(expected.contains(&sha256_hex(&vec![0; size])));
         }
         for target in ["wire", "reports"] {
-            assert_eq!(fs::read_dir(dir.path().join(target))?.count(), expected.len());
+            assert_eq!(
+                fs::read_dir(dir.path().join(target))?.count(),
+                expected.len()
+            );
         }
         Ok(())
     }
@@ -399,7 +428,13 @@ mod tests {
 
     #[test]
     fn migration_artifact_detection() {
-        for path in ["scripts/a.py", "testing/requirements.txt", "pyproject.toml", "x.pyi", "Pipfile.lock"] {
+        for path in [
+            "scripts/a.py",
+            "testing/requirements.txt",
+            "pyproject.toml",
+            "x.pyi",
+            "Pipfile.lock",
+        ] {
             assert!(is_python_artifact(path), "{path}");
         }
         assert!(!is_python_artifact("crates/core/src/lib.rs"));
