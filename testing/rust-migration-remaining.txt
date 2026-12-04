@@ -29,8 +29,6 @@ scripts/validate_sbom.py
 testing/history/public_smoke.py
 testing/lib/crypto_tx.py
 testing/mocks/rpc_mock.py
-testing/performance/run.py
-testing/performance/test_statistics.py
 testing/requirements.txt
 testing/runner/run_benchmark.py
 testing/runtime/acceptance.py

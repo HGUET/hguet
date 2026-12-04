@@ -29,19 +29,19 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > "$evidence/source.txt"
           rustup toolchain install 1.100.0 --profile minimal
           sha256sum Cargo.lock > "$evidence/lock.sha256"
-          printf '%s\n' 'cargo build --release --locked -p hguet --bin hguet --example performance_probe' > "$evidence/build-command.txt"
-          cargo build --release --locked -p hguet --bin hguet --example performance_probe 2>&1 | tee "$evidence/build.log"
+          printf '%s\n' 'cargo build --release --locked -p hguet --bin hguet --example performance_probe --example performance_runner' > "$evidence/build-command.txt"
+          cargo build --release --locked -p hguet --bin hguet --example performance_probe --example performance_runner 2>&1 | tee "$evidence/build.log"
           sha256sum -c "$evidence/lock.sha256"
       - name: Verify benchmark statistics
         shell: bash
-        run: python3 -m unittest discover -s testing/performance -p 'test_*.py' -v
+        run: cargo test --locked -p hguet --example performance_runner
       - name: Run measurements without network
         shell: bash
         run: |
           parent_netns="$(readlink /proc/self/ns/net)"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
             env "PATH=$PATH" "HOME=$HOME" \
-            "$(command -v python3)" testing/performance/run.py \
+            timeout --kill-after=5s 20m "$PWD/target/release/examples/performance_runner" \
             --parent-netns "$parent_netns" \
             --cli target/release/hguet --engine target/release/examples/performance_probe \
             --out "$RUNNER_TEMP/hguet-performance/results" \
