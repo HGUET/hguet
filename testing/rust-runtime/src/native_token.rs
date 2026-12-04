@@ -67,11 +67,8 @@ fn transaction(
     signers: &[&Keypair],
     instructions: &[Instruction],
 ) -> Result<VersionedTransaction> {
-    let msg = Message::new_with_blockhash(
-        instructions,
-        Some(&payer.pubkey()),
-        &svm.latest_blockhash(),
-    );
+    let msg =
+        Message::new_with_blockhash(instructions, Some(&payer.pubkey()), &svm.latest_blockhash());
     Ok(VersionedTransaction::try_new(
         VersionedMessage::Legacy(msg),
         signers,
@@ -165,7 +162,12 @@ impl TokenFixture {
         instruction(
             self.program,
             bytes,
-            vec![w(self.source), r(self.mint), w(self.destination), authority(auth)],
+            vec![
+                w(self.source),
+                r(self.mint),
+                w(self.destination),
+                authority(auth),
+            ],
         )
     }
 
@@ -173,14 +175,22 @@ impl TokenFixture {
         instruction(
             self.program,
             amount_data(4, amount),
-            vec![w(self.source), r(self.delegate.pubkey()), authority(self.owner.pubkey())],
+            vec![
+                w(self.source),
+                r(self.delegate.pubkey()),
+                authority(self.owner.pubkey()),
+            ],
         )
     }
 }
 
 pub(crate) fn spl(binary: &Path, operation: &str, wrong: bool) -> Result<Value> {
     let mut f = TokenFixture::new()?;
-    let auth = if wrong { f.delegate.pubkey() } else { f.owner.pubkey() };
+    let auth = if wrong {
+        f.delegate.pubkey()
+    } else {
+        f.owner.pubkey()
+    };
     let ix = match operation {
         "transfer_checked" => f.transfer(123, auth),
         "approve" => f.approve(123),
@@ -191,7 +201,11 @@ pub(crate) fn spl(binary: &Path, operation: &str, wrong: bool) -> Result<Value> 
         ),
         _ => return Err("unsupported test operation".into()),
     };
-    let signers = if wrong { vec![&f.owner, &f.delegate] } else { vec![&f.owner] };
+    let signers = if wrong {
+        vec![&f.owner, &f.delegate]
+    } else {
+        vec![&f.owner]
+    };
     let tx = transaction(&f.svm, &f.owner, &signers, &[ix])?;
     let raw = wincode::serialize(&tx)?;
     let before = data(&f.svm, &f.source)?;
@@ -200,15 +214,34 @@ pub(crate) fn spl(binary: &Path, operation: &str, wrong: bool) -> Result<Value> 
     let source = state(&f.svm, &f.source)?;
     let destination = state(&f.svm, &f.destination)?;
     if wrong {
-        require(data(&f.svm, &f.source)? == before && data(&f.svm, &f.destination)? == destination_before, "rejected transfer mutated state")?;
+        require(
+            data(&f.svm, &f.source)? == before
+                && data(&f.svm, &f.destination)? == destination_before,
+            "rejected transfer mutated state",
+        )?;
     } else {
         match operation {
-            "transfer_checked" => require(source.amount == 877 && destination.amount == 123, "unexpected transfer balance")?,
-            "approve" => require(source.delegate == COption::Some(f.delegate.pubkey()) && source.delegated_amount == 123, "unexpected delegate state")?,
-            _ => require(source.owner == f.delegate.pubkey(), "unexpected account owner")?,
+            "transfer_checked" => require(
+                source.amount == 877 && destination.amount == 123,
+                "unexpected transfer balance",
+            )?,
+            "approve" => require(
+                source.delegate == COption::Some(f.delegate.pubkey())
+                    && source.delegated_amount == 123,
+                "unexpected delegate state",
+            )?,
+            _ => require(
+                source.owner == f.delegate.pubkey(),
+                "unexpected account owner",
+            )?,
         }
     }
-    let report = invoke(binary, &["inspect", "@wire", "--offline", "--report-v2"], &raw, 0)?;
+    let report = invoke(
+        binary,
+        &["inspect", "@wire", "--offline", "--report-v2"],
+        &raw,
+        0,
+    )?;
     let kind = match operation {
         "transfer_checked" => "checked_token_transfer",
         "approve" => "delegate_approval",
@@ -234,25 +267,42 @@ pub(crate) fn spl(binary: &Path, operation: &str, wrong: bool) -> Result<Value> 
     ] {
         eq(&authority_report, p, value)?;
     }
-    let changes = authority_report["changes"].as_array().ok_or("missing authority changes")?;
+    let changes = authority_report["changes"]
+        .as_array()
+        .ok_or("missing authority changes")?;
     match operation {
         "transfer_checked" => {
             eq(&report, "/effects/0/amount_raw", json!("123"))?;
             eq(declaration, "/mint", json!(f.mint.to_string()))?;
-            eq(declaration, "/destination_account", json!(f.destination.to_string()))?;
+            eq(
+                declaration,
+                "/destination_account",
+                json!(f.destination.to_string()),
+            )?;
             eq(declaration, "/amount_raw", json!("123"))?;
             eq(declaration, "/decimals", json!(6))?;
             require(changes.is_empty(), "unexpected authority changes")?;
         }
         "approve" => {
-            eq(&report, "/effects/0/delegate", json!(f.delegate.pubkey().to_string()))?;
+            eq(
+                &report,
+                "/effects/0/delegate",
+                json!(f.delegate.pubkey().to_string()),
+            )?;
             eq(&report, "/effects/0/amount_raw", json!("123"))?;
-            eq(declaration, "/delegate", json!(f.delegate.pubkey().to_string()))?;
+            eq(
+                declaration,
+                "/delegate",
+                json!(f.delegate.pubkey().to_string()),
+            )?;
             eq(declaration, "/amount_raw", json!("123"))?;
             require(changes.len() == 1, "wrong delegate change count")?;
             for (p, value) in [
                 ("/action", json!("set_delegate")),
-                ("/proposed_authority", json!(f.delegate.pubkey().to_string())),
+                (
+                    "/proposed_authority",
+                    json!(f.delegate.pubkey().to_string()),
+                ),
                 ("/declared_delegate_limit_raw", json!("123")),
                 ("/target", json!(f.source.to_string())),
                 ("/authority_required_signer", json!(true)),
@@ -261,12 +311,24 @@ pub(crate) fn spl(binary: &Path, operation: &str, wrong: bool) -> Result<Value> 
             }
         }
         _ => {
-            eq(&report, "/effects/0/new_authority", json!(f.delegate.pubkey().to_string()))?;
-            eq(declaration, "/new_authority", json!(f.delegate.pubkey().to_string()))?;
+            eq(
+                &report,
+                "/effects/0/new_authority",
+                json!(f.delegate.pubkey().to_string()),
+            )?;
+            eq(
+                declaration,
+                "/new_authority",
+                json!(f.delegate.pubkey().to_string()),
+            )?;
             eq(declaration, "/authority_type", json!(2))?;
             require(changes.len() == 1, "wrong owner change count")?;
             eq(&changes[0], "/control_scope", json!("token_account_owner"))?;
-            eq(&changes[0], "/proposed_authority", json!(f.delegate.pubkey().to_string()))?;
+            eq(
+                &changes[0],
+                "/proposed_authority",
+                json!(f.delegate.pubkey().to_string()),
+            )?;
         }
     }
     Ok(json!({
@@ -291,22 +353,42 @@ pub(crate) fn rollback(binary: &Path) -> Result<Value> {
         ("/signing_authorization", json!("NOT_AUTHORIZED")),
         ("/execution_proven", json!(false)),
         ("/wire/observed_net_changes", Value::Null),
-        ("/authority/changes/0/declared_delegate_limit_raw", json!("99")),
+        (
+            "/authority/changes/0/declared_delegate_limit_raw",
+            json!("99"),
+        ),
         ("/wire/asset_totals/0/declared_debit_raw", json!("1001")),
     ] {
         eq(&report, p, value)?;
     }
     let addresses = [f.source, f.destination, f.mint];
-    let snapshot = |svm: &LiteSVM| addresses.iter().map(|key| data(svm, key)).collect::<Result<Vec<_>>>();
+    let snapshot = |svm: &LiteSVM| {
+        addresses
+            .iter()
+            .map(|key| data(svm, key))
+            .collect::<Result<Vec<_>>>()
+    };
     let before = snapshot(&f.svm)?;
     let rejection = execute(&mut f.svm, tx, Some((1, 1)))?;
-    require(snapshot(&f.svm)? == before, "failed token transaction did not roll back")?;
-    require(state(&f.svm, &f.source)?.delegate == COption::None, "delegate persisted after rollback")?;
-    Ok(json!({"comparison":"PASS","declared_delegate_limit_raw":"99","actual_delegate":null,"rejection":rejection,"wire_sha256":digest(&raw)}))
+    require(
+        snapshot(&f.svm)? == before,
+        "failed token transaction did not roll back",
+    )?;
+    require(
+        state(&f.svm, &f.source)?.delegate == COption::None,
+        "delegate persisted after rollback",
+    )?;
+    Ok(
+        json!({"comparison":"PASS","declared_delegate_limit_raw":"99","actual_delegate":null,"rejection":rejection,"wire_sha256":digest(&raw)}),
+    )
 }
 
 fn read_u64(raw: &[u8], offset: usize) -> Result<u64> {
-    Ok(u64::from_le_bytes(raw.get(offset..offset + 8).ok_or("truncated token extension")?.try_into()?))
+    Ok(u64::from_le_bytes(
+        raw.get(offset..offset + 8)
+            .ok_or("truncated token extension")?
+            .try_into()?,
+    ))
 }
 
 pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
@@ -316,7 +398,8 @@ pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
     let source = Address::new_unique();
     let destination = Address::new_unique();
     let program: Address = TOKEN_2022.parse()?;
-    svm.airdrop(&owner.pubkey(), 10_000_000).map_err(|e| format!("{e:?}"))?;
+    svm.airdrop(&owner.pubkey(), 10_000_000)
+        .map_err(|e| format!("{e:?}"))?;
     let submit = |svm: &mut LiteSVM, instructions: &[Instruction]| -> Result<()> {
         let tx = transaction(svm, &owner, &[&owner], instructions)?;
         execute(svm, tx, None)?;
@@ -325,17 +408,62 @@ pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
     // Same independently defined layouts and actual initialization as the
     // existing SDK driver; no HGUET decoder is used to prepare account state.
     svm.set_account(mint, account(program, vec![0; 278]))?;
-    let config = [vec![26, 0, 0, 0], 100u16.to_le_bytes().to_vec(), 100u64.to_le_bytes().to_vec()].concat();
+    let config = [
+        vec![26, 0, 0, 0],
+        100u16.to_le_bytes().to_vec(),
+        100u64.to_le_bytes().to_vec(),
+    ]
+    .concat();
     let init_mint = [vec![20, 6], owner.pubkey().as_ref().to_vec(), vec![0]].concat();
-    submit(&mut svm, &[instruction(program, config, vec![w(mint)]), instruction(program, init_mint, vec![w(mint)])])?;
+    submit(
+        &mut svm,
+        &[
+            instruction(program, config, vec![w(mint)]),
+            instruction(program, init_mint, vec![w(mint)]),
+        ],
+    )?;
     for address in [source, destination] {
         svm.set_account(address, account(program, vec![0; 178]))?;
-        submit(&mut svm, &[instruction(program, [vec![18], owner.pubkey().as_ref().to_vec()].concat(), vec![w(address), r(mint)])])?;
+        submit(
+            &mut svm,
+            &[instruction(
+                program,
+                [vec![18], owner.pubkey().as_ref().to_vec()].concat(),
+                vec![w(address), r(mint)],
+            )],
+        )?;
     }
-    submit(&mut svm, &[instruction(program, amount_data(7, 1000), vec![w(mint), w(source), authority(owner.pubkey())])])?;
+    submit(
+        &mut svm,
+        &[instruction(
+            program,
+            amount_data(7, 1000),
+            vec![w(mint), w(source), authority(owner.pubkey())],
+        )],
+    )?;
     let before = (data(&svm, &source)?, data(&svm, &destination)?);
-    let transfer = [vec![26, 1], 123u64.to_le_bytes().to_vec(), vec![6], expected_fee.to_le_bytes().to_vec()].concat();
-    let tx = transaction(&svm, &owner, &[&owner], &[instruction(program, transfer, vec![w(source), r(mint), w(destination), authority(owner.pubkey())])])?;
+    let transfer = [
+        vec![26, 1],
+        123u64.to_le_bytes().to_vec(),
+        vec![6],
+        expected_fee.to_le_bytes().to_vec(),
+    ]
+    .concat();
+    let tx = transaction(
+        &svm,
+        &owner,
+        &[&owner],
+        &[instruction(
+            program,
+            transfer,
+            vec![
+                w(source),
+                r(mint),
+                w(destination),
+                authority(owner.pubkey()),
+            ],
+        )],
+    )?;
     let raw = wincode::serialize(&tx)?;
     let rejected = expected_fee != 2;
     let rejection = execute(&mut svm, tx, rejected.then_some((0, 32)))?;
@@ -343,12 +471,26 @@ pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
     if rejected {
         require(before == after, "wrong fee changed account state")?;
     } else {
-        require(read_u64(&after.0,64)? == 877 && read_u64(&after.1,64)? == 121 && read_u64(&after.1,170)? == 2, "unexpected fee accounting")?;
+        require(
+            read_u64(&after.0, 64)? == 877
+                && read_u64(&after.1, 64)? == 121
+                && read_u64(&after.1, 170)? == 2,
+            "unexpected fee accounting",
+        )?;
     }
-    let report = invoke(binary, &["inspect", "@wire", "--offline", "--report-v2"], &raw, 0)?;
+    let report = invoke(
+        binary,
+        &["inspect", "@wire", "--offline", "--report-v2"],
+        &raw,
+        0,
+    )?;
     eq(&report, "/effects/0/kind", json!("checked_token_transfer"))?;
     eq(&report, "/effects/0/amount_raw", json!("123"))?;
-    eq(&report, "/effects/0/expected_fee_raw", json!(expected_fee.to_string()))?;
+    eq(
+        &report,
+        "/effects/0/expected_fee_raw",
+        json!(expected_fee.to_string()),
+    )?;
     let inventory = invoke(binary, &["programs", "@wire", "--offline"], &raw, 0)?;
     let declaration = &inventory["instructions"][0]["declaration"];
     for (p, v) in [
@@ -364,16 +506,25 @@ pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
     ] {
         eq(declaration, p, v)?;
     }
-    eq(&inventory, "/signing_authorization", json!("NOT_AUTHORIZED"))?;
+    eq(
+        &inventory,
+        "/signing_authorization",
+        json!("NOT_AUTHORIZED"),
+    )?;
     let flow = invoke(binary, &["flow", "@wire", "--offline"], &raw, 0)?;
     for (p, v) in [
         ("/asset_totals/0/declared_debit_raw", json!("123")),
-        ("/asset_totals/0/declared_expected_fee_raw", json!(expected_fee.to_string())),
+        (
+            "/asset_totals/0/declared_expected_fee_raw",
+            json!(expected_fee.to_string()),
+        ),
         ("/flows/0/declared_decimals", json!(6)),
         ("/execution_status", json!("NOT_PERFORMED")),
         ("/observed_net_changes", Value::Null),
     ] {
         eq(&flow, p, v)?;
     }
-    Ok(json!({"comparison":"PASS","flow_inventory":"PASS","program_inventory":"PASS","runtime_outcome":if rejected {"REJECTED"} else {"EXECUTED"},"runtime_error":rejection,"wire_amount":123,"expected_fee":expected_fee,"source_debit":if rejected {0} else {123},"destination_credit":if rejected {0} else {121},"withheld_fee":if rejected {0} else {2},"runtime_validation":"PASS","hguet_effect_coverage":"WIRE_DECLARATION_ONLY","wire_sha256":digest(&raw)}))
+    Ok(
+        json!({"comparison":"PASS","flow_inventory":"PASS","program_inventory":"PASS","runtime_outcome":if rejected {"REJECTED"} else {"EXECUTED"},"runtime_error":rejection,"wire_amount":123,"expected_fee":expected_fee,"source_debit":if rejected {0} else {123},"destination_credit":if rejected {0} else {121},"withheld_fee":if rejected {0} else {2},"runtime_validation":"PASS","hguet_effect_coverage":"WIRE_DECLARATION_ONLY","wire_sha256":digest(&raw)}),
+    )
 }

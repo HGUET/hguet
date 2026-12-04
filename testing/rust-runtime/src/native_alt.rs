@@ -53,15 +53,28 @@ pub(crate) fn run(binary: &Path) -> Result<Value> {
     let before = svm.get_balance(&receiver).ok_or("missing recipient")?;
     svm.send_transaction(tx).map_err(|e| format!("{e:?}"))?;
     let after = svm.get_balance(&receiver).ok_or("missing recipient")?;
-    require(after.checked_sub(before) == Some(500), "wrong runtime balance")?;
+    require(
+        after.checked_sub(before) == Some(500),
+        "wrong runtime balance",
+    )?;
     let report = invoke(
         binary,
-        &["check", "@wire", "--offline", "--network", "devnet", "--report-v2"],
+        &[
+            "check",
+            "@wire",
+            "--offline",
+            "--network",
+            "devnet",
+            "--report-v2",
+        ],
         &raw,
         30,
     )?;
     for (p, v) in [
-        ("/evidence/inspection/message_sha256", json!(digest(&wincode::serialize(&message)?))),
+        (
+            "/evidence/inspection/message_sha256",
+            json!(digest(&wincode::serialize(&message)?)),
+        ),
         ("/evidence/inspection/unresolved_lookup_addresses", json!(1)),
         ("/effects/0/kind", json!("native_transfer")),
         ("/effects/0/amount_raw", json!("500")),
@@ -90,5 +103,7 @@ pub(crate) fn run(binary: &Path) -> Result<Value> {
     ] {
         eq(&flow, p, v)?;
     }
-    Ok(json!({"comparison":"PASS","flow_inventory":"PASS","program_inventory":"PASS","runtime_outcome":"EXECUTED","actual_recipient_delta":500,"offline_destination":"UNKNOWN","unresolved_lookup_addresses":1,"wire_sha256":digest(&raw)}))
+    Ok(
+        json!({"comparison":"PASS","flow_inventory":"PASS","program_inventory":"PASS","runtime_outcome":"EXECUTED","actual_recipient_delta":500,"offline_destination":"UNKNOWN","unresolved_lookup_addresses":1,"wire_sha256":digest(&raw)}),
+    )
 }

@@ -206,7 +206,7 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
     let mut suite = Suite::new(
         path,
         &names.map(str::to_owned),
-        json!({"schema_version":1,"scope":"initial native runtime migration subset, not full runtime acceptance","litesvm":"0.15.2","binary_sha256":digest(&fs::read(binary)?)}),
+        json!({"schema_version":1,"scope":"13 core runtime cases and two rollback cases; not extension/lifecycle/preview acceptance","litesvm":"0.15.2","binary_sha256":digest(&fs::read(binary)?)}),
     )?;
     for (name, amounts, rejection) in [
         ("native_match", &[500u64][..], None),
