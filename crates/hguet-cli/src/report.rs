@@ -69,7 +69,10 @@ mod tests {
         let mut modified = bytes.clone();
         modified[1] ^= 1;
         let changed = inspect(&modified).unwrap();
-        assert_eq!(changed.signature_status, TransactionSignatureStatus::Invalid);
+        assert_eq!(
+            changed.signature_status,
+            TransactionSignatureStatus::Invalid
+        );
         assert_eq!(original.message_sha256, changed.message_sha256);
         assert_ne!(original.transaction_sha256, changed.transaction_sha256);
         assert_eq!(original.signature_count, changed.signature_count);

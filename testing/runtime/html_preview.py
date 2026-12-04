@@ -137,6 +137,30 @@ def main():
                     rendered = run([*arguments, '--html'], raw)
                     assert rendered.returncode == 0 and status.encode() in rendered.stdout
 
+                second = Keypair()
+                multi = Message.new_with_blockhash([
+                    transfer(TransferParams(from_pubkey=payer.pubkey(), to_pubkey=receiver, lamports=1)),
+                    transfer(TransferParams(from_pubkey=second.pubkey(), to_pubkey=receiver, lamports=2)),
+                ], payer.pubkey(), block)
+                signed = bytes(Transaction([payer, second], multi, block))
+                partial = bytearray(signed)
+                partial[65:129] = bytes(64)
+                bad_partial = bytearray(partial)
+                bad_partial[1] ^= 1
+                snapshots = []
+                for raw, status in ((signed, "verified"), (partial, "partially_signed"), (bad_partial, "invalid")):
+                    response = run(arguments, raw)
+                    assert response.returncode == 0
+                    snapshot = json.loads(response.stdout)
+                    validator.validate(snapshot)
+                    assert snapshot["signature_status"] == status
+                    assert snapshot["required_signatures"] == snapshot["signature_count"] == 2
+                    assert snapshot["transaction_sha256"] == hashlib.sha256(raw).hexdigest()
+                    assert snapshot["signing_authorization"] == "NOT_AUTHORIZED"
+                    assert not snapshot["execution_proven"]
+                    snapshots.append(snapshot)
+                assert len({s["message_sha256"] for s in snapshots}) == 1
+                assert len({s["transaction_sha256"] for s in snapshots}) == 3
                 assert data["message_sha256"] == data["wire"]["message_sha256"] == data["authority"]["message_sha256"]
                 assert data["wire"] == json.loads(run(["flow", "-", "--offline"], after).stdout)
                 assert data["authority"] == json.loads(run(["authority", "-", "--offline"], after).stdout)
