@@ -84,11 +84,16 @@ pub(super) fn run(root: &Path) -> Result<()> {
     let uid = Command::new("id").arg("-u").output()?;
     require(uid.status.success(), "could not determine effective UID")?;
     let uid = String::from_utf8(uid.stdout)?.trim().parse::<u32>()?;
-    let user_probe = vec![interpreter.clone(), root.join("scripts/check_signer_admission_users.py")];
+    let user_probe = vec![
+        interpreter.clone(),
+        root.join("scripts/check_signer_admission_users.py"),
+    ];
     let multi = if uid == 0 {
         which("setpriv").map(|tool| {
             let mut argv = vec![tool];
-            argv.extend(["--reuid", "65534", "--regid", "65534", "--clear-groups"].map(PathBuf::from));
+            argv.extend(
+                ["--reuid", "65534", "--regid", "65534", "--clear-groups"].map(PathBuf::from),
+            );
             argv.extend(user_probe);
             argv
         })
@@ -98,14 +103,31 @@ pub(super) fn run(root: &Path) -> Result<()> {
     let bwrap = PathBuf::from("/usr/bin/bwrap");
     let sandbox = bwrap.is_file().then(|| {
         let mut argv = vec![bwrap];
-        argv.extend(["--unshare-user", "--disable-userns", "--ro-bind", "/", "/", "--dev", "/dev", "--tmpfs", "/tmp"].map(PathBuf::from));
+        argv.extend(
+            [
+                "--unshare-user",
+                "--disable-userns",
+                "--ro-bind",
+                "/",
+                "/",
+                "--dev",
+                "/dev",
+                "--tmpfs",
+                "/tmp",
+            ]
+            .map(PathBuf::from),
+        );
         argv.push(interpreter);
         argv.push(root.join("scripts/check_signer_sandbox_runtime.py"));
         argv
     });
     let results = [
         check(&root, "multi-UID test without root", multi)?,
-        check(&root, "sandbox runtime without nested user namespaces", sandbox)?,
+        check(
+            &root,
+            "sandbox runtime without nested user namespaces",
+            sandbox,
+        )?,
     ];
     let strict = std::env::var("HGUET_REQUIRE_LIVE").as_deref() == Ok("1");
     require(
@@ -139,9 +161,18 @@ mod tests {
         let relaxed = output(0, "SKIP: unavailable; NOT a pass");
         let strict = output(1, "FAIL: required live");
         assert_eq!(classify(&relaxed, &strict), Status::Pass);
-        assert_eq!(classify(&relaxed, &output(0, "SKIP: unavailable")), Status::Fail);
-        assert_eq!(classify(&output(0, "PASS: ran live"), &output(0, "PASS: ran live")), Status::Skip);
+        assert_eq!(
+            classify(&relaxed, &output(0, "SKIP: unavailable")),
+            Status::Fail
+        );
+        assert_eq!(
+            classify(&output(0, "PASS: ran live"), &output(0, "PASS: ran live")),
+            Status::Skip
+        );
         assert_eq!(classify(&output(124, ""), &strict), Status::Fail);
-        assert_eq!(classify(&output(0, "SKIP: unavailable"), &strict), Status::Fail);
+        assert_eq!(
+            classify(&output(0, "SKIP: unavailable"), &strict),
+            Status::Fail
+        );
     }
 }

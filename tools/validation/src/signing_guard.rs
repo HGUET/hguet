@@ -8,18 +8,36 @@ use std::path::{Path, PathBuf};
 
 const PACKAGES: &str = r#"(?m)^name = "(solana-[a-z0-9-]+|anchor-[a-z0-9-]+|spl-[a-z0-9-]+|bip39|tiny-bip39|slip10|ed25519-dalek-bip32|keyring|rpassword|secp256k1|k256|web3|ethers[a-z-]*)"$"#;
 const SIGNER_DEPS: [&str; 6] = [
-    "hguet-core", "hguet-rpc", "serde", "serde_json", "base64", "bs58",
+    "hguet-core",
+    "hguet-rpc",
+    "serde",
+    "serde_json",
+    "base64",
+    "bs58",
 ];
 const DENIED: [(&str, &str); 7] = [
     (r"\bSigningKey\b", "ed25519 signing key"),
     (r"\bKeypair\b", "keypair"),
     (r"\bed25519_dalek::Signer\b", "ed25519 Signer trait"),
     (r"\.sign\(", "signing call"),
-    (r"\bsign_message\b|\bsign_transaction\b|\bpartial_sign\b", "signing API"),
-    (r"send_?[Tt]ransaction|sendRawTransaction|sendBundle|requestAirdrop", "broadcast API"),
-    (r"from_secret|secret_key|private_key|SecretKey|seed_phrase|mnemonic", "secret material"),
+    (
+        r"\bsign_message\b|\bsign_transaction\b|\bpartial_sign\b",
+        "signing API",
+    ),
+    (
+        r"send_?[Tt]ransaction|sendRawTransaction|sendBundle|requestAirdrop",
+        "broadcast API",
+    ),
+    (
+        r"from_secret|secret_key|private_key|SecretKey|seed_phrase|mnemonic",
+        "secret material",
+    ),
 ];
-const RPC: [&str; 3] = ["getMultipleAccounts", "getGenesisHash", "simulateTransaction"];
+const RPC: [&str; 3] = [
+    "getMultipleAccounts",
+    "getGenesisHash",
+    "simulateTransaction",
+];
 
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     for entry in fs::read_dir(dir)? {
@@ -114,8 +132,13 @@ impl Scanner {
 fn signer_dependencies(manifest: &str) -> Result<BTreeSet<String>> {
     let section = Regex::new(r"(?ms)^\[dependencies\]\s*\n(.*?)(?:\n\[|\z)")?;
     let fields = Regex::new(r"(?m)^([A-Za-z0-9_-]+)\s*=")?;
-    let captures = section.captures(manifest).ok_or("missing signer dependency table")?;
-    Ok(fields.captures_iter(&captures[1]).map(|m| m[1].to_owned()).collect())
+    let captures = section
+        .captures(manifest)
+        .ok_or("missing signer dependency table")?;
+    Ok(fields
+        .captures_iter(&captures[1])
+        .map(|m| m[1].to_owned())
+        .collect())
 }
 
 pub(super) fn run(root: &Path) -> Result<()> {
@@ -127,11 +150,16 @@ pub(super) fn run(root: &Path) -> Result<()> {
     }
     let manifest = fs::read_to_string(root.join("crates/hguet-signer/Cargo.toml"))?;
     let dependencies = signer_dependencies(&manifest)?;
-    let expected = SIGNER_DEPS.map(str::to_owned).into_iter().collect::<BTreeSet<_>>();
+    let expected = SIGNER_DEPS
+        .map(str::to_owned)
+        .into_iter()
+        .collect::<BTreeSet<_>>();
     if dependencies != expected {
         problems.push(format!(
             "hguet-signer dependency set changed: {:?}",
-            dependencies.symmetric_difference(&expected).collect::<Vec<_>>()
+            dependencies
+                .symmetric_difference(&expected)
+                .collect::<Vec<_>>()
         ));
     }
     let scanner = Scanner::new()?;
@@ -143,7 +171,10 @@ pub(super) fn run(root: &Path) -> Result<()> {
         }
     }
     paths.sort();
-    require(paths.len() >= 10, "scanner found suspiciously few source files")?;
+    require(
+        paths.len() >= 10,
+        "scanner found suspiciously few source files",
+    )?;
     for path in &paths {
         let rel = path.strip_prefix(&root)?;
         let in_crate = |name| rel.components().any(|p| p.as_os_str() == name);
@@ -156,9 +187,16 @@ pub(super) fn run(root: &Path) -> Result<()> {
         }
     }
     if !problems.is_empty() {
-        return Err(format!("FAIL: signing/custody/broadcast/network source tripwire:\n{}",problems.join("\n")).into());
+        return Err(format!(
+            "FAIL: signing/custody/broadcast/network source tripwire:\n{}",
+            problems.join("\n")
+        )
+        .into());
     }
-    println!("PASS: no denied signing/custody/broadcast or network pattern in {} production sources", paths.len());
+    println!(
+        "PASS: no denied signing/custody/broadcast or network pattern in {} production sources",
+        paths.len()
+    );
     Ok(())
 }
 
@@ -174,30 +212,58 @@ mod tests {
     #[test]
     fn denied_patterns_and_test_only_code() -> Result<()> {
         let scan = Scanner::new()?;
-        for source in ["let k = SigningKey::new();", "Keypair::new();",
-            "ed25519_dalek::Signer", "k.sign(data);", "sign_transaction();",
-            "sendTransaction", "requestAirdrop", "private_key"] {
+        for source in [
+            "let k = SigningKey::new();",
+            "Keypair::new();",
+            "ed25519_dalek::Signer",
+            "k.sign(data);",
+            "sign_transaction();",
+            "sendTransaction",
+            "requestAirdrop",
+            "private_key",
+        ] {
             assert!(!scan.scan(source, false, false).is_empty(), "{source}");
         }
         assert!(scan.scan("// SigningKey\n#[cfg(test)]\nmod tests {\nfn t() { Keypair::new(); }\n}\nfn verify() {}",false,false).is_empty());
-        assert!(!scan.scan("#[cfg(test)]\nmod test;\nfn sign_message() {}",false,false).is_empty());
+        assert!(!scan
+            .scan(
+                "#[cfg(test)]\nmod test;\nfn sign_message() {}",
+                false,
+                false
+            )
+            .is_empty());
         Ok(())
     }
 
     #[test]
     fn rpc_and_signer_network() -> Result<()> {
         let scan = Scanner::new()?;
-        assert!(scan.scan(r#"json!({"method":"getGenesisHash"})"#,false,true).is_empty());
-        assert!(!scan.scan(r#"json!({"method":"unknownMethod"})"#,false,true).is_empty());
-        assert!(!scan.scan("use std::net::TcpStream;",true,false).is_empty());
-        assert!(scan.scan("use std::net::TcpStream;",false,false).is_empty());
+        assert!(scan
+            .scan(r#"json!({"method":"getGenesisHash"})"#, false, true)
+            .is_empty());
+        assert!(!scan
+            .scan(r#"json!({"method":"unknownMethod"})"#, false, true)
+            .is_empty());
+        assert!(!scan
+            .scan("use std::net::TcpStream;", true, false)
+            .is_empty());
+        assert!(scan
+            .scan("use std::net::TcpStream;", false, false)
+            .is_empty());
         Ok(())
     }
 
     #[test]
     fn exact_dependency_allowlist_and_denials() -> Result<()> {
-        let deps = signer_dependencies("[dependencies]\nserde = \"1\"\nbase64 = \"1\"\n[dev-dependencies]\nfoo = \"1\"")?;
-        assert_eq!(deps, ["base64".to_owned(),"serde".to_owned()].into_iter().collect());
+        let deps = signer_dependencies(
+            "[dependencies]\nserde = \"1\"\nbase64 = \"1\"\n[dev-dependencies]\nfoo = \"1\"",
+        )?;
+        assert_eq!(
+            deps,
+            ["base64".to_owned(), "serde".to_owned()]
+                .into_iter()
+                .collect()
+        );
         let packages = Regex::new(PACKAGES)?;
         assert!(packages.is_match("name = \"solana-sdk\""));
         assert!(!packages.is_match("name = \"hguet-core\""));
