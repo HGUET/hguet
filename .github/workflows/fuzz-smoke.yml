@@ -41,9 +41,13 @@ jobs:
           # Require the committed independently resolved fuzz lockfile.
           sha256sum Cargo.lock fuzz/Cargo.lock > "$HGUET_EVIDENCE/lockfiles.sha256"
           cargo +"$NIGHTLY" metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > "$HGUET_EVIDENCE/cargo-metadata.json"
-          cargo +"$NIGHTLY" fuzz build --sanitizer address 2>&1 | tee "$HGUET_EVIDENCE/build.log"
-          sha256sum --check "$HGUET_EVIDENCE/lockfiles.sha256"
+          cp fuzz/Cargo.lock "$HGUET_EVIDENCE/fuzz-Cargo.before.lock"
+          build_status=0
+          cargo +"$NIGHTLY" fuzz build --sanitizer address 2>&1 | tee "$HGUET_EVIDENCE/build.log" || build_status=$?
           cp fuzz/Cargo.lock "$HGUET_EVIDENCE/fuzz-Cargo.lock"
+          git diff -- Cargo.lock fuzz/Cargo.lock > "$HGUET_EVIDENCE/lockfile.diff"
+          test "$build_status" -eq 0
+          sha256sum --check "$HGUET_EVIDENCE/lockfiles.sha256"
           python fuzz/seeds.py --out "$HGUET_EVIDENCE/corpus"
       - name: Run coverage-guided wire and report smoke
         shell: bash

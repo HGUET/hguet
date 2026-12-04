@@ -1,5 +1,6 @@
 //! Combined offline dossier from one bounded program inventory.
 use crate::{authority, flow, programs};
+use hguet_core::{parse_transaction, TransactionSignatureStatus};
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -8,6 +9,11 @@ pub struct TransactionReport {
     pub kind: &'static str,
     pub source: &'static str,
     pub message_sha256: String,
+    pub transaction_sha256: String,
+    pub wire_format: String,
+    pub signature_status: TransactionSignatureStatus,
+    pub signature_count: usize,
+    pub required_signatures: usize,
     pub execution_proven: bool,
     pub signing_authorization: &'static str,
     pub wire: flow::FlowReport,
@@ -16,14 +22,20 @@ pub struct TransactionReport {
 }
 
 pub fn inspect(bytes: &[u8]) -> Result<TransactionReport, String> {
-    let programs = programs::inspect(bytes)?;
+    let parsed = parse_transaction(bytes)?;
+    let programs = programs::from_parsed(&parsed)?;
     let authority = authority::from_program_report(programs.clone());
     let wire = flow::from_program_report(programs)?;
     Ok(TransactionReport {
-        schema_version: 1,
+        schema_version: 2,
         kind: "hguet_transaction_report",
         source: "original_wire",
-        message_sha256: wire.message_sha256.clone(),
+        message_sha256: parsed.message_sha256,
+        transaction_sha256: parsed.transaction_sha256,
+        wire_format: parsed.wire_format,
+        signature_status: parsed.transaction_signature_status,
+        signature_count: parsed.signature_count,
+        required_signatures: parsed.required_signatures,
         execution_proven: false,
         signing_authorization: "NOT_AUTHORIZED",
         wire,
@@ -31,6 +43,8 @@ pub fn inspect(bytes: &[u8]) -> Result<TransactionReport, String> {
         limitations: vec![
             "Both views derive from the same original message and program inventory.",
             "The repeated inventory preserves standalone report contracts; do not count it twice.",
+            "Signature status concerns the original message and required signature slots only.",
+            "Signature verification does not prove execution, signer intent or authorization.",
             "No simulation, live account state, execution proof or authorization is implied.",
             "Unknown quantities, unresolved addresses and unclassified operations remain coverage gaps.",
         ],
@@ -41,6 +55,25 @@ pub fn inspect(bytes: &[u8]) -> Result<TransactionReport, String> {
 mod tests {
     use super::*;
     use base64::{engine::general_purpose::STANDARD, Engine};
+
+    #[test]
+    fn signature_only_change_preserves_message_but_not_transaction_identity() {
+        let bytes = STANDARD
+            .decode(include_str!("../../../tests/fixtures/legacy-noop.base64").trim())
+            .unwrap();
+        let original = inspect(&bytes).unwrap();
+        assert_eq!(original.signature_status, TransactionSignatureStatus::Unsigned);
+        let mut modified = bytes.clone();
+        modified[1] ^= 1;
+        let changed = inspect(&modified).unwrap();
+        assert_eq!(changed.signature_status, TransactionSignatureStatus::Invalid);
+        assert_eq!(original.message_sha256, changed.message_sha256);
+        assert_ne!(original.transaction_sha256, changed.transaction_sha256);
+        assert_eq!(original.signature_count, changed.signature_count);
+        assert_eq!(changed.signing_authorization, "NOT_AUTHORIZED");
+        assert!(!changed.execution_proven);
+        assert!(crate::html::render(&changed).unwrap().contains("invalid"));
+    }
 
     #[test]
     fn unified_views_match_independent_contracts() {

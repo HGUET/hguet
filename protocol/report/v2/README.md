@@ -1,0 +1,5 @@
+# Combined transaction intelligence v2
+
+The unreleased combined report now distinguishes full transaction bytes from message bytes, and includes wire format, signature status, signature slot count and required signature count from the same bounded parse used for program inventory. Status is unsigned, partially_signed, verified or invalid. Counts are slots, not counts of valid signatures. A verified signature is not proof of intent, authorization, inclusion or execution. Invalid or unsigned signatures remain visible in informational JSON and HTML; exit 0 means the report was produced, not that it is safe.
+
+The combined report changes to schema_version 2; the nested flow and authority contracts remain v1. The pre-release Lab contract embeds the new combined report. This is intentionally incompatible with the earlier strict combined-report v1 validator; consumers must update to urn:hguet:report:v2. Error envelope version is also 2. Register local flow, authority and program schemas at their documented URNs. No network access is needed. 

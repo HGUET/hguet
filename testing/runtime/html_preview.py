@@ -2,6 +2,7 @@
 import argparse
 from html.parser import HTMLParser
 import json
+import hashlib
 from pathlib import Path
 import subprocess
 import tempfile
@@ -71,7 +72,7 @@ def main():
     for name in ("programs", "flow", "authority"):
         schema = json.loads((ROOT / "protocol" / name / "v1" / "report.schema.json").read_text())
         registry = registry.with_resource(f"urn:hguet:{name}:v1", Resource.from_contents(schema))
-    schema = json.loads((ROOT / "protocol/report/v1/report.schema.json").read_text())
+    schema = json.loads((ROOT / "protocol/report/v2/report.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema, registry=registry)
 
@@ -115,6 +116,27 @@ def main():
             assert data == json.loads(explicit.stdout)
             if command == "report":
                 validator.validate(data)
+                assert data['schema_version'] == 2 and data['signature_status'] == 'verified'
+                assert data['transaction_sha256'] == hashlib.sha256(after).hexdigest()
+                assert data['signature_count'] == data['required_signatures'] == 1
+                unsigned = bytearray(after)
+                unsigned[1:65] = bytes(64)
+                invalid = bytearray(after)
+                invalid[1] ^= 1
+                for raw, status in ((unsigned, 'unsigned'), (invalid, 'invalid')):
+                    result = run(arguments, raw)
+                    assert result.returncode == 0
+                    changed = json.loads(result.stdout)
+                    validator.validate(changed)
+                    assert changed['signature_status'] == status
+                    assert changed['transaction_sha256'] == hashlib.sha256(raw).hexdigest()
+                    assert changed['transaction_sha256'] != data['transaction_sha256']
+                    assert changed['message_sha256'] == data['message_sha256']
+                    assert changed['signing_authorization'] == 'NOT_AUTHORIZED'
+                    assert not changed['execution_proven']
+                    rendered = run([*arguments, '--html'], raw)
+                    assert rendered.returncode == 0 and status.encode() in rendered.stdout
+                
                 assert data["message_sha256"] == data["wire"]["message_sha256"] == data["authority"]["message_sha256"]
                 assert data["wire"] == json.loads(run(["flow", "-", "--offline"], after).stdout)
                 assert data["authority"] == json.loads(run(["authority", "-", "--offline"], after).stdout)

@@ -26,7 +26,8 @@ No standalone simulate, explain, intent verify, MCP or released SDK is claimed.
 | Family | Output | Exit meaning |
 | --- | --- | --- |
 | inspect/check | Analysis v1 JSON (default), v2 with --report-v2, text with --text | Informational inspect success 0; check DENY 20, UNKNOWN 30; malformed 40. Never approval. |
-| programs/flow/authority/report/diff | Separate v1 JSON, optional --html | 0 report produced; 40 input/configuration error |
+| programs/flow/authority/diff | Separate v1 JSON, optional --html | 0 report produced; 40 input/configuration error |
+| report | Combined report v2 JSON or HTML; full wire identity and signature status | 0 report produced; 40 input/configuration error |
 | flow-rpc | Separate v1 JSON or HTML | 0 RPC reports simulation success; 30 failed/unavailable; 40 invalid configuration/input |
 | audit | Separate v1 JSON or HTML | 0 signature-bound transaction returned (including reported execution failure); 30 not found/unavailable/invalid provider evidence; 40 invalid configuration/input |
 | lab | Lab v1 JSON, per-case HTML, or export manifest | 0 report/export produced; 40 invalid case/options or export failure |

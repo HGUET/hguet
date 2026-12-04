@@ -436,10 +436,11 @@ fn evidence_tree(out: &mut String, value: &Value, path: &str, label: &str, depth
 /// Render only recognized engine report types; no network, external assets or scripts.
 pub fn render<T: Serialize>(report: &T) -> Result<String, String> {
     let root = serde_json::to_value(report).map_err(|_| "report serialization failed")?;
-    if root["schema_version"] != 1 || root["signing_authorization"] != "NOT_AUTHORIZED" {
+    let kind = root["kind"].as_str().ok_or("missing report kind")?;
+    let version = if kind == "hguet_transaction_report" { 2 } else { 1 };
+    if root["schema_version"] != version || root["signing_authorization"] != "NOT_AUTHORIZED" {
         return Err("unsupported HTML report contract".into());
     }
-    let kind = root["kind"].as_str().ok_or("missing report kind")?;
     let title = match kind {
         "hguet_transaction_report" => "Transaction Intelligence",
         "hguet_program_intelligence" => "Program Intelligence",
@@ -460,6 +461,11 @@ pub fn render<T: Serialize>(report: &T) -> Result<String, String> {
     out.push_str("</h1><p class=\"boundary\">Signing authorization: NOT_AUTHORIZED</p><p>Read-only evidence report. Not a safety certificate or proof of execution.</p><nav aria-label=\"Report sections\"><a href=\"#analysis\">Analysis</a><a href=\"#limitations\">Limitations</a><a href=\"#evidence\">Evidence</a></nav></header><section id=\"analysis\"><dl class=\"fields\">");
     for (label, key) in [
         ("Message hash", "message_sha256"),
+        ("Transaction hash", "transaction_sha256"),
+        ("Wire format", "wire_format"),
+        ("Signature status", "signature_status"),
+        ("Signature slots", "signature_count"),
+        ("Required signatures", "required_signatures"),
         ("Status", "status"),
         ("Relation", "relation"),
         ("Network", "network"),

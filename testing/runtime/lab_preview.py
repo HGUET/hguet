@@ -28,8 +28,9 @@ def main():
     directory = args.out.parent / "security-demo-lab"
     registry = Registry()
     for name in ("programs", "flow", "authority", "report", "diff"):
-        schema = json.loads((ROOT / "protocol" / name / "v1" / "report.schema.json").read_text())
-        registry = registry.with_resource(f"urn:hguet:{name}:v1", Resource.from_contents(schema))
+        version = "v2" if name == "report" else "v1"
+        schema = json.loads((ROOT / "protocol" / name / version / "report.schema.json").read_text())
+        registry = registry.with_resource(f"urn:hguet:{name}:{version}", Resource.from_contents(schema))
     schema = json.loads((ROOT / "protocol/lab/v1/report.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema, registry=registry)

@@ -19,6 +19,10 @@ fuzz_target!(|data: &[u8]| {
     let dossier = dossier.expect("parsed wire must retain combined report");
     let comparison = comparison.expect("parsed wire must retain diff");
     assert_eq!(dossier.message_sha256, parsed.message_sha256);
+    assert_eq!(dossier.transaction_sha256, parsed.transaction_sha256);
+    assert_eq!(dossier.signature_status, parsed.transaction_signature_status);
+    assert_eq!(dossier.signature_count, parsed.signature_count);
+    assert_eq!(dossier.required_signatures, parsed.required_signatures);
     assert_eq!(inventory.message_sha256, parsed.message_sha256);
     assert_eq!(dossier.wire.message_sha256, dossier.authority.message_sha256);
     assert_eq!(dossier.signing_authorization, "NOT_AUTHORIZED");
@@ -27,6 +31,8 @@ fuzz_target!(|data: &[u8]| {
     assert_eq!(dossier.wire.execution_status, "NOT_PERFORMED");
     assert!(!dossier.authority.authorization_proven);
     assert_eq!(comparison.relation, "IDENTICAL_TRANSACTION_BYTES");
+    assert_eq!(comparison.before.transaction_sha256, dossier.transaction_sha256);
+    assert_eq!(comparison.before.signature_status, serde_json::json!(dossier.signature_status));
     assert!(!comparison.semantic_equivalence_proven);
     assert!(comparison.instruction_changes.is_empty());
     assert_eq!(comparison.signing_authorization, "NOT_AUTHORIZED");

@@ -19,6 +19,6 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 | Authority | [authority](../protocol/authority/v1/README.md) |
 | Diff | [diff](../protocol/diff/v1/README.md) |
 | Historical audit | [audit](../protocol/audit/v1/README.md) |
-| Combined report | [report](../protocol/report/v1/README.md) |
+| Combined report | [report](../protocol/report/v2/README.md) |
 | HTML | [html](../protocol/html/README.md) |
 | Lab | [lab](../protocol/lab/v1/report.schema.json) |

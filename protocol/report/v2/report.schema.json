@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:hguet:report:v1",
-  "title": "HGUET Transaction Intelligence v1",
+  "$id": "urn:hguet:report:v2",
+  "title": "HGUET Transaction Intelligence v2",
   "oneOf": [
     {
       "type": "object",
@@ -11,6 +11,11 @@
         "kind",
         "source",
         "message_sha256",
+        "transaction_sha256",
+        "wire_format",
+        "signature_status",
+        "signature_count",
+        "required_signatures",
         "execution_proven",
         "signing_authorization",
         "wire",
@@ -19,7 +24,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 1
+          "const": 2
         },
         "kind": {
           "const": "hguet_transaction_report"
@@ -71,6 +76,35 @@
           "items": {
             "type": "string"
           }
+        },
+        "transaction_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "wire_format": {
+          "enum": [
+            "legacy",
+            "v0",
+            "v1"
+          ]
+        },
+        "signature_status": {
+          "enum": [
+            "unsigned",
+            "partially_signed",
+            "verified",
+            "invalid"
+          ]
+        },
+        "signature_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "required_signatures": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
         }
       }
     },
@@ -85,7 +119,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 1
+          "const": 2
         },
         "kind": {
           "const": "hguet_report_error"

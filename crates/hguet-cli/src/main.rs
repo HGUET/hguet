@@ -415,7 +415,7 @@ fn inventory_command(command: &str) -> i32 {
             };
             println!(
                 "{}",
-                json!({"schema_version":1,"kind":kind,"error":error,"signing_authorization":"NOT_AUTHORIZED"})
+                json!({"schema_version":if command == "report" {2} else {1},"kind":kind,"error":error,"signing_authorization":"NOT_AUTHORIZED"})
             );
             40
         }

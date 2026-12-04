@@ -69,7 +69,7 @@
         "report": {
           "oneOf": [
             {
-              "$ref": "urn:hguet:report:v1"
+              "$ref": "urn:hguet:report:v2"
             },
             {
               "$ref": "urn:hguet:diff:v1"
@@ -118,7 +118,7 @@
               "report": {
                 "allOf": [
                   {
-                    "$ref": "urn:hguet:report:v1"
+                    "$ref": "urn:hguet:report:v2"
                   },
                   {
                     "properties": {
