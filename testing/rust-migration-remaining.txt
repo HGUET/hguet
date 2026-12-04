@@ -14,7 +14,6 @@ scripts/check_signer_sandbox.py
 scripts/check_signer_sandbox_runtime.py
 scripts/check_signer_sandbox_unsupported.py
 scripts/package_candidate.py
-scripts/run_phase01_checks.py
 scripts/run_signer_admission.py
 scripts/run_signer_backend.py
 scripts/run_signer_protected.py

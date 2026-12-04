@@ -139,7 +139,8 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: bash
         run: |
-          python scripts/run_phase01_checks.py --evidence "$HGUET_EVIDENCE" --hguet target/debug/hguet
+          cargo +1.100.0 build --locked -p hguet --example dev_tools
+          target/debug/examples/dev_tools phase-checks target/debug/hguet "$HGUET_EVIDENCE"
       - name: Hash evidence
         if: always()
         shell: bash

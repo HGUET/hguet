@@ -2,7 +2,7 @@
 
 Decision: remove all project-owned Python code, Python dependencies and Python/pip CI invocations. Keep shell/PowerShell only for OS-specific orchestration. No Python compatibility layer or embedded interpreter. Work in main; no historical migration evidence retained after completion. Independent official SDK/runtime oracles, strict contracts, refusal and sandbox checks remain mandatory.
 
-Current migration is incomplete. Native dev_tools replaces deterministic seed materialization, locked version verification and local-only guards. Native performance_runner replaces the Python timing orchestration and statistics tests. Existing core dependencies are reused; production manifests and locks are unchanged. The inventory in testing/rust-migration-remaining.txt lists 51 remaining Python files and 2 requirements files. The migration guard forbids inventory growth or unrecorded deletion; the strict no-python gate intentionally fails until the migration is complete.
+Current migration is incomplete. Native dev_tools replaces deterministic seed materialization, locked version verification and local-only guards. Native performance_runner replaces the Python timing orchestration and statistics tests. Existing core dependencies are reused; production manifests and locks are unchanged. The inventory in testing/rust-migration-remaining.txt lists 50 remaining Python files and 2 requirements files. The migration guard forbids inventory growth or unrecorded deletion; the strict no-python gate intentionally fails until the migration is complete.
 
 ## Work packages
 
@@ -20,3 +20,5 @@ Performance uses the same four inputs, ten engine and six CLI operations, budget
 Native license_notices generates the human-readable notice and JSON review record from package inventory and source BOMs. Its temporary caller is the not-yet-migrated packager; remove that caller when the native packager replaces it. Existing legal-review status remains REVIEW_REQUIRED.
 
 Native catalogue checks preserve source, test, fixture, emission and explicit gap validation. Native distribution smoke runs the installed candidate, not a replacement CLI, from a clean profile with a bounded subprocess, and checks original-wire identity. Minimal Linux consumers and native Windows firewall smoke remain independent.
+
+The phase-checks Rust command now orchestrates all fourteen existing checks and writes incremental evidence, fails on missing/failed checks or a changed CLI hash, and preserves each log. Four temporary calls to existing Python checks remain until contract, scenario, framework and benchmark migration.
