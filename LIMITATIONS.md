@@ -17,4 +17,4 @@ HGUET is an unreleased, non-custodial security and transaction intelligence tool
 | Verification | Tests are scoped to their fixtures and exact source snapshot. Project-authored synthetic benchmark is not an independent audit or a traffic sample; broader validator, fuzz and external review are open. |
 | Integration/release | No released SDK, production signer or public binary release. New architecture requires fresh qualification. |
 
-See [current evidence](docs/release/community-0.1.0/RELEASE_GATES.md), [supported programs](SUPPORTED-PROGRAMS.md), [coverage matrix](docs/release/community-0.1.0/COVERAGE_MATRIX.md) and [release gates](docs/release/community-0.1.0/RELEASE_GATES.md).
+See [supported programs](SUPPORTED-PROGRAMS.md) and [release gates](docs/release/community-0.1.0/RELEASE_GATES.md).
