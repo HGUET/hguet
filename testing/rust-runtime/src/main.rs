@@ -1,0 +1,71 @@
+//! Independent, offline SDK and local runtime comparisons. Not a shipping crate.
+mod acceptance;
+mod differential;
+mod native;
+
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::error::Error;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+fn require(ok: bool, message: impl Into<String>) -> Result<()> {
+    if !ok {
+        return Err(message.into().into());
+    }
+    Ok(())
+}
+
+fn digest(raw: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(raw))
+}
+
+fn eq(value: &Value, pointer: &str, expected: Value) -> Result<()> {
+    require(
+        value.pointer(pointer) == Some(&expected),
+        format!("{pointer}: expected {expected}; received {:?}", value.pointer(pointer)),
+    )
+}
+
+// Input is materialized in a fresh temporary directory. CLI has no network
+// interface other than loopback in the enclosing CI namespace; each call also
+// has a bounded timeout. No HGUET library is used to construct expectations.
+fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("transaction.bin");
+    fs::write(&path, wire)?;
+    let path_arg = path.to_str().ok_or("non-UTF8 fixture path")?;
+    let output = Command::new("timeout")
+        .args(["--kill-after=2s", "20s"])
+        .arg(binary)
+        .args(args.iter().map(|arg| if *arg == "@wire" { path_arg } else { arg }))
+        .current_dir(dir.path())
+        .output()?;
+    require(
+        output.status.code() == Some(code),
+        format!("CLI expected {code}, got {}: {}", output.status, String::from_utf8_lossy(&output.stderr)),
+    )?;
+    Ok(serde_json::from_slice(&output.stdout)?)
+}
+
+fn main() -> Result<()> {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let [suite, binary, output, parent_netns] = args.as_slice() else {
+        return Err("usage: hguet-runtime-tests differential|native BINARY EVIDENCE PARENT_NETNS".into());
+    };
+    let current = fs::read_link("/proc/self/ns/net")?;
+    let network = fs::read_to_string("/proc/net/dev")?;
+    let mut interfaces = network.lines().skip(2).map(|row| row.split_once(':').map(|(name, _)| name.trim()).ok_or("bad interface inventory")).collect::<std::result::Result<Vec<_>, _>>()?;
+    interfaces.sort();
+    require(current.to_string_lossy() != *parent_netns && interfaces == ["lo"], "isolated network namespace required")?;
+    let binary = Path::new(binary).canonicalize()?;
+    let output = Path::new(output);
+    match suite.as_str() {
+        "differential" => differential::run(&binary, output),
+        "native" => native::run(&binary, output),
+        _ => Err("unknown runtime suite".into()),
+    }
+}
