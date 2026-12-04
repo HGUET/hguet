@@ -1,13 +1,35 @@
-# Local security benchmark
+# Verification strategy
 
-Run against the actual CLI. Synthetic author-labeled cases, not real-traffic detection rates or independent audit. GOOD may remain UNKNOWN; no signing approval. Retain per-property PASS/FAIL/NOT_TESTED/NOT_APPLICABLE.
+Verification serves retained analytical behavior, not a count of tests. Every required suite records exact source and input identity, actual results and failures. Missing/duplicate/unexpected required cases, skipped execution and incomplete evidence do not pass.
+
+| Layer | Purpose |
+| --- | --- |
+| Rust unit / integration | Parser, crypto, analysis, policy, reports and negative paths |
+| Independent SDK differential | Compare supported wire layouts and malformed cases with independent SDK |
+| LiteSVM | Isolated test fixtures, actual state transitions, rollback and declarations |
+| Local Agave | Independent validator metadata comparison; separate from public RPC |
+| Synthetic benchmark | Author-labeled CLI properties; not traffic accuracy or independent audit |
+| Mainnet corpus | Planned attributed public examples; offline replay, explicit provider claims |
+| Fuzz / performance / distribution | Bounded robustness, raw measurements, packaging and dependency checks |
+
+## Current commands
 
 ```sh
+cargo test --workspace --locked
+cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml
+cargo test --locked --manifest-path tools/validation/Cargo.toml
 cargo build --locked -p hguet
+```
+
+Migration still requires the retained legacy suite:
+
+```sh
 python -m pip install -r testing/requirements.txt
 python testing/tools/build_scenarios.py --check
 python -m unittest discover -s testing/tests
 python testing/runner/run_benchmark.py --hguet target/debug/hguet --suite all
 ```
 
-See [runtime harness](runtime/README.md) for SDK and actual execution comparisons and [history](history/README.md) for public RPC evidence. JSON and HTML output are generated locally; report format hguet-bench-report/2 excludes the retired remote model.
+Temporary existing commands, not a recommendation to add Python. Use actual .exe on Windows. The network-isolated runtime and validator commands are defined by dedicated workflows. Do not use real funds or public transaction submission. Read-only historical checks are separate.
+
+[Native runtime](rust-runtime/README.md) · [Legacy runtime](runtime/README.md) · [Triage](TRIAGE.md) · [Local Agave](validator/README.md) · [Historical](history/README.md) · [Mainnet corpus](../docs/MAINNET_CORPUS.md) · [Rust-only](../docs/release/community-0.1.0/RUST_ONLY.md)

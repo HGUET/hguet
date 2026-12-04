@@ -37,6 +37,6 @@ ALT interface reference: https://docs.rs/solana-address-lookup-table-interface/4
 
 Isolation tests compare an oversized token instruction followed by a decodable sibling and a v0 transaction containing both a static token instruction and a lookup-dependent token instruction. Only the affected instruction loses coverage; the lookup identity stays null. Checked-fee declarations include their wire decimals separately from actual mint state.
 
-## Verified development snapshot
+## Verification
 
-All ten SDK/CLI groups passed, including selected actual LiteSVM Compute Budget, Memo and ATA comparisons. Broader extension and ALT mutation execution remain open. See [source-attributed verification](../../../docs/release/community-0.1.0/VERIFICATION.md) for d716d60, where full runtime CI remained red on formatting. No complete release or independent security assurance is claimed.
+Run the applicable current independent SDK/CLI, runtime and contract checks. Earlier development results do not qualify a new source. See [engineering baseline](../../../docs/release/community-0.1.0/ALPHA_CANDIDATE.md) and [release gates](../../../docs/release/community-0.1.0/RELEASE_GATES.md). No complete release or independent security certification is claimed.

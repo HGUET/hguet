@@ -1,9 +1,19 @@
-# Local-only qualification request
+# Engineering baseline — 0.1.0-alpha.1
 
-Version 0.1.0-alpha.1. The commit containing this marker is the candidate source. Run applicable locked crypto, runtime, supply-chain, fuzz, performance, Agave, read-only public history and distribution checks on this exact source. No remote service or paid protocol acceptance applies. Inspect actual artifacts before recording PASS. No tag or publication.
+**Unreleased. Not an approved candidate.** Documentation follows a repository review of source commit [135de9d](https://github.com/HGUET/hguet/commit/135de9dc7d539b68eb2d3995c50852812a86bb3d). Record fresh exact-source results before qualification.
 
-Qualification checkpoint: combined report v2 identity, signature-only regression, local framework import cleanup and ASan lock drift evidence. Preserve current refusal-only semantics. Run all applicable workflows again; no publication.
+Observed baseline (2026-12-05 UTC+01):
 
-Cargo canonicalization: removed redundant version qualification of the sole remaining hashbrown dependency in both lockfiles; package entries and checksums unchanged. Re-run locked checks.
+| Source | Check | Observation |
+| --- | --- | --- |
+| 135de9d | [Legacy runtime](https://github.com/HGUET/hguet/actions/runs/47444560804) | Workflow success |
+| 135de9d | [Native runtime](https://github.com/HGUET/hguet/actions/runs/47444560864) | Failed at fmt; later build/execution/audit steps skipped |
+| 79108b9 | [Native runtime](https://github.com/HGUET/hguet/actions/runs/47437462630) | Build and 120 SDK/15 core execution cases passed their step; separate dependency audit failed |
+| 79108b9 | [Supply chain](https://github.com/HGUET/hguet/actions/runs/47437462770) | Success for that source, not a pass of native runtime graph |
+| d16457a | [Performance](https://github.com/HGUET/hguet/actions/runs/47434516749) / [ASan fuzz](https://github.com/HGUET/hguet/actions/runs/47434516429) | Success on older source only |
 
-Report identity qualification also covers independent two-signer SDK fixtures: fully signed, partially signed, and invalid signature taking precedence over a missing slot. No prior qualification is implied.
+The new four-case authority-runtime command is not wired into the workflow or qualified. Native dependency failure needs the actual audit artifact; a logged yanked-package warning alone is not a diagnosis of the lockfile. No prior result qualifies a new commit.
+
+Immediate work: fix fmt/build, wire authority subset, inspect audit evidence and resolve actual findings, then complete signer scope review before further migrations. No release tag, binary publication or certification.
+
+See [release gates](RELEASE_GATES.md).

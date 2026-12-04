@@ -1,7 +1,7 @@
 # Support HGUET development
 
 
-HGUET's local security CLI is planned to remain free and open source. If you'd like to support its development, you can send a **voluntary SOL donation** to the Solana address below.
+HGUET Community Edition is free and open source (MIT). Donations support development of the analytical engine; no payment is required to use it. If you'd like to support its development, you can send a **voluntary SOL donation** to the Solana address below.
 
 ```text
 39iqkHNMqncEPp3p52zKwUHnYzk2MJbcaHyY4Hhg2fWC

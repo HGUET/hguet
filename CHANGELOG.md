@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.1.0-alpha.1 — unreleased local-only candidate
+## Unreleased — 0.1.0-alpha.1 development
 
-- Community Edition: local transaction intelligence, policy, reports and explicit read-only RPC.
-- Five-crate workspace; no proprietary service dependency or payment infrastructure.
-- Offline Loader-v3 account-data parsing foundation (not yet a CLI feature).
-- Professional Desktop planned as a separate commercial product.
+- Local-first MIT transaction intelligence: original-wire report, program inventory, asset flow, authority, positional diff, restrictive policy, signed intent and opt-in RPC.
+- Combined report identity distinguishes original message from complete transaction and signature status.
+- Offline Loader-v3 account-data parser foundation; not deployed-program verification.
+- Separate Rust SDK/LiteSVM and validation workspaces; Rust-only migration incomplete.
+- Documentation prioritizes reusable intelligence API, evidence provenance, real mainnet validation and advanced analytics. Signer scope under review.
 
-Fresh qualification required before any public release.
+No public release. Planned work is tracked in the [roadmap](docs/release/community-0.1.0/ROADMAP.md), not represented as delivered.

@@ -1,5 +1,7 @@
 # Local Agave validator comparison
 
+> Transitional Python harness; preserve the independent isolated validator comparison when porting to Rust. This is not a public-chain or v1 runtime verification.
+
 Pinned Agave v2.3.13 single-node test-validator binary, with the official
 GitHub release asset SHA-256 checked before unpacking. This older release
 is intentionally a legacy/v0 comparison baseline, not a v1 compatibility
@@ -24,7 +26,7 @@ proof are absent. This validates decoding actual validator metadata, not
 production HTTPS transport or public cluster finality.
 
 See the [workflow](../../.github/workflows/validator-local.yml) for exact
-commands and environment. The initial result is pending. No broader validator,
+commands and environment. Current exact-source qualification is required. No broader validator,
 v1, token/CPI, or real ALT cooldown timing claim.
 
 ## Isolation regression

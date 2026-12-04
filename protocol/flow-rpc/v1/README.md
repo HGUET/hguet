@@ -38,6 +38,6 @@ fixtures. The full Phase 2.1 acceptance is not claimed.
 
 The [JSON schema](report.schema.json) validates the envelope, links, refusal invariants and required RPC evidence fields. Embedded RPC details retain the existing typed evidence shape, not an exhaustive independent schema. Register the local flow and program schemas under their documented URN identifiers. The network-isolated CLI suite validates invalid configuration error envelopes; Rust injected-transport tests check successful/failed report fields, evidence pointers, repeated edges sharing one net row, incomplete token pairs and CPI links. Provider error truncation preserves UTF-8 boundaries. Scoped hosted functional verification is recorded below; whole-phase acceptance remains open.
 
-## Verified development snapshot
+## Verification
 
-The Rust injected-transport tests and the network-isolated CLI configuration checks passed. Live RPC and full program-aware semantic reconciliation remain unverified. See [source-attributed verification](../../../docs/release/community-0.1.0/VERIFICATION.md) for d716d60, where full runtime CI remained red on formatting. No complete release or independent security assurance is claimed.
+Run the applicable current independent SDK/CLI, runtime and contract checks. Earlier development results do not qualify a new source. See [engineering baseline](../../../docs/release/community-0.1.0/ALPHA_CANDIDATE.md) and [release gates](../../../docs/release/community-0.1.0/RELEASE_GATES.md). No complete release or independent security certification is claimed.

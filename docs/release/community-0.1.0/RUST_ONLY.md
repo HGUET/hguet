@@ -1,30 +1,31 @@
-# Rust-only development and test infrastructure
+# Rust-only migration — retained scope first
 
-Decision: remove all project-owned Python code, Python dependencies and Python/pip CI invocations. Keep shell/PowerShell only for OS-specific orchestration. No Python compatibility layer or embedded interpreter. Work in main; no historical migration evidence retained after completion. Independent official SDK/runtime oracles, strict contracts, refusal and sandbox checks remain mandatory.
+**Incomplete.** No new Python code, dependencies or Python/pip invocations. Shell and PowerShell remain allowed for OS-specific orchestration. The goal is zero project-owned Python in retained product and development infrastructure, not mechanical porting of obsolete subsystems.
 
-Current migration is incomplete. Native dev_tools replaces deterministic seed materialization, locked version verification and local-only guards. Native performance_runner replaces the Python timing orchestration and statistics tests. Existing core dependencies are reused; production manifests and locks are unchanged. The inventory in testing/rust-migration-remaining.txt lists 43 remaining Python files and 2 requirements files. The migration guard forbids inventory growth or unrecorded deletion; the strict no-python gate intentionally fails until the migration is complete.
+## Phase 0 prerequisite
+
+Review [signer scope](../../architecture/signer-scope.md) before porting launcher, sandbox, admission and journal scripts. Keep tests for all retained analytical and refusal properties. Remove only tests uniquely tied to an explicitly retired feature; update inventory, contracts, documentation, package manifests and workflows consistently.
+
+## Current inventory
+
+The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) lists 43 Python sources and two requirements files at the review baseline. Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
 
 ## Work packages
 
-1. Native tooling foundation: seed materialization, version and boundary guards, regression tests. Validate the same source fixture inventory and both lockfiles; test on hosted runners.
-2. Independent test workspace: Rust Solana SDK and LiteSVM as test-only dependencies, outside the production Cargo graph. Port runtime acceptance, differential formats, token/ALT/rollback, local Agave and public read-only history. Keep exact case IDs, counts, expected outputs and failure/skip semantics. Compare independent oracle outcomes before removing legacy drivers.
-3. Contracts and security benchmark: use a maintained Rust JSON Schema validator with local reference registry, no remote fetch; preserve catalogue and fixture consistency, 227-case generator/scorer semantics, malformed evidence tests, actual CLI integration and report denominators.
-4. Signer system tests: port launcher, sandbox, admission, backend and protected journal tooling with real OS isolation tests. No unsafe degradation or skip-as-pass. No private keys in the installed application.
-5. Native release engineering: performance runner/raw samples, binary inspection, supply chain, official CycloneDX schema verification, deterministic packaging, license inventory, archive path/hash validation and smoke. Use separate tooling dependencies so product remains small. Preserve full provenance and reproducibility.
-6. Delete remaining Python files and requirements, remove every Python invocation, migrate documentation, run strict no-python gate plus complete exact-source CI. Verify all replaced properties; no public release before acceptance.
+1. Native foundation: dev_tools, seed materialization, version/boundary checks, catalogue, performance runner and local distribution checks exist in source. Preserve actual behavior, raw samples and watchdog/failure semantics.
+2. Independent runtime: separate locked SDK/LiteSVM workspace, 120 differential and 15 core case IDs. Four authority execution cases are coded but not qualified or workflow-wired. Finish authority contracts, extensions, ALT lifecycle, runtime errors and report/lab/HTML previews; verify exact IDs and independent properties before switching callers.
+3. Historical/Agave: port public read-only smoke and local validator without weakening production HTTPS/genesis boundaries. Keep exact numeric values, independent expectations and explicit unavailable results.
+4. Contracts/benchmark: separate native validation workspace is present; finish scenario generator, mocks, scorer and framework. Preserve property denominators and retained negative cases.
+5. Release tooling: migrate retained packaging, binary dependency and supply-chain scripts; preserve exact hashes, pinned local schemas, licensing, provenance and reproducibility.
+6. Retired signer-specific paths: decide scope and implement removal or retained equivalent checks. Do not blindly port the old infrastructure.
+7. Final acceptance: all retained callers switched, inventories reconciled, no Python/pip active, strict gate and locked independent suites pass.
 
-A work package is complete only after its Rust implementation passes tests and all callers switch; never simply delete coverage to make a language count zero. The current temporary Python acceptance runner is not the final architecture.
+## Current blockers
 
-Performance uses the same four inputs, ten engine and six CLI operations, budgets, raw results, nearest-rank percentiles and separate GNU time RSS. CLI measurement now uses Rust process capture and a 20-minute overall watchdog in the isolated CI job, not Python per-invocation timeout; new timings are not directly comparable to old runner timings. A watchdog kill prevents PASS; preserve incomplete evidence. No earlier measurements are claimed as current.
+See [engineering baseline](ALPHA_CANDIDATE.md). Fix formatting, run authority subset, inspect native graph audit artifact and remediate actual dependency issues. Prior runtime success is not a current supply-chain pass.
 
-Native license_notices generates the human-readable notice and JSON review record from package inventory and source BOMs. Its temporary caller is the not-yet-migrated packager; remove that caller when the native packager replaces it. Existing legal-review status remains REVIEW_REQUIRED.
+## Verification rules
 
-Native catalogue checks preserve source, test, fixture, emission and explicit gap validation. Native distribution smoke runs the installed candidate, not a replacement CLI, from a clean profile with a bounded subprocess, and checks original-wire identity. Minimal Linux consumers and native Windows firewall smoke remain independent.
+Separate production, fuzz, native-runtime and native-validation Cargo graphs; no test-only signing/runtime dependency in installed analysis. Use Cargo-generated locks. Preserve independent oracles, exact case identities and semantic assertions, including failure/skip behavior. Local schema resolution must not fetch remote references. Compare actual CLI output, not a mock replacement.
 
-The phase-checks Rust command now orchestrates the current acceptance checks and writes incremental evidence, fails on missing/failed checks or a changed CLI hash, and preserves each log. Three temporary calls to existing Python checks remain until scenario, framework and benchmark migration.
-
-Native validation workspace introduced under tools/validation, separate from product dependencies. It contains independent Draft 2020-12 contract checks, YAML workflow checks and Draft 7 official CycloneDX validation. The independent Cargo-generated lockfile is committed. Native contract, workflow, CLI report and signer preflight checks replace four Python files. RustSec reported zero findings for this graph; the development-only license policy explicitly permits MIT-0 only for borrow-or-share 0.2.4. Release distribution now uses the native official CycloneDX schema validator exclusively. The migration comparison matched every field of the 11-document validation reports. Schema downloads are pinned by revision and SHA-256, with local-only reference resolution. Product and fuzz dependency policies remain unchanged.
-
-The native signing source tripwire uses regex already in the independent validation graph (direct dependency only; no new package versions). It preserves the exact signer dependency allowlist, denied APIs, and existing RPC literal allowlist; it is not proof of no signing. The native require-live probe preserves actual forced skip paths and refuses unexpected subprocess failure or timeout. It temporarily invokes the remaining legacy OS test drivers until their own native ports. No OS isolation check is removed.
-
-The isolated testing/rust-runtime workspace begins the independent SDK/LiteSVM port: the same 120 deterministic differential case IDs plus seven initial actual execution cases. Bootstrap lock generation, build, comparison, and independent source/license/advisory review are mandatory before deleting any old driver. The production workspace remains unchanged.
+No historical migration artifacts need remain in source after completion; exact accepted current evidence is still mandatory. See [release gates](RELEASE_GATES.md).

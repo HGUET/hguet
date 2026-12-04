@@ -1,5 +1,7 @@
 # Public historical validation — first fixed case
 
+> The fixed Devnet example is not a representative mainnet corpus. See the [public mainnet plan](../../docs/MAINNET_CORPUS.md). The Python smoke driver is transitional.
+
 The fixture solana-docs-devnet-legacy.json reconstructs original signed legacy wire
 from the publicly documented example at
 https://solana.com/developers/docs/rpc/http/gettransaction (accessed 2026-11-28).
@@ -34,7 +36,4 @@ Never broadcast the historical bytes.
 
 ## First public smoke result
 
-Run 46089236362 returned a public Devnet transaction with the expected signed bytes, slot and version, but failed at preBalances before invoking the CLI. The checked-in fixture had rounded two balances above 2^53 by one lamport during JavaScript numeric serialization. The raw archived provider response retains exact integers. Corrected the two original decimal literals without parsing through JavaScript Number; the offline and live checks must run again. The original failure and artifact are retained in the verification record. No live audit pass is claimed yet.
-
-## Measured successful retry
-
+Run 46089236362 returned a public Devnet transaction with the expected signed bytes, slot and version, but failed at preBalances before invoking the CLI. The checked-in fixture had rounded two balances above 2^53 by one lamport during JavaScript numeric serialization. The raw archived provider response retains exact integers. Corrected the two original decimal literals without parsing through JavaScript Number; the offline and live checks must run again. This describes the earlier numeric precision defect; it is not current-source qualification. Verify actual current results separately.

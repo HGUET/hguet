@@ -1,26 +1,32 @@
 # Contributing to HGUET
 
-Read [roadmap](docs/release/community-0.1.0/ROADMAP.md) and [supported programs](SUPPORTED-PROGRAMS.md). The free MIT toolkit is the primary product.
+Start with [product vision](docs/PRODUCT.md), [architecture](docs/architecture/README.md), [roadmap](docs/release/community-0.1.0/ROADMAP.md) and [security](SECURITY.md). Prefer scoped changes in main, preserve contracts and add evidence for changed behavior.
+
+## Development baseline
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 cargo build --locked -p hguet
-python -m pip install -r testing/requirements.txt
-python testing/tools/build_scenarios.py --check
-python -m unittest discover -s testing/tests
-python testing/runner/run_benchmark.py --hguet target/debug/hguet --suite all
+cargo test --locked --manifest-path tools/validation/Cargo.toml
+cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml
+cargo run --locked -p hguet --example dev_tools -- migration-guard
 ```
 
-On Windows use the appropriate .exe path. Consult [testing documentation](testing/README.md) for additional contract/platform checks. Record actual failures and skips; do not weaken gates.
+Run workspace-specific fmt/Clippy as well. Rust-only migration is incomplete: retained legacy commands and independent CI suites are documented in [testing](testing/README.md) and [runtime](testing/runtime/README.md). Do not add Python code. Strict no-python gate is expected to fail until migration is complete.
 
-Prefer scoped changes and independent fixtures, ground truth, real-runtime comparisons, adversarial tests and integration examples. Preserve existing v1 semantics unless a separately versioned change is documented. Retain hard violations when coverage is incomplete. No signing, custody, hidden network, mandatory remote services or unreviewed safety claims. See [SECURITY.md](SECURITY.md).
+## Analytical changes
 
-## Current priority: Rust-only tooling
+- Identify source contract, supported program/layout/version, account/asset identity and exact evidence scope.
+- Test unknown, malformed, unsupported and conflicting inputs; never substitute zero or a safety verdict.
+- Keep wire declarations, signatures, CPI, net balances, temporal state and provider claims separate. Retain proven restrictive violations even when other coverage is missing.
+- Preserve exact base-unit arithmetic and deterministic ordering. New decoders need independently constructed fixtures and actual runtime comparisons when relevant.
+- Maintain versioned JSON schemas and actual CLI exit semantics. Schema validation must use local references. Test passive HTML escaping and report parity.
+- Add a public corpus case only with attributed public inputs and independent expected properties; never use real funds or broadcast lab fixtures.
 
-Do not add Python code or dependencies. Existing Python commands above are temporary acceptance checks until their Rust replacements pass equivalence tests. Run `cargo run --locked -p hguet --example dev_tools -- migration-guard` and consult [migration plan](docs/release/community-0.1.0/RUST_ONLY.md). The final gate is `no-python`.
+## Infrastructure and retirement
 
-## Extended runtime validation
+Scope review precedes porting obsolete signer tools. Do not delete tests protecting retained behavior or weaken audit/acceptance rules. Test-only SDK, runtime and signing fixtures must not become production dependencies. No hidden network or remote service.
 
-Use the [current architecture](docs/architecture/current.md), [CLI/contract index](docs/README.md) and [release gates](docs/release/community-0.1.0/RELEASE_GATES.md). New declarations must include exact program/layout/role scope, bounded input tests, source provenance and explicit unknowns. Keep wire/CPI/net/state views separate; do not make a declaration a runtime claim. For new report schemas, test success/error envelopes, local URN resolution, backwards compatibility and passive HTML output. Run the [runtime and SDK suites](testing/runtime/README.md) with no live credentials or real funds. Live public historical fixtures must be read-only, source-attributed and not confused with independently verified chain state. Record exact SHA, failures, skips and artifact hashes; do not convert synthetic outcomes into real-world success rates.
+Record exact source SHA, toolchain, lockfiles, failures, skips and artifact hashes. A commit is not release qualification. [Release gates](docs/release/community-0.1.0/RELEASE_GATES.md).

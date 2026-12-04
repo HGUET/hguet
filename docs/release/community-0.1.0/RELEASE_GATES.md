@@ -1,14 +1,23 @@
-# Release gates — local-only candidate
+# Release gates — Community preview
 
-All gates require current exact-source evidence. Prior qualification does not qualify this architecture. No tag or public package until explicit owner approval.
+**OPEN. No public release, tag, or package publication is authorized.** Accepted source SHA, toolchain, lockfiles, fixtures and artifact hashes must match the candidate. A green check on a prior commit is not qualification of new source.
 
-- Locked Rust build, tests, fmt and strict Clippy; both lockfiles unchanged; current local-only guard.
-- Versioned JSON contracts, catalogue and scenario consistency; refusal-only; no hidden network; negative tests.
-- SDK differential, actual LiteSVM and local Agave comparisons; documented program coverage; historical read-only corpus and explicit RPC limitations.
-- Bounded ASan fuzzing, synthetic benchmark with tested/applicable denominators, raw performance samples and external reviewer status.
-- RustSec, license/source checks, official CycloneDX schema, exact package hashes, same-host reproducible build and verified provenance.
-- Linux consumer compatibility, Windows Server smoke and separately tested Windows 11 consumer; final notices reviewed.
-- Current installation and limits, no invented guarantees or approval. Owner approves exact scope and artifacts.
+| Gate | Required evidence |
+| --- | --- |
+| Scope / architecture | No proprietary service dependency; decision on legacy signer; retained properties mapped to tests |
+| Rust-only | Zero project-owned Python sources, requirements and Python/pip invocations; strict no-python gate; independent replacements validated |
+| Build quality | Locked builds, tests, fmt and strict Clippy for applicable workspaces; unchanged locks |
+| Contracts | Versioned schemas, local references, actual CLI success/error/exit-code parity, negative tests, no authorization |
+| Offline boundary | No hidden network, keys/signing/broadcast, bounded inputs, explicit opt-in RPC |
+| Independent runtime | Exact SDK differential, LiteSVM and applicable Agave IDs/outcomes; missing, skipped or duplicate required cases cannot pass |
+| Analytical validation | Reviewed corpus and supported-program matrix, source/claim integrity, documented gaps, no false certainty |
+| Fuzz / performance | Bounded ASan runs and actual raw timing/RSS samples with denominators and environment; no synthetic detection claims |
+| Supply chain | RustSec, source/license checks for applicable independent graphs, SBOM schema validation, reviewed notices |
+| Distribution | Exact package hashes, verified provenance, reproducibility, Linux x64 and Windows smoke plus separate Windows 11 consumer test |
+| Documentation | Current commands, scope, privacy, error semantics and install instructions; no planned feature presented as available |
+| Independent review | External review status and unresolved findings explicitly recorded and accepted by owner; no invented certification |
+| Publication | Owner approves exact scope, SHA and artifacts |
 
-Current status: pending fresh CI and manual review. Record only current results after inspection.
-- Rust-only migration complete: zero Python sources or dependency manifests, no Python/pip invocation in active workflows or scripts; all replacement suites independently validated. See [RUST_ONLY.md](RUST_ONLY.md).
+For the current signer implementation, existing OS isolation and refusal-specific acceptance remains applicable until an explicit reviewed removal. If removed, document why those gates no longer apply and retain equivalent checks for analysis properties.
+
+[Engineering baseline](ALPHA_CANDIDATE.md) records the observed starting point, not current qualification. [Roadmap](ROADMAP.md) defines intended deliverables.

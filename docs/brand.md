@@ -1,60 +1,32 @@
-# HGUET — GitHub presence & brand guide
+# HGUET — product identity
 
-> **Community Edition direction (2026-11-27):** The free toolkit is the primary public identity. Cloud is optional and experimental; do not claim production threat intelligence or released features. See the [release roadmap](../docs/release/community-0.1.0/ROADMAP.md).
+**Name:** HGUET  
+**Category:** Open-source Solana transaction intelligence  
+**Primary line:** Understand Solana transactions. Follow the evidence.  
+**Website:** https://hguet.fr  
+**GitHub:** https://github.com/HGUET
 
-**Status:** working visual direction · November 2026
+Community Edition is the full free analytical engine. No HGUET server or account. Professional Desktop is a separate planned local product, not available today.
 
-## Product identity
+## Public description
 
-- **Name:** HGUET
-- **Category:** Open-source security and transaction intelligence for Solana
-- **Primary line:** Understand before signing. Investigate after execution.
-- **Short supporting line:** Security before the signature.
-- **Website:** https://hguet.fr
-- **GitHub:** https://github.com/HGUET
+Open-source, local-first Solana transaction intelligence. Inspect assets, authority and evidence; compare and investigate transactions.
 
-### Public organization description (copy exactly)
+## Voice
 
-`Open-source security and transaction intelligence for Solana. Inspect assets, authority and intent before signing; compare and investigate transactions.`
+Technical, precise and restrained. Distinguish current source capabilities from planned features. No claims of universal safety, prevention guarantees, real-world detection accuracy, certification, endorsement or partnership without evidence. A valid signature is not authorization; a provider observation is not independent proof.
 
-### Suggested organization profile settings
+## Visual direction (unchanged palette proposal)
 
-- **Name:** HGUET
-- **Description:** the text above
-- **Website:** https://hguet.fr
-- **Location:** France (only if intentionally public)
-- **Email:** leave empty until an official project mailbox exists
-- **Avatar:** use the approved HGUET guardian/falcon emblem, **without text**, on a transparent background.
+| Token | Hex |
+| --- | --- |
+| Deep background | #090B17 |
+| Aqua | #1DE9CF |
+| Electric cyan | #36C8FF |
+| Violet | #795BFA |
+| Magenta | #E447DE |
+| Off-white | #F3F7FF |
 
-### Color system
+Use approved emblem if available. Colors are design-direction values, not an extracted exact palette. No organization metadata, external website or asset is changed by this guide.
 
-| Token | Hex | Usage |
-| --- | --- | --- |
-| Deep background | `#090B17` | dark surfaces |
-| Aqua | `#1DE9CF` | security / entry |
-| Electric cyan | `#36C8FF` | highlights |
-| Violet | `#795BFA` | intelligence |
-| Magenta | `#E447DE` | alert accents |
-| Off-white | `#F3F7FF` | foreground |
-
-These are design-direction values, not an extracted exact palette from the approved image.
-
-### Voice & claims
-
-- Confident, technical, restrained. No hype around 'unhackable', 'quantum-proof' or 'guaranteed safe'.
-- Separate *available* from *planned* capabilities.
-- Never imply official Solana Foundation endorsement or SIRN/STRIDE partnership without confirmation.
-- Use wording: `security analysis / advisory verdict` until enforcement in a signing workflow is demonstrated.
-- No fake download counts, adoption numbers or audit badges.
-
-## Organization README
-
-The ready-to-publish organization Overview copy is in [github-organization-profile.md](github-organization-profile.md).
-
-GitHub requires a third **public** repository named `.github`, with `profile/README.md` inside it, for an organization Overview README. `HGUET/hguet` README does **not** automatically become the organization Overview.
-
-Because the agreed project structure has **two repositories**, this third metadata-only repository is not being created without a separate decision.
-
-## Manual organization settings
-
-Open https://github.com/organizations/HGUET/settings/profile to set the description, website and avatar; then pin `HGUET/hguet` as the featured public repository. The `HGUET/server` codebase must remain private.
+Organization overview copy: [github-organization-profile.md](github-organization-profile.md). Publish separately if desired; the main repository README does not automatically update the organization profile.

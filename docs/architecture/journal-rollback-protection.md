@@ -1,6 +1,6 @@
 # Replay-journal rollback protection — design proposal (not implemented)
 
-> **Community Edition direction (2026-11-27):** Experimental signer research remains BLOCK-only; no wallet access or signing authority. It is not a production signer deliverable for 0.1.0. See the [release roadmap](../../docs/release/community-0.1.0/ROADMAP.md).
+> **Transitional subsystem reference — not a product roadmap item.** The implemented signer remains refusal-only while its standalone process and related tooling are reviewed for retirement. Do not extend or port this subsystem mechanically. See [signer scope review](signer-scope.md). Existing checks remain applicable until an explicit reviewed change removes their corresponding functionality.
 
 Status: **proposal for review**. Nothing here is implemented and no new
 cryptographic protocol is introduced. HGUET stays BLOCK-only: no keys, no

@@ -21,8 +21,8 @@ The [Program Intelligence contract](protocol/programs/v1/README.md) describes ex
 `DECODED_DECLARATION` means supported wire fields were recognized. `PREFIX_ONLY`, `UNSUPPORTED_LAYOUT`, `UNRESOLVED_ACCOUNTS`, `UNRESOLVED_PROGRAM` and `DECODER_UNAVAILABLE` expose gaps. Memo invalid UTF-8 remains explicit. No program-name allowlisting or blanket support claim.
 
 
-## Extended runtime checkpoint
+## Coverage priorities
 
+Expand instruction-specific semantics based on independently attributed [mainnet corpus](docs/MAINNET_CORPUS.md) gaps: Token-2022, account authority, CPI, then relevant DeFi layouts. Loader-v3 deployment observation is a separate planned capability; the internal parser is not verification of deployed behavior. A supported family does not imply support for every version or instruction.
 
-
-Current runtime acceptance is required for this source. See [release gates](docs/release/community-0.1.0/RELEASE_GATES.md).
+Runtime evidence in the table describes selected case scope, not current exact-source qualification. See [release gates](docs/release/community-0.1.0/RELEASE_GATES.md).

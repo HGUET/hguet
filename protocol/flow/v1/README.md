@@ -33,6 +33,6 @@ This contract is the original-wire slice of Phase 2.1. Separate RPC correlation,
 
 The SDK suite also checks totals greater than u64 and self-transfers. The existing actual ALT and Token-2022 fee runtime tests now compare flow declarations too, including a rejected wrong-fee transaction, whose declaration must not become an observed debit. These checks do not imply execution of the other SDK fixtures.
 
-## Verified development snapshot
+## Verification
 
-All eight Flow SDK/CLI groups passed, including raw total boundaries, unknowns, selected actual runtime comparisons and RPC configuration errors. Standalone flow remains offline; the separate [RPC flow](../../flow-rpc/v1/README.md) provides advisory correlation, and the [historical audit](../../audit/v1/README.md) provides historical metadata. See [source-attributed verification](../../../docs/release/community-0.1.0/VERIFICATION.md) for d716d60, where full runtime CI remained red on formatting. No complete release or independent security assurance is claimed.
+Run the applicable current independent SDK/CLI, runtime and contract checks. Earlier development results do not qualify a new source. See [engineering baseline](../../../docs/release/community-0.1.0/ALPHA_CANDIDATE.md) and [release gates](../../../docs/release/community-0.1.0/RELEASE_GATES.md). No complete release or independent security certification is claimed.

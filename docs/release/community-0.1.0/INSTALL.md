@@ -8,11 +8,11 @@ gh attestation verify hguet-x86_64-unknown-linux-gnu-candidate.zip \
   --repo HGUET/hguet --signer-workflow HGUET/hguet/.github/workflows/release-build.yml \
   --source-digest EXACT_SOURCE_SHA --deny-self-hosted-runners
 ```
-For Windows use the same flags in a single PowerShell command with hguet-x86_64-pc-windows-msvc-candidate.zip. Stop if verification fails. Check the exact release status and package version in BUILD-INFO.json. Use an empty extraction directory; do not overwrite existing files.
+For Windows use the same flags in a single PowerShell command with hguet-x86_64-pc-windows-msvc-candidate.zip. Stop if verification fails. Check the exact release status and package version in BUILD-INFO.json. Use an empty extraction directory; do not overwrite existing files. Inspect the authenticated archive/manifest for unexpected absolute paths, parent traversal or links before extraction. No arbitrary artifact is trusted.
 
 ## Linux x64
 
-Windows x64 static CRT is the build target; compatibility must be revalidated for this candidate. Consumer Windows 11 acceptance remains open. Do not bypass SmartScreen or OS security prompts. No Authenticode signature is claimed.
+Linux x64 glibc is the build target; verify current compatibility evidence before execution.
 
 ```sh
 set -e
@@ -20,7 +20,9 @@ mkdir hguet-candidate
 unzip hguet-x86_64-unknown-linux-gnu-candidate.zip -d hguet-candidate
 cd hguet-candidate
 sha256sum -c SHA256SUMS
-chmod u+x hguet hguet-signer-isolate
+chmod u+x hguet
+# If included in this accepted candidate, the transitional refusal-only binary:
+# chmod u+x hguet-signer-isolate
 ./hguet --version
 ./hguet --help
 ./hguet demo --json
@@ -29,7 +31,7 @@ chmod u+x hguet hguet-signer-isolate
 
 ## Windows x64 (PowerShell)
 
-Linux x64 glibc is the build target; verify current compatibility evidence before execution.
+Windows x64 static CRT is the build target; compatibility must be revalidated for this candidate. Consumer Windows 11 acceptance remains open. Do not bypass SmartScreen or OS security prompts. No Authenticode signature is claimed.
 
 ```powershell
 $ErrorActionPreference = 'Stop'

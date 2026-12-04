@@ -1,19 +1,24 @@
-# Product roadmap
+# Community Edition development roadmap
 
-Community Edition is free, open-source and local-first. No HGUET server or remote license enforcement. Professional Desktop is a future separate commercial product using the same engine, not a prerequisite for Community. Only main; no publication until owner approval.
+Goal: a strong free Rust analytical engine for Solana, with evidence-aware output and a reusable API. Infrastructure serves analytical quality; it is not the product. Work in main with scoped commits; no tag or publication before owner approval. Phases describe planned work, not completed features.
 
-| Priority | Deliverable | Acceptance |
+| Phase | Deliverable | Exit criteria |
 | --- | --- | --- |
-| 1 | Local-only consolidation | No proprietary service code or dependency; locked builds; offline/refusal contracts; current docs |
-| 2 | Rust-only tooling and tests | Port all Python test runners, generators, runtime/SDK checks, packaging and audit tooling to Rust; no Python or pip in active source or CI; preserve independent evidence and all acceptance properties |
-| 3 | Intelligence API and report identity | Separate reusable API, consistent transaction hash and signature state, versioned schemas and regression tests |
-| 4 | Real-world mainnet corpus | 100 independently attributed examples as a target; actual results, conflicts and missing coverage |
-| 5 | Program intelligence | Loader-v3 metadata and allocated payload digest; verified owner/PDA/linkage, explicit RPC snapshots, local comparisons; no maliciousness oracle |
-| 6 | Source-aware evidence | Operator-selected providers, origin grouping, freshness, disagreement/retraction handling; no agreement-as-proof or safety score |
-| 7 | Developer experience | Clear CLI, Rust API, typed TypeScript wrapper, tested examples and portable distribution |
-| 8 | Community preview | Current exact-source qualification, Windows 11 consumer test, license review, external review, owner approval |
-| Later | Professional Desktop | Local visual workspace, investigation graph, batch analysis, case files and professional reports; standalone commercial licensing design |
+| 0 — Scope and baseline | Fix native fmt/build, run authority subset, diagnose dependency audit; review refusal-only signer | Actual failures explained; retained/retired scope decided with caller/test inventory; no security regression |
+| 1 — Rust-only | Port retained Python test/runtime/benchmark/release tooling; remove obsolete paths | Zero project-owned Python and pip invocations; locked independent test graphs; parity and explicit failure semantics |
+| 2 — Intelligence API | Extract reusable library, typed report models, thin CLI, isolate RPC transport | Independent consumer, CLI/contract parity, deterministic offline analysis, no duplicated semantics |
+| 3 — Evidence Engine | Typed source/claim links, unknowns, provenance, origin and conflict handling | Reference integrity, exact amounts, bounded replay, explicit gaps and disagreement |
+| 4 — Mainnet corpus | 100 attributed public examples target, independent expected properties | Reproducible offline corpus and measured gaps; no fabricated fixtures or traffic accuracy claims |
+| 5 — Advanced intelligence | Decoder registry, authority graph, asset reconciliation, structural diff, deployment observation | Corpus-driven semantics, negative and runtime tests, no double count or safety oracle |
+| 6 — Developer experience | Public Rust API, tested integration examples, JSON/HTML, portable distribution | Documented versioning and compatibility; usable installation and examples; optional wrapper only if justified |
+| 7 — Public preview | Current exact-source qualification, Windows 11/Linux, reviewed notices, external review, owner approval | All applicable release gates met; transparent known limits |
 
-Program observation, conservative origin comparison and provenance-aware incident correlation are useful design ideas. Implement independently against public specs with bounded local inputs and tests. Do not introduce paid remote services, centralized storage or background ingestion infrastructure. ProgramData payload hash includes allocated padding; it is not proof of executable identity or safety. No claim of live program intelligence until integrated and tested.
+## Sequencing
 
-[Rust-only migration](RUST_ONLY.md) is a release blocker, not a feature flag. No new Python code.
+Scope review precedes mechanically porting signer-specific infrastructure. Preserve independent checks for every retained feature. Use behavior-preserving extraction commits before introducing new semantics. Corpus design can begin early; expectations must not be generated from the implementation under test. Prefer substantive analysis over new release machinery where both are not needed.
+
+## Future Professional Desktop
+
+Separate local application for visual graphs, investigation workspaces, batch processing, history and reporting. Reuse the same free intelligence engine; no mandatory HGUET backend or paid analytical algorithm. No desktop implementation or licensing mechanism is promised for 0.1.0.
+
+[Product vision](../../PRODUCT.md) · [Target architecture](../../architecture/target.md) · [Evidence design](../../architecture/evidence.md) · [Corpus plan](../../MAINNET_CORPUS.md) · [Rust-only plan](RUST_ONLY.md) · [Release gates](RELEASE_GATES.md)

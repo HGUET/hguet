@@ -32,6 +32,6 @@ The SDK/CLI suite `testing/runtime/html_preview.py` generates five actual HTML f
 
 The combined `report` command renders one offline dossier of flow, authority and program inventory. Both nested views derive from one program decode and preserve their standalone JSON contracts. The test suite verifies their exact equality with separately generated views.
 
-## Verified development snapshot
+## Verification
 
-Seven HTML SDK/CLI groups passed on d716d60; the verified CI artifact contains five actual generated HTML reports. Earlier Chromium content checks at 1280 and 390 CSS pixels found no page-level horizontal overflow, broken link target, external HTTP request or page error in the five reports. Direct local-file navigation was restricted; contents were loaded into isolated pages. No full browser/accessibility certification. Full CI at d716d60 fails on formatting; see [verification](../../docs/release/community-0.1.0/VERIFICATION.md).
+Run the applicable current independent SDK/CLI, runtime and contract checks. Earlier development results do not qualify a new source. See [engineering baseline](../../docs/release/community-0.1.0/ALPHA_CANDIDATE.md) and [release gates](../../docs/release/community-0.1.0/RELEASE_GATES.md). No complete release or independent security certification is claimed.

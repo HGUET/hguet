@@ -37,9 +37,9 @@ historical samples are required before broad compatibility claims.
 
 The [JSON schema](report.schema.json) validates the versioned report and error envelope and refusal invariants; register flow, program and authority schemas by their documented URNs for successful reports. Nested historical balance/CPI structures retain the existing typed evidence shapes. Seven Rust integration tests construct and locally sign synthetic legacy/v0/v1 wire fixtures, verify first-signature binding, rejected tampering, missing metadata, historical ALT claims, failed execution fees and no extra RPC methods. Network-isolated CLI tests verify malformed configuration error envelopes. These are synthetic provider responses, not live public transactions or independent ledger verification. Measured hosted results are recorded below.
 
-## Verified development snapshot
+## Verification
 
-All seven historical Rust integration tests and the separate CLI configuration group passed. Public historical transactions have not yet been verified; local signature checks do not prove ledger inclusion. See [source-attributed verification](../../../docs/release/community-0.1.0/VERIFICATION.md) for d716d60, where full runtime CI remained red on formatting. No complete release or independent security assurance is claimed.
+Run the applicable current independent SDK/CLI, runtime and contract checks. Earlier development results do not qualify a new source. See [engineering baseline](../../../docs/release/community-0.1.0/ALPHA_CANDIDATE.md) and [release gates](../../../docs/release/community-0.1.0/RELEASE_GATES.md). No complete release or independent security certification is claimed.
 
 ## Published historical corpus
 

@@ -1,15 +1,26 @@
-# Documentation
+# HGUET documentation
 
-- [Quick start](../QUICKSTART.md), [CLI](CLI.md), [Demo Lab](DEMO_LAB.md), [supported programs](../SUPPORTED-PROGRAMS.md), [limitations](../LIMITATIONS.md), [security](../SECURITY.md).
-- [Architecture](architecture/current.md), [local signer isolation](architecture/trusted-signer-isolation.md), [Linux sandbox](architecture/linux-signer-sandbox.md), [protected replay](architecture/protected-signer-replay.md), [journal rollback](architecture/journal-rollback-protection.md).
-- [Roadmap](release/community-0.1.0/ROADMAP.md), [release gates](release/community-0.1.0/RELEASE_GATES.md), [installation](release/community-0.1.0/INSTALL.md), [candidate](release/community-0.1.0/ALPHA_CANDIDATE.md).
-- [Runtime tests](../testing/runtime/README.md), [benchmark](../testing/README.md), [fuzzing](../fuzz/README.md), [public history](../testing/history/README.md).
+## Use the toolkit
+
+[Quick start](../QUICKSTART.md) · [CLI reference](CLI.md) · [Demo Lab](DEMO_LAB.md) · [Program coverage](../SUPPORTED-PROGRAMS.md) · [Limitations](../LIMITATIONS.md)
+
+## Understand the project
+
+[Product vision](PRODUCT.md) · [Architecture index](architecture/README.md) · [Implemented architecture](architecture/current.md) · [Target architecture](architecture/target.md) · [Evidence model](architecture/evidence.md) · [Threat model](architecture/security.md)
+
+## Develop and validate
+
+[Contributing](../CONTRIBUTING.md) · [Testing](../testing/README.md) · [Rust runtime](../testing/rust-runtime/README.md) · [Legacy runtime migration](../testing/runtime/README.md) · [Local Agave](../testing/validator/README.md) · [Historical evidence](../testing/history/README.md) · [Mainnet corpus design](MAINNET_CORPUS.md) · [Fuzzing](../fuzz/README.md) · [Native validation](../tools/validation/README.md)
+
+## Roadmap and release
+
+[Roadmap](release/community-0.1.0/ROADMAP.md) · [Rust-only migration](release/community-0.1.0/RUST_ONLY.md) · [Signer scope review](architecture/signer-scope.md) · [Release gates](release/community-0.1.0/RELEASE_GATES.md) · [Engineering baseline](release/community-0.1.0/ALPHA_CANDIDATE.md) · [Internal candidate installation](release/community-0.1.0/INSTALL.md) · [Draft release notes](release/community-0.1.0/ALPHA_RELEASE_NOTES.md)
 
 ## Machine-readable contracts
 
-Default inspect/check analysis remains v1; report v2 is opt-in. The independent inventory reports have separate versioned JSON contracts.
+Implemented contracts, not the proposed unified API. Default inspect/check output remains v1; analysis v2 is opt-in. Combined report v2 is a different contract.
 
-| Contract | Documentation |
+| Contract | Reference |
 | --- | --- |
 | Signed intent, verdict, refusal | [v1](../protocol/v1/README.md) |
 | Analysis | [v2](../protocol/v2/README.md) |
@@ -23,4 +34,4 @@ Default inspect/check analysis remains v1; report v2 is opt-in. The independent 
 | HTML | [html](../protocol/html/README.md) |
 | Lab | [lab](../protocol/lab/v1/report.schema.json) |
 
-- [Rust-only tooling migration](release/community-0.1.0/RUST_ONLY.md).
+[Security policy](../SECURITY.md) · [Brand](brand.md) · [Organization profile copy](github-organization-profile.md) · [Voluntary support](support.md)

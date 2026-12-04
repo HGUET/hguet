@@ -1,14 +1,14 @@
 # HGUET
 
-**Open-source Solana transaction intelligence.** Inspect. Compare. Understand. Verify.
+**Understand Solana transactions. Follow the evidence.**
 
-HGUET Community Edition is a free MIT-licensed Rust toolkit for developers, auditors and automated systems. Analyze original transaction bytes locally, examine declared asset movements and authority changes, compare messages, and investigate historical transactions with explicit evidence boundaries.
+HGUET Community Edition is a free, MIT-licensed, local-first Rust toolkit for transaction intelligence and investigation. Inspect original transaction bytes, understand declared asset movements and authority changes, compare messages and interpret public historical observations without confusing evidence with assumptions.
 
-No account, private keys, signing, broadcast, telemetry or HGUET server. Optional RPC queries use a provider explicitly selected by the operator.
+No HGUET server, account, telemetry, wallet custody, signing or broadcasting. Optional network operations contact only an explicitly selected RPC provider.
 
-**Status:** unreleased 0.1.0-alpha.1. The local-only architecture requires fresh qualification; no public binary release or independent security certification.
+> **Development preview · 0.1.0-alpha.1 · unreleased.** Build from source. No stable public SDK, public binary release or independent security certification.
 
-## Quick start
+## Explore in minutes
 
 ```sh
 git clone https://github.com/HGUET/hguet.git
@@ -17,25 +17,36 @@ cargo build --locked -p hguet
 cargo run --locked -p hguet -- lab all --out hguet-demo-lab
 ```
 
-Open the generated diff.html or authority.html. Synthetic unsigned fixtures must never be broadcast. See [Quick start](QUICKSTART.md) and [Demo Lab](docs/DEMO_LAB.md).
+Open the locally generated HTML reports. All lab transactions are synthetic and unsigned; never broadcast them. See [Quick start](QUICKSTART.md).
 
-## Capabilities
+## What works today
 
-| Command | Purpose |
-| --- | --- |
-| report / programs | Original-wire evidence and supported program inventory |
-| flow / authority | Declared asset movements and authority changes |
-| diff | Original message and instruction changes |
-| inspect / check | Restrictive policies and independently signed intent |
-| audit | Signature-bound public historical RPC evidence |
-| flow-rpc | Explicit advisory simulation |
-| lab / demo | Reproducible offline examples |
-| doctor / config show | Local configuration |
+| Capability | Command | Scope |
+| --- | --- | --- |
+| Transaction dossier | report | Wire identity, signature status, declared effects and authority |
+| Program inventory | programs | Recognized layouts, account roles, explicit gaps |
+| Asset movement | flow | Gross declared quantities, not actual net loss |
+| Authority changes | authority | Proposed delegation, ownership and supported control changes |
+| Transaction comparison | diff | Byte identity and positional differences, not semantic equivalence |
+| Historical investigation | audit | Signature-bound public transaction, untrusted provider metadata |
+| Advisory simulation | flow-rpc | Explicit RPC observations, not execution proof |
+| Restrictive checks | inspect / check | Local policy and independently signed intent; never approval |
+| Demonstration | lab / demo | Reproducible offline examples |
 
-Report output is JSON or passive standalone HTML where supported. See [CLI reference](docs/CLI.md), [supported programs](SUPPORTED-PROGRAMS.md), [limitations](LIMITATIONS.md) and [security policy](SECURITY.md). Unknown is never zero or safe; no result grants signing authorization.
+See [supported programs](SUPPORTED-PROGRAMS.md), [CLI](docs/CLI.md) and [limitations](LIMITATIONS.md).
 
-## Product direction
+## The evidence principle
 
-Community Edition remains free and open source, with the analytical core and reusable API as its primary focus. Future HGUET Professional is a separately developed commercial desktop application for visual investigation, local workspaces, batch analysis and reporting. It will reuse the free engine and will not require a HGUET service. No desktop application is available yet.
+A decoded instruction is not an executed effect. A valid signature is not authorization. A provider observation is not independently verified chain state. An unknown value is not zero.
 
-[Architecture](docs/architecture/current.md) · [Roadmap](docs/release/community-0.1.0/ROADMAP.md) · [Release gates](docs/release/community-0.1.0/RELEASE_GATES.md) · [Contributing](CONTRIBUTING.md) · [Website](https://hguet.fr)
+HGUET preserves these distinctions. The planned Evidence Engine will make provenance, scope, missing information and conflicting observations first-class types.
+
+## Direction
+
+Review and retire obsolete signer-specific complexity, complete Rust-only tooling, extract a reusable intelligence API and validate it against a representative public mainnet corpus. Advanced asset reconciliation, authority graphs, structured diff and deployment intelligence are planned, not shipped.
+
+Community Edition remains the full free analytical engine. Future HGUET Professional is a separate local desktop product for visual investigation, workspaces, batch analysis and reporting. It will consume the same engine without requiring a HGUET backend. It is not available today.
+
+[Product vision](docs/PRODUCT.md) · [Architecture](docs/architecture/README.md) · [Evidence model](docs/architecture/evidence.md) · [Roadmap](docs/release/community-0.1.0/ROADMAP.md) · [Developer guide](CONTRIBUTING.md) · [Release readiness](docs/release/community-0.1.0/RELEASE_GATES.md) · [Security](SECURITY.md)
+
+[Website](https://hguet.fr) · [Documentation index](docs/README.md) · [MIT license](LICENSE)

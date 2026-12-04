@@ -1,6 +1,6 @@
 # Protected signer launch and one-use intent journal
 
-> **Community Edition direction (2026-11-27):** Experimental signer research remains BLOCK-only; replay reservations are not a spending authorization or production signer deliverable. See the [release roadmap](../../docs/release/community-0.1.0/ROADMAP.md).
+> **Transitional subsystem reference — not a product roadmap item.** The implemented signer remains refusal-only while its standalone process and related tooling are reviewed for retirement. Do not extend or port this subsystem mechanically. See [signer scope review](signer-scope.md). Existing checks remain applicable until an explicit reviewed change removes their corresponding functionality.
 
 **Status: implemented BLOCK-only prototype; no private keys, device signing, transfer approval or Solana broadcast.** This path adds operator-controlled launch data and a durable one-use intent-ID journal before invoking the existing Linux Bubblewrap sandbox. It is not a production signer.
 

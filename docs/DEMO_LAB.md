@@ -1,4 +1,4 @@
-# HGUET Security Demo Lab
+# HGUET Transaction Intelligence Demo Lab
 
 **Developer preview. All transactions are synthetic and unsigned. Never broadcast.**
 
@@ -28,7 +28,7 @@ The export requires a new directory; existing paths are rejected. It writes
 six JSON/HTML pairs and a manifest with each file's SHA-256. A failure may
 leave a partial directory; a missing manifest means incomplete export.
 Verify hashes before sharing. The manifest is not a signature or authenticity
-guarantee. No live historical sample is included in this lab; the separately
+guarantee. No live historical sample is included in this lab; the planned [mainnet corpus](MAINNET_CORPUS.md) is separate. The separately
 opt-in audit command requires an explicit provider.
 
 The network-isolated SDK/CLI suite verifies roundtrip and unsigned status,
@@ -38,6 +38,6 @@ The existing policy demo, `hguet demo`, remains unchanged.
 
 The [Lab v1 schema](../protocol/lab/v1/report.schema.json) validates case, manifest and error envelopes; register the local report, diff, flow, authority and program schemas by their documented URNs. A complete export requires a valid manifest and all listed hashes to match, not simply the presence of a manifest file. All dynamic lab labels are escaped by the same passive HTML renderer.
 
-## Verified development snapshot
+## Verify the current source
 
 Run the current [runtime suite](../testing/runtime/README.md) to verify lab output.

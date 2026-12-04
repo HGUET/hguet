@@ -1,23 +1,19 @@
 # Security policy
 
-HGUET is pre-alpha and has no supported production release. The security model is non-custodial and BLOCK-only. No result authorizes signing or guarantees execution, safety or total spending.
+HGUET is unreleased and has no supported production version. It is non-custodial transaction intelligence. No result authorizes signing or guarantees execution, safety or total spending.
 
 ## Reporting vulnerabilities
 
-Use GitHub private vulnerability reporting if enabled. If unavailable, open a public issue requesting a private channel without including exploit details, credentials or sensitive transaction data. No response SLA is promised. Never disclose private keys, live claim secrets or customer transactions.
+Use GitHub private vulnerability reporting if enabled. If unavailable, open a public issue requesting a private channel without publishing exploit details or sensitive information. No response SLA is promised.
 
-Include exact commit, platform, synthetic reproduction, expected/actual behavior, affected trust boundary and evidence. Do not test with real funds or against unauthorized third-party infrastructure.
+Include exact commit, platform, synthetic reproduction, expected/actual behavior and affected trust boundary. Do not test with real funds or against unauthorized third-party infrastructure. Never share private keys, unpublished customer transactions, RPC credentials or confidential reports.
 
-## Trust boundaries
+## Boundaries
 
-- Independently control issuer trust anchors, operator policies, network and permitted RPC endpoints; agent input is untrusted.
-- RPC results are advisory, potentially incomplete, non-atomic or malicious.
-- No HGUET backend, remote license checks, telemetry or paid network services. Only explicit user-selected RPC.
-- No local report is an authorization grant. No wallet signing or broadcasting is implemented in the public engine.
-- Explicitly report malformed input, unsupported effects and unavailable evidence.
+Offline commands must not contact the network. Explicit simulation sends original bytes to the chosen provider; historical audit sends a public identifier and verifies returned signatures, not ledger inclusion. Provider metadata and later state are untrusted. Independently configure policy, issuer trust anchors, network and endpoint. Unknown evidence is not zero or safety.
 
-[Threat model](docs/architecture/security.md) · [Limitations](LIMITATIONS.md) · [Release gates](docs/release/community-0.1.0/RELEASE_GATES.md).
+No HGUET backend, remote license enforcement, telemetry, key custody, signing or broadcasting. Current experimental signer is refusal-only pending [scope review](docs/architecture/signer-scope.md).
 
-## Reports and historical evidence
+HTML is passive and escaped with a restrictive CSP but can contain sensitive data. Digests do not authenticate a publisher by themselves. Verify exact package provenance and checksums; no public package approved. Demo fixtures are synthetic and unsigned; never broadcast.
 
-The HTML renderer escapes dynamic values and emits passive standalone documents with a restrictive CSP, but reports may include confidential transaction data and are not authenticated artifacts. Never expose private RPC endpoints or customer transaction bytes through public issue attachments. Explicit simulation sends original bytes to the chosen provider. Historical audit sends a public identifier, verifies returned signatures locally and treats historical metadata as untrusted; no independent ledger proof. Demo Lab fixtures are synthetic and unsigned; never broadcast. See [HTML contract](protocol/html/README.md), [CLI reference](docs/CLI.md), and [current verification](docs/release/community-0.1.0/RELEASE_GATES.md).
+[Threat model](docs/architecture/security.md) · [Limitations](LIMITATIONS.md) · [Release gates](docs/release/community-0.1.0/RELEASE_GATES.md)

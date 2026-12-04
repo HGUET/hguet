@@ -1,5 +1,7 @@
 # Independent native Rust runtime migration
 
+> **Transition status:** this workspace is not full release qualification. See the [engineering baseline](../../docs/release/community-0.1.0/ALPHA_CANDIDATE.md) for the observed formatting and dependency-audit failures. Keep the existing driver until retained cases pass.
+
 Development-only workspace, independent from the product and fuzz dependency graphs. LiteSVM 0.15.2 matches the backend family of Solders 0.29.0; Solana message/transaction 4.x supports legacy, v0 and v1. Wincode is required for v1 wire roundtrips. No shipping dependency on signing or runtime packages.
 
 The exact Cargo-generated lockfile is committed. All regular runs require --locked. Bootstrap results are not locked-source acceptance. Audit the separate graph, and verify exact case identities and semantic outcomes against the existing independent Python driver before replacing it. The native suite includes 120 deterministic SDK cases (40 valid, 80 malformed) and 15 local execution cases. It is not the complete former runtime matrix; keep the existing legacy driver active until all required properties are replaced. Test keys are ephemeral or deterministic test-only, never used against a live cluster. Network namespace isolation is mandatory.

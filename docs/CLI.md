@@ -6,7 +6,7 @@ Commands below are implemented in the developer-preview source, not a released p
 | --- | --- | --- |
 | inspect | FILE --offline; --encoding, --report-v2, --text, --json | Offline for this invocation |
 | check | FILE --mode local --network NETWORK; optional --intent FILE --trusted-key BASE58, --policy FILE, --rpc-url HTTPS_URL, --report-v2, --text | Offline without RPC URL; otherwise explicit simulation |
-| signer-preflight | FILE --offline --network NETWORK --intent FILE --trusted-key BASE58 | Offline refusal only |
+| signer-preflight | FILE --offline --network NETWORK --intent FILE --trusted-key BASE58 | Offline refusal only (transitional) |
 | policy validate | FILE [--json] | None |
 | config show / doctor | [--json] | None |
 | programs / flow / authority / report | FILE --offline [--encoding ENCODING] [--json\|--html] | None |
@@ -19,7 +19,7 @@ Commands below are implemented in the developer-preview source, not a released p
 
 NETWORK is mainnet, devnet or testnet. ENCODING is binary (default), base64 or base58. Transaction file/stdin is limited to 16,384 encoded bytes, with separate decoded-wire limits. Diff permits only one stdin and uses the same encoding for both inputs.
 
-No standalone simulate, explain, intent verify, MCP or released SDK is claimed.
+No standalone simulate, explain, intent verify, MCP or released SDK is claimed. The proposed intelligence API and advanced evidence model are not yet CLI commands.
 
 ## Output contracts and status codes
 

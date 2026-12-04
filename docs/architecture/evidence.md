@@ -1,0 +1,39 @@
+# Evidence Engine — design specification
+
+**Proposed architecture.** Existing versioned JSON contracts remain authoritative until a new contract is implemented, tested and explicitly versioned.
+
+The engine must answer what it reports, what supports each statement and what cannot be inferred. Evidence classes are not an ordinal trust score.
+
+| Class | Meaning | Does not establish |
+| --- | --- | --- |
+| Original wire | Bytes, offsets, compiled instructions, declared accounts | Runtime effects or current permissions |
+| Cryptographic check | Exact bytes/hash and signature verification outcome | Intent, finality, authorization |
+| Provider observation | Named source's reported metadata, state or simulation at a context | Independent truth or atomic consistency |
+| Controlled runtime | Observed outcome for a specified runtime/configuration | Actual public-chain execution |
+| Derived claim | Deterministic inference with references to inputs and rule | More than its stated assumptions |
+| Missing / conflicting | Absent, unsupported, stale, inconsistent or rejected evidence | Zero, safety or absence of an effect |
+
+## Proposed data model
+
+Each evidence item has a stable local ID, subject, kind, source identity, content digest where meaningful, observed time/slot where available, bounds and limitations. Raw inputs and normalized values remain distinguishable. Each derived claim links to evidence IDs, identifies its rule/version and states its scope. No circular derivations. References must resolve within the report or an explicitly included artifact manifest.
+
+Use checked integer arithmetic and decimal-string serialization. Represent absent or unknown values explicitly, never as fabricated zero. Keep known zero distinct from not applicable, unsupported, missing and conflicting. Preserve transaction/message identities and repeated instruction multiplicity.
+
+## Source and temporal policy
+
+Operator explicitly selects providers. Preserve origin grouping so two URLs behind the same upstream are not independent. Do not expose credentials in IDs, reports or logs. Record slot, requested commitment, collection context, freshness and disagreement separately; never infer consensus/finality from provider agreement. Current account reads cannot replace historical metadata. Re-observation must preserve provenance and mark superseded interpretations rather than silently overwrite them within a case.
+
+## Correlation
+
+Correlate declarations, CPI, net balances, authority and program observations by explicit account/asset identity and temporal scope. Avoid summing different representations of the same event. Keep failed-transaction fees distinct from rolled-back changes. Unknown mint, unresolved ALT, opaque programs and unavailable data remain visible.
+
+## Acceptance tests
+
+- Every claim has valid evidence references and scope; missing evidence fails closed.
+- Signature-only changes preserve message identity but not full transaction identity.
+- Conflicting provider inputs remain conflicting; identical upstream origins do not create independent corroboration.
+- Large integers round-trip losslessly; zero is distinct from unknown.
+- Deterministic offline replay, bounded input/graph traversal, no implicit network.
+- Existing contracts preserved or explicitly versioned with migration documentation.
+
+No generic risk score or signing authorization is part of this design.

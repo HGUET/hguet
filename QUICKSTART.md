@@ -53,7 +53,7 @@ hguet diff tests/fixtures/demo-v1/match.base64 tests/fixtures/demo-v1/violation.
 
 Both inputs use the selected encoding; at most one can be stdin. Comparison reports message/transaction identity and positional differences, not semantic equivalence.
 
-## 5. Restrict a proposed transaction
+## 5. Optional restrictive policy analysis
 
 ```sh
 hguet policy validate tests/fixtures/demo-v1/policy.toml --json
@@ -66,7 +66,7 @@ The second command is expected to return DENY/20. Its synthetic declared native 
 hguet check transaction.bin --mode local --network devnet --intent signed-intent.json --trusted-key PINNED_KEY --policy trusted-policy.toml --report-v2
 ```
 
-Replace placeholders with independently obtained configuration and input. Offline network labels are operator supplied. `signer-preflight` is refusal-only and never signs.
+Replace placeholders with independently obtained configuration and input. Offline network labels are operator supplied. The existing `signer-preflight` is transitional, refusal-only and never signs; it is not required for normal transaction analysis.
 
 ## 6. Opt in to RPC only when appropriate
 
@@ -76,7 +76,7 @@ hguet check transaction.bin --mode local --network devnet --intent signed-intent
 hguet audit TRANSACTION_SIGNATURE --network mainnet --rpc-url https://YOUR_RPC --html > audit.html
 ```
 
-Simulation discloses serialized transaction bytes to the explicit provider and uses replacement blockhash and disabled provider signature verification. Local signature checks are separate. Historical audit requests finalized metadata and verifies returned signatures; it submits only the public identifier and does not read current account state. Provider responses are untrusted; live public historical fixtures remain a validation task. Never include a confidential RPC URL in public logs.
+Simulation discloses serialized transaction bytes to the explicit provider and uses replacement blockhash and disabled provider signature verification. Local signature checks are separate. Historical audit requests finalized metadata and verifies returned signatures; it submits only the public identifier and does not read current account state. Provider responses are untrusted; the representative mainnet corpus remains a validation task. Never include a confidential RPC URL in public logs.
 
 ## 7. Interpret output and exit status
 
@@ -84,6 +84,6 @@ For the inventory/HTML commands 0 means a report was produced, not that signing 
 
 Share reports only with intended recipients; HTML contains transaction data. Never use HGUET as a signing grant.
 
-[Documentation](docs/README.md) · [Limitations](LIMITATIONS.md) · [Current evidence](docs/release/community-0.1.0/RELEASE_GATES.md).
+[Product vision](docs/PRODUCT.md) · [Documentation](docs/README.md) · [Limitations](LIMITATIONS.md) · [Current evidence](docs/release/community-0.1.0/RELEASE_GATES.md).
 
 For a specifically approved internal CI candidate archive, follow [installation and provenance verification](docs/release/community-0.1.0/INSTALL.md) before executing any binary.
