@@ -24,7 +24,7 @@ def main():
         ("workspace-build", ["cargo", "+1.100.0", "build", "--locked", "--workspace"]),
         ("clippy", ["cargo", "+1.100.0", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"]),
         ("tests", ["cargo", "+1.100.0", "test", "--locked", "--workspace"]),
-        ("contract", [sys.executable, "scripts/validate_contract.py"]),
+        ("local-only", [sys.executable, "scripts/check_local_only.py", "--hguet", str(binary)]),
         ("json-contract", [sys.executable, "scripts/validate_json_contracts.py"]),
         ("catalogue", [sys.executable, "scripts/validate_rule_catalogue.py"]),
         ("scenario-drift", [sys.executable, "testing/tools/build_scenarios.py", "--check"]),
@@ -35,8 +35,7 @@ def main():
         ("demo-text", ["sudo", "unshare", "--net", "--", str(binary), "demo"]),
     ]
     report = {"source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-              "binary_sha256_before": digest, "checks": [],
-              "pq": "NOT_RUN_BY_THIS_JOB: use the OpenSSL-capable PQ interoperability workflow"}
+              "binary_sha256_before": digest, "checks": []}
     target = evidence / "checks.json"
 
     def persist():

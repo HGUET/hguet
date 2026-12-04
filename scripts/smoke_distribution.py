@@ -38,7 +38,15 @@ def main():
             if result.returncode not in codes:
                 raise RuntimeError(f"{argv}: {result.returncode} {result.stderr!r} {result.stdout[:500]!r}")
             return result.stdout
-        assert run(["--help"])
+        help_output = run(["--help"]).decode()
+        if "hguet cloud" in help_output.lower():
+            raise RuntimeError("retired server commands in help")
+        config = json.loads(run(["config", "show", "--json"]))
+        assert config["edition"] == "community"
+        assert config["local_mode"]["network_access"] is False
+        assert config["rpc"]["explicit_endpoint_required"] is True
+        assert "cloud" not in config
+        run(["cloud", "hello"], (40,))
         info = json.loads((args.package_dir / "BUILD-INFO.json").read_text())
         expected = f"hguet {info['package_version']} (unreleased candidate)"
         if run(["--version"]).decode().strip() != expected:

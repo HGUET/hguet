@@ -40,4 +40,4 @@ The [Lab v1 schema](../protocol/lab/v1/report.schema.json) validates case, manif
 
 ## Verified development snapshot
 
-The network-isolated lab suite passed all 7 mandatory groups on d716d60. The [verified CI artifact](https://github.com/HGUET/hguet/actions/runs/46086487261/artifacts/15239177591) contains the six actual HTML/JSON pairs and manifest in security-demo-lab/. GitHub artifacts may expire or require authentication. Full runtime CI remains red on formatting; this is scoped functional evidence, not release readiness. See [verification](release/community-0.1.0/VERIFICATION.md).
+Run the current [runtime suite](../testing/runtime/README.md) to verify lab output.

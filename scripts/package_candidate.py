@@ -42,12 +42,12 @@ def create(args):
     if info["lock_sha256"] != digest(ROOT / "Cargo.lock"):
         raise ValueError("lock mismatch")
     schema = json.loads((args.sbom / "schema-validation.json").read_text())
-    if schema["status"] != "PASS" or len(schema["checks"]) != 13 or any(r["status"] != "PASS" for r in schema["checks"]):
+    if schema["status"] != "PASS" or len(schema["checks"]) != 11 or any(r["status"] != "PASS" for r in schema["checks"]):
         raise ValueError("SBOM not validated")
     if (args.sbom / "source.txt").read_text().strip() != args.source:
         raise ValueError("SBOM source mismatch")
     sbom_hashes = {r["file"]: r["sha256"] for r in schema["checks"]}
-    if len(sbom_hashes) != 13:
+    if len(sbom_hashes) != 11:
         raise ValueError("duplicate SBOM rows")
     lock_hashes = json.loads((args.sbom / "lockfiles-after.json").read_text())
     if lock_hashes["Cargo.lock"] != info["lock_sha256"] or lock_hashes["fuzz/Cargo.lock"] != digest(ROOT / "fuzz/Cargo.lock"):

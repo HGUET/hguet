@@ -12,7 +12,7 @@ Include exact commit, platform, synthetic reproduction, expected/actual behavior
 
 - Independently control issuer trust anchors, operator policies, network and permitted RPC endpoints; agent input is untrusted.
 - RPC results are advisory, potentially incomplete, non-atomic or malicious.
-- Cloud is opt-in and cannot override local hard DENY.
+- No HGUET backend, remote license checks, telemetry or paid network services. Only explicit user-selected RPC.
 - No local report is an authorization grant. No wallet signing or broadcasting is implemented in the public engine.
 - Explicitly report malformed input, unsupported effects and unavailable evidence.
 
@@ -20,4 +20,4 @@ Include exact commit, platform, synthetic reproduction, expected/actual behavior
 
 ## Reports and historical evidence
 
-The HTML renderer escapes dynamic values and emits passive standalone documents with a restrictive CSP, but reports may include confidential transaction data and are not authenticated artifacts. Never expose private RPC endpoints or customer transaction bytes through public issue attachments. Explicit simulation sends original bytes to the chosen provider. Historical audit sends a public identifier, verifies returned signatures locally and treats historical metadata as untrusted; no independent ledger proof. Demo Lab fixtures are synthetic and unsigned; never broadcast. See [HTML contract](protocol/html/README.md), [CLI reference](docs/CLI.md), and [current verification](docs/release/community-0.1.0/VERIFICATION.md).
+The HTML renderer escapes dynamic values and emits passive standalone documents with a restrictive CSP, but reports may include confidential transaction data and are not authenticated artifacts. Never expose private RPC endpoints or customer transaction bytes through public issue attachments. Explicit simulation sends original bytes to the chosen provider. Historical audit sends a public identifier, verifies returned signatures locally and treats historical metadata as untrusted; no independent ledger proof. Demo Lab fixtures are synthetic and unsigned; never broadcast. See [HTML contract](protocol/html/README.md), [CLI reference](docs/CLI.md), and [current verification](docs/release/community-0.1.0/RELEASE_GATES.md).

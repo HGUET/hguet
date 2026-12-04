@@ -7,7 +7,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.1.0-alpha.1"
-WORKSPACE = {"hguet", "hguet-core", "hguet-policy", "hguet-rpc", "hguet-signer", "hguet-cloud"}
+WORKSPACE = {"hguet", "hguet-core", "hguet-policy", "hguet-rpc", "hguet-signer"}
 
 
 def main():
@@ -23,6 +23,8 @@ def main():
             raise ValueError(f"{manifest}: unexpected local versions {local}")
         locked = tomllib.loads(before.decode())["package"]
         local_lock = {p["name"]: p["version"] for p in locked if "source" not in p}
+        if any(p["name"].startswith(("prost", "protoc-bin-vendored")) for p in locked):
+            raise ValueError(f"{manifest}: retired protocol dependency found")
         if local_lock != local or before != lock.read_bytes():
             raise ValueError(f"{manifest}: lock mismatch or modified by Cargo")
         print(manifest, VERSION, "PASS", len(local), "local packages")

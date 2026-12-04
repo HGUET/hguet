@@ -12,7 +12,7 @@ For Windows use the same flags in a single PowerShell command with hguet-x86_64-
 
 ## Linux x64
 
-The preceding 0.0.0 candidate passed minimal Ubuntu 22.04, Debian 12 and Ubuntu 24.04 userspace tests (GLIBC_2.34 maximum imported version). The alpha candidate must repeat these checks. Requires x86-64 glibc Linux and the system loader/libgcc. Not a claim of all distributions, ARM, musl or macOS support.
+Windows x64 static CRT is the build target; compatibility must be revalidated for this candidate. Consumer Windows 11 acceptance remains open. Do not bypass SmartScreen or OS security prompts. No Authenticode signature is claimed.
 
 ```sh
 set -e
@@ -29,7 +29,7 @@ chmod u+x hguet hguet-signer-isolate
 
 ## Windows x64 (PowerShell)
 
-The preceding 0.0.0 candidate passed Windows Server 2025 checks; no external VC++ runtime DLL imported. Windows 11 consumer acceptance remains open. Do not bypass SmartScreen or OS security prompts. No Authenticode signature is claimed.
+Linux x64 glibc is the build target; verify current compatibility evidence before execution.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -50,4 +50,4 @@ foreach ($line in Get-Content SHA256SUMS) {
 .\hguet.exe lab payment --json
 ```
 
-Expected version for this candidate: hguet 0.1.0-alpha.1 (unreleased candidate). All source/provenance and package manifest checks must pass. A checksum alone is not a publisher signature. Offline demo and lab require no account, wallet, Cloud or funds. Use the command reference and QUICKSTART.md for analysis of your own unsigned files. HGUET cannot authorize signing or guarantee execution. Remove the extracted directory to uninstall this portable package. See LIMITATIONS.md, THIRD-PARTY-NOTICES.md and SECURITY.md.
+Expected version for this candidate: hguet 0.1.0-alpha.1 (unreleased candidate). All source/provenance and package manifest checks must pass. A checksum alone is not a publisher signature. Offline demo and lab require no account, wallet or funds. Use the command reference and QUICKSTART.md for analysis of your own unsigned files. HGUET cannot authorize signing or guarantee execution. Remove the extracted directory to uninstall this portable package. See LIMITATIONS.md, THIRD-PARTY-NOTICES.md and SECURITY.md.

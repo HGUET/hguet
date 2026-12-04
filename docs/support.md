@@ -9,7 +9,7 @@ HGUET's local security CLI is planned to remain free and open source. If you'd l
 
 **Network:** Solana mainnet · **Asset:** native SOL · [View address on Solscan](https://solscan.io/account/39iqkHNMqncEPp3p52zKwUHnYzk2MJbcaHyY4Hhg2fWC)
 
-> Donations are voluntary, do not purchase HGUET Cloud credits or services, and are **not** the HGUET Cloud billing/commercial SOL payment address. Check the complete address and network before sending. HGUET never asks you to share wallet private keys.
+> Donations are voluntary and purchase no product or service. Check the complete address and network before sending. Never share private keys.
 
 
 The free toolkit does not require donations.

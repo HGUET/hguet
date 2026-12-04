@@ -1,5 +1,3 @@
-mod cloud_config;
-mod cloud_quote;
 mod demo;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use hguet_core::{unix_now, SignedPaymentIntent};
@@ -9,7 +7,7 @@ use serde_json::json;
 use std::{env, fs, io::Read, process};
 
 fn usage() -> &'static str {
-    "HGUET unreleased CLI (offline prototype)\n\
+    "HGUET Community Edition (local-first candidate)\n\
 Usage:\n\
   inspect/check accept --report-v2 for the separately versioned analysis report\n\
   inspect/check accept --text for a human-readable report\n\
@@ -29,13 +27,9 @@ Usage:\n\
   hguet lab CASE [--json|--html]  (unsigned synthetic fixtures)\n\
   hguet lab all --out NEW_DIR  (offline export)\n\
   hguet demo [--json]  (synthetic offline analysis)\n\
-  hguet cloud hello --ca-file FILE [--json]  (local Devnet gateway only)\n\
-  hguet cloud quote PROGRAM --message-sha256 HEX --claim-sha256 HEX --max-lamports N --ca-file FILE --quote-key FILE [--save-order FILE] [--json]\n\
-  hguet cloud status ORDER --claim-file FILE --ca-file FILE --quote-key FILE --assessment-key FILE --receipt-key FILE [--json]\n\
-  hguet cloud submit ORDER --claim-file FILE --ca-file FILE --quote-key FILE --payment-signature BASE58 [--json]\n\
   hguet --help\n\
   hguet --version\n\
-Paid Cloud checks are unavailable. Never send real SOL to a demonstration."
+Local analysis only. RPC is opt-in. No signing or broadcast."
 }
 
 struct Args {
@@ -94,32 +88,6 @@ fn parse_args() -> Result<Args, String> {
             file: String::new(),
             network: "mainnet".into(),
             encoding: "binary".into(),
-            intent: None,
-            trusted_key: None,
-            policy: None,
-            rpc_url: None,
-            mode: "local".into(),
-            offline: false,
-        });
-    }
-    if cmd == "cloud" {
-        if a.next().as_deref() != Some("hello") || a.next().as_deref() != Some("--ca-file") {
-            return Err("expected cloud hello --ca-file FILE [--json]".into());
-        }
-        let file = a
-            .next()
-            .filter(|p| !p.is_empty() && !p.starts_with('-'))
-            .ok_or("missing trusted CA file")?;
-        if let Some(option) = a.next() {
-            if option != "--json" || a.next().is_some() {
-                return Err("unexpected cloud hello option".into());
-            }
-        }
-        return Ok(Args {
-            command: "cloud-hello".into(),
-            file,
-            network: "devnet".into(),
-            encoding: String::new(),
             intent: None,
             trusted_key: None,
             policy: None,
@@ -220,7 +188,7 @@ fn parse_args() -> Result<Args, String> {
         return Err("unsupported encoding".into());
     }
     if v.mode != "local" {
-        return Err("Cloud/payment not implemented; no real funds may be sent".into());
+        return Err("only local mode is supported".into());
     }
     if v.command == "inspect" && !v.offline {
         return Err("inspect must be explicitly --offline".into());
@@ -657,25 +625,6 @@ fn main() {
     if env::args().nth(1).as_deref() == Some("flow") {
         process::exit(inventory_command("flow"));
     }
-    let mut arguments = env::args().skip(1);
-    let command = (arguments.next(), arguments.next());
-    if command.0.as_deref() == Some("cloud")
-        && matches!(command.1.as_deref(), Some("quote" | "status" | "submit"))
-    {
-        let result = match command.1.as_deref() {
-            Some("status") => cloud_quote::order_request(arguments, false),
-            Some("submit") => cloud_quote::order_request(arguments, true),
-            _ => cloud_quote::run(arguments),
-        };
-        match result {
-            Ok(output) => println!("{output}"),
-            Err(code) => {
-                println!("{}", json!({"code":code}));
-                process::exit(40);
-            }
-        }
-        return;
-    }
     match parse_args() {
         Ok(v) if v.command == "demo" => {
             let output = demo::run();
@@ -693,8 +642,7 @@ fn main() {
                     "os":env::consts::OS,"architecture":env::consts::ARCH,
                     "package_version":env!("CARGO_PKG_VERSION"),
                     "network_access":false,"signing_authorization":"NOT_AUTHORIZED",
-                    "input_limit_bytes":16384,"input_encodings":["binary","base64","base58"],
-                    "cloud_required":false
+                    "input_limit_bytes":16384,"input_encodings":["binary","base64","base58"]
                 })
             );
         }
@@ -720,7 +668,7 @@ fn main() {
                 Ok(policy) => {
                     println!(
                         "{}",
-                        json!({"status":"valid","network":policy.network,"mode":"restrictive_only","cloud_network_access":false})
+                        json!({"status":"valid","network":policy.network,"mode":"restrictive_only","network_access":false})
                     );
                     process::exit(0)
                 }
@@ -733,18 +681,16 @@ fn main() {
                 }
             }
         }
-        Ok(v) if v.command == "cloud-hello" => match cloud_config::loopback_hello(v.file.into()) {
-            Ok(output) => println!("{output}"),
-            Err(error) => {
-                println!("{}", json!({"code": error}));
-                process::exit(40);
-            }
-        },
         Ok(v) if v.command == "config-show" => {
             println!(
                 "{}",
-                serde_json::to_string_pretty(&cloud_config::describe())
-                    .expect("JSON serialization")
+                serde_json::to_string_pretty(&json!({
+                    "edition": "community",
+                    "local_mode": {"network_access": false},
+                    "rpc": {"explicit_endpoint_required": true},
+                    "signing_authorization": "NOT_AUTHORIZED"
+                }))
+                .expect("JSON serialization")
             );
             process::exit(0)
         }

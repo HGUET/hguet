@@ -1,6 +1,6 @@
 # Quick start
 
-> Unreleased 0.1.0-alpha.1 candidate. Build from source; no public binary release yet. No wallet, account or Cloud required.
+> Unreleased 0.1.0-alpha.1 candidate. Build from source; no public binary release yet. No wallet or account required.
 
 ## 1. Build
 
@@ -84,6 +84,6 @@ For the inventory/HTML commands 0 means a report was produced, not that signing 
 
 Share reports only with intended recipients; HTML contains transaction data. Never use HGUET as a signing grant.
 
-[Documentation](docs/README.md) · [Limitations](LIMITATIONS.md) · [Current evidence](docs/release/community-0.1.0/VERIFICATION.md).
+[Documentation](docs/README.md) · [Limitations](LIMITATIONS.md) · [Current evidence](docs/release/community-0.1.0/RELEASE_GATES.md).
 
 For a specifically approved internal CI candidate archive, follow [installation and provenance verification](docs/release/community-0.1.0/INSTALL.md) before executing any binary.

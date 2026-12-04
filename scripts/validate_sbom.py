@@ -11,7 +11,7 @@ from referencing import Registry, Resource
 REV = "c320fc0f0b46873864927d9d5684eea7ba439728"
 SCHEMAS = ("bom-1.5.schema.json", "spdx.schema.json", "jsf-0.82.schema.json")
 TARGETS = ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc")
-CRATES = ("hguet", "hguet-core", "hguet-policy", "hguet-rpc", "hguet-signer", "hguet-cloud")
+CRATES = ("hguet", "hguet-core", "hguet-policy", "hguet-rpc", "hguet-signer")
 
 
 def validate(root, schema_dir):

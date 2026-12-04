@@ -15,6 +15,7 @@ on:
       - 'scripts/windows_consumer_smoke.ps1'
       - 'scripts/test_license_notices.py'
       - 'scripts/check_candidate_version.py'
+      - 'scripts/check_local_only.py'
       - 'docs/release/community-0.1.0/INSTALL.md'
       - 'docs/release/community-0.1.0/ALPHA_RELEASE_NOTES.md'
       - 'Cargo.lock'

@@ -2,6 +2,7 @@
 //! This crate checks supported original-wire formats and transaction Ed25519
 //! signatures, but DOES NOT simulate execution, resolve ALTs, authenticate
 //! token-account ownership or authorize spending. Never turn a parsed transaction into ALLOW.
+pub mod loader_v3;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};

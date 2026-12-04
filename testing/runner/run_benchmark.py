@@ -28,7 +28,6 @@ ROOT = Path(__file__).resolve().parents[2]
 TESTING = ROOT / "testing"
 sys.path.insert(0, str(TESTING / "mocks"))
 sys.path.insert(0, str(TESTING / "lib"))
-import cloud_mock  # noqa: E402
 import crypto_tx  # noqa: E402
 import rpc_mock  # noqa: E402
 
@@ -459,35 +458,6 @@ def metrics(results):
             "note": "BLOCK-only is reported separately from detection; untested properties are not passes."}
 
 
-# ----------------------------------------------------------------- cloud model
-def cloud_track(results_by_id):
-    """Reference-rule assertions over REAL local decisions. Model only; see mocks/cloud_mock.py."""
-    cases = []
-
-    def case(name, scenario_id, expected, **kw):
-        row = results_by_id.get(scenario_id)
-        if not row:
-            return
-        cloud_kwargs = kw.pop("cloud", None)
-        cloud = None if cloud_kwargs is None else cloud_mock.assessment(row["message_sha256"], **cloud_kwargs)
-        decision, notes = cloud_mock.combine(row["decision"], row["message_sha256"], cloud, **kw)
-        cases.append({"case": name, "scenario": scenario_id, "local_decision": row["decision"],
-                      "combined": decision, "expected": expected, "notes": notes, "pass": decision == expected})
-
-    case("local hard DENY is not overridden by benign Cloud", "B-001", "DENY", cloud={})
-    case("benign Cloud cannot turn local UNKNOWN into ALLOW", "U-001", "UNKNOWN", cloud={})
-    case("Cloud bound to another message is discarded", "U-001", "UNKNOWN", cloud={"bound_to": "0" * 64,
-                                                                                    "finding": {"severity": "critical"}})
-    case("expired Cloud assessment is discarded", "U-001", "UNKNOWN", cloud={"expires_in": -10,
-                                                                              "finding": {"severity": "critical"}})
-    case("valid adverse Cloud finding raises UNKNOWN to DENY", "U-001", "DENY",
-         cloud={"finding": {"code": "MOCK_KNOWN_DRAINER", "severity": "critical"}})
-    case("Cloud-required profile without Cloud is UNKNOWN", "G-001", "UNKNOWN", cloud=None, cloud_required=True)
-    return {
-        "label": "MOCK CLOUD / REFERENCE MODEL - not HGUET behaviour, not evidence of real Cloud effectiveness",
-        "cases": cases, "passed": ratio(sum(c["pass"] for c in cases), len(cases))}
-
-
 # --------------------------------------------------------------------- report
 def repro_command(parts):
     return " ".join(shlex.quote(p) for p in parts)
@@ -524,10 +494,6 @@ def render_html(report):
     coverage_rows = "".join("<tr><td>%s</td><td>%d</td><td>%d</td><td>%d</td><td>%d</td><td>%d/%d</td></tr>" %
         (esc(name), c["PASS"], c["FAIL"], c["NOT_TESTED"], c["NOT_APPLICABLE"],
          c["tested"], c["applicable"]) for name, c in m["property_coverage"]["properties"].items())
-    cloud = report["cloud_mock_track"]
-    cloud_rows = "".join("<tr class='%s'><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-        "pass" if c["pass"] else "fail", esc(c["case"]), c["local_decision"], c["combined"], c["expected"])
-        for c in cloud["cases"])
     return """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HGUET Security Benchmark</title><style>
 :root{--bg:#fff;--fg:#14181f;--mut:#5b6573;--line:#d8dde6;--ok:#e6f4ea;--bad:#fde8e8;--warn:#fff4d6;--hot:#dbe7ff}
@@ -549,13 +515,11 @@ BLOCK-only is a separate invariant and is <b>not</b> counted as threat detection
 <h2>Headline rates (numerator / denominator)</h2><table><tr><th>metric</th><th>n / d</th><th>rate</th></tr>%s</table>
 <h2>Property evidence coverage</h2><p>Missing evidence is not a pass. Tested/applicable excludes explicitly non-applicable cases.</p>
 <table><tr><th>property</th><th>PASS</th><th>FAIL</th><th>NOT_TESTED</th><th>NOT_APPLICABLE</th><th>tested/applicable</th></tr>%s</table>
-<h2>Mock Cloud track</h2><div class="banner">%s</div>
-<table><tr><th>rule</th><th>local</th><th>combined</th><th>expected</th></tr>%s</table>
 <h2>Scenarios</h2><table><tr><th>id</th><th>truth</th><th>HGUET</th><th>outcome</th><th>failure type</th><th>title</th><th></th></tr>%s</table>
 <h2>Limits of this benchmark</h2><ul>%s</ul></body></html>""" % (
         esc(report["meta"]["commit"][:12]), esc(report["meta"]["generated_utc"]), len(report["results"]),
         esc(report["meta"]["subset"]), report["totals"]["PASS"], report["totals"]["FAIL"], report["totals"]["XFAIL"],
-        report["totals"]["XPASS"], head, body, cls_rows, summ, coverage_rows, esc(cloud["label"]), cloud_rows, "".join(rows),
+        report["totals"]["XPASS"], head, body, cls_rows, summ, coverage_rows, "".join(rows),
         "".join("<li>%s</li>" % esc(x) for x in report["limits"]))
 
 
@@ -626,22 +590,20 @@ def main():
         results[-1]["property_states"] = property_states(results[-1])
         if scored["decision"] == "ERROR":
             errors.append({"id": entry, "reasons": scored["reasons"], "stderr": run["stderr"]})
-    by_id = {r["id"]: r for r in results}
     totals = {k: sum(r["outcome"] == k for r in results) for k in ("PASS", "FAIL", "XFAIL", "XPASS")}
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     version = execute([hguet, "--version"])["stdout"].strip()
     binary_sha256 = hashlib.sha256(Path(hguet).read_bytes()).hexdigest()
     dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout)
     report = {
-        "meta": {"format": "hguet-bench-report/1", "commit": commit or "unknown", "hguet_version": version, "binary_sha256": binary_sha256, "working_tree_dirty": dirty,
+        "meta": {"format": "hguet-bench-report/2", "commit": commit or "unknown", "hguet_version": version, "binary_sha256": binary_sha256, "working_tree_dirty": dirty,
                  "scenario_sha256": hashlib.sha256(json.dumps(scenarios, sort_keys=True).encode()).hexdigest(),
                  "suite": args.suite, "subset": args.subset, "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                  "hguet_binary": hguet, "rerun": repro_command([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])},
-        "totals": totals, "metrics": metrics(results), "cloud_mock_track": cloud_track(by_id),
+        "totals": totals, "metrics": metrics(results),
         "known_defects_registry": known, "errors": errors, "results": results,
         "limits": [
             "Offline CLI scenarios only: successful RPC simulation cannot be driven through the real CLI without trusting a custom CA (weakening TLS), so RPC enrichment is covered by Rust unit tests, not by this benchmark.",
-            "The Cloud track checks documented composition rules on a mock, not the experimental Cloud client or actual server. It is not evidence about a real server.",
             "ALLOW is structurally unreachable in the offline prototype; GOOD scenarios therefore score as UNKNOWN at best. 'good_left_unknown' is reported, not hidden.",
             "Ground truth was authored from threat semantics by the benchmark author; it is independent of HGUET output but not independently reviewed.",
             "Hand-authored regression scenarios are not a representative traffic sample; do not extrapolate rates to real traffic.",
@@ -659,15 +621,12 @@ def main():
         counts = report["metrics"]["property_coverage"]["properties"][name]
         print("  %-34s PASS=%d FAIL=%d NOT_TESTED=%d NOT_APPLICABLE=%d" %
               (name, counts["PASS"], counts["FAIL"], counts["NOT_TESTED"], counts["NOT_APPLICABLE"]))
-    cloud = report["cloud_mock_track"]["passed"]
-    print("  [MOCK CLOUD reference rules] %d/%d" % (cloud["num"], cloud["den"]))
     for r in results:
         if r["outcome"] in ("FAIL", "XPASS"):
             print("  %s %s truth=%s got=%s type=%s | %s" % (r["outcome"], r["id"], r["truth"], r["decision"],
                                                           r["failure_type"], "; ".join(r["reasons"])[:200]))
     print("  report: %s" % (out / "report.html"))
-    bad_cloud = any(not c["pass"] for c in report["cloud_mock_track"]["cases"])
-    failed = totals["FAIL"] or totals["XPASS"] or errors or bad_cloud
+    failed = totals["FAIL"] or totals["XPASS"] or errors
     return 1 if failed else 0
 
 

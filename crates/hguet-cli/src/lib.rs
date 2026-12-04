@@ -1321,7 +1321,7 @@ fn analyze_internal<T: JsonRpcTransport>(
         }
     }
     if let Some(endpoint) = &v.rpc_url {
-        // Explicit opt-in ONLY; never forward anything to HGUET Cloud. The
+        // Explicit opt-in ONLY; the operator chooses the RPC endpoint. The
         // user-selected Solana RPC provider receives the raw transaction.
         match simulate_with(transport, endpoint, &v.network, &data) {
             Ok(evidence) => {

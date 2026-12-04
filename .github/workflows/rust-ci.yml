@@ -49,20 +49,8 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Verify Rust CLI help
         run: cargo run -p hguet -- --help
-      - name: Assert VPS endpoint is a non-SSH default and Cloud remains disabled
-        run: |
-          cargo run -p hguet -- config show --json > /tmp/hguet-cloud-config.json
-          python - <<'PY'
-          import json
-          with open('/tmp/hguet-cloud-config.json',encoding='utf-8') as f:
-              data=json.load(f)
-          cloud=data['cloud']
-          assert cloud['default_endpoint']=='vps-d0669a91.vps.ovh.net:443'
-          assert cloud['port']==443 and not cloud['available']
-          assert data['local_mode']['cloud_network_access'] is False
-          assert '@' not in cloud['default_endpoint']
-          print('PASS: Cloud DNS default configured, no SSH username, transport not activated')
-          PY
+      - name: Verify local-only product boundary
+        run: python scripts/check_local_only.py --hguet target/debug/hguet
       - name: Validate public schema and illustrative fixtures
         run: |
           python -m pip install -r testing/requirements.txt
@@ -77,7 +65,7 @@ jobs:
           with open('/tmp/policy-valid.json',encoding='utf-8') as f:
               value=json.load(f)
           assert value['status']=='valid' and value['network']=='devnet'
-          assert value['cloud_network_access'] is False
+          assert value['network_access'] is False
           PY
           # A local hard DENY must happen even before an untrusted signed intent
           # can provide an authorization. Intentionally no real intent file here.
@@ -93,7 +81,7 @@ jobs:
           assert report['verdict']['decision']=='DENY'
           assert any(x['code']=='POLICY_SOL_TRANSFER_CAP' for x in report['verdict']['findings'])
           assert report['inspection']['declared_system_transfer_lamports']=='500'
-          print('PASS: offline policy hard DENY, independent of unsigned intent or Cloud')
+          print('PASS: offline policy hard DENY, independent of unsigned intent')
           PY
           # Explicit RPC configured, but hard policy DENY must short-circuit
           # without contacting the unresolvable provider.
@@ -177,7 +165,6 @@ jobs:
       - name: Security benchmark smoke set (real CLI, 13 deterministic scenarios)
         run: |
           python testing/tools/build_scenarios.py --check
-          python testing/cloud-value/tools/build_cloud_value.py --check
           python -m unittest discover -s testing/tests
           python testing/runner/run_benchmark.py --hguet target/debug/hguet --subset smoke --out testing/reports/ci-smoke
           # paired regression cases for the fixed semantics (DENY = proven violation, UNKNOWN = missing coverage)
@@ -246,7 +233,7 @@ jobs:
         run: |
           set -euo pipefail
           # Synthetic only. Root-owned source, policy and ELF, journal owned by
-          # another unprivileged UID. No wallet, network connection or Cloud.
+          # another unprivileged UID. No wallet or network connection.
           sudo install -d -m 755 /usr/lib/hguet-ci-protected /usr/lib/hguet-ci-protected/scripts /usr/lib/hguet-ci-protected/bin
           sudo install -d -m 755 /etc/hguet-ci-protected /var/lib/hguet-ci-protected
           sudo install -m 644 scripts/run_signer_protected.py /usr/lib/hguet-ci-protected/scripts/run_signer_protected.py
@@ -274,7 +261,7 @@ jobs:
       - name: Assert signer-preflight is offline, cryptographic and permanently blocked
         run: |
           # Public synthetic unsigned transaction and public test-only intent key.
-          # Neither path may call a wallet, RPC, Cloud or broadcasting service.
+          # Neither path may call a wallet, RPC or broadcasting service.
           set +e
           cargo run -p hguet -- signer-preflight tests/fixtures/legacy-spl-transfer-checked-authority-signer.base64 \
             --encoding base64 --network devnet --offline \

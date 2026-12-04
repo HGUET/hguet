@@ -19,7 +19,7 @@ Commands below are implemented in the developer-preview source, not a released p
 
 NETWORK is mainnet, devnet or testnet. ENCODING is binary (default), base64 or base58. Transaction file/stdin is limited to 16,384 encoded bytes, with separate decoded-wire limits. Diff permits only one stdin and uses the same encoding for both inputs.
 
-The public source also contains explicitly experimental local Devnet `cloud hello/quote/status/submit` paths. See [historical sandbox documentation](implementation/previous-readme.md) and actual help; these are not part of a public paid service. No standalone `simulate`, `explain`, `intent verify`, MCP or released SDK is claimed.
+No standalone simulate, explain, intent verify, MCP or released SDK is claimed.
 
 ## Output contracts and status codes
 
@@ -36,6 +36,6 @@ Inventory errors remain JSON even when --html was requested. Valid RPC failure r
 
 ## Privacy and trust
 
-Offline commands make no RPC calls. Select RPC endpoints explicitly and independently; simulation sends original bytes, audit sends a public identifier. No HGUET Cloud is required. Treat RPC metadata as potentially malicious and later simulation snapshots as non-atomic. Independently pin policy and issuer keys, not agent-supplied values. Keep raw transactions and generated reports private when necessary.
+Offline commands make no RPC calls. Select RPC endpoints explicitly and independently; simulation sends original bytes, audit sends a public identifier. No HGUET backend exists in this edition. Treat RPC metadata as potentially malicious and later simulation snapshots as non-atomic. Independently pin policy and issuer keys, not agent-supplied values. Keep raw transactions and generated reports private when necessary.
 
 [Quick start](../QUICKSTART.md) · [Security](../SECURITY.md) · [Limitations](../LIMITATIONS.md).

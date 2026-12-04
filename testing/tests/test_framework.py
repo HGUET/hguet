@@ -7,7 +7,6 @@ from pathlib import Path
 
 TESTING = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TESTING / "lib"), str(TESTING / "mocks"), str(TESTING / "runner")]
-import cloud_mock  # noqa: E402
 import crypto_tx as ct  # noqa: E402
 import rpc_mock  # noqa: E402
 import run_benchmark as rb  # noqa: E402
@@ -145,18 +144,6 @@ class Metrics(unittest.TestCase):
 
 
 class Mocks(unittest.TestCase):
-    def test_cloud_rules(self):
-        digest = "a" * 64
-        good = cloud_mock.assessment(digest)
-        self.assertEqual(cloud_mock.combine("DENY", digest, good)[0], "DENY")
-        self.assertEqual(cloud_mock.combine("UNKNOWN", digest, good)[0], "UNKNOWN")
-        self.assertNotEqual(cloud_mock.combine("UNKNOWN", digest, good)[0], "ALLOW")
-        wrong = cloud_mock.assessment(digest, bound_to="b" * 64, finding={"severity": "critical"})
-        self.assertEqual(cloud_mock.combine("UNKNOWN", digest, wrong)[0], "UNKNOWN")
-        self.assertEqual(cloud_mock.combine("UNKNOWN", digest, None, cloud_required=True)[0], "UNKNOWN")
-        adverse = cloud_mock.assessment(digest, finding={"severity": "critical"})
-        self.assertEqual(cloud_mock.combine("UNKNOWN", digest, adverse)[0], "DENY")
-
     def test_rpc_mock_behaviours_are_deterministic(self):
         for behavior in ("closed_port", "non_tls_garbage", "hangup"):
             with rpc_mock.MockRpc(behavior) as mock:
@@ -262,7 +249,6 @@ class RunnerIsNotVacuous(unittest.TestCase):
                                 for r in report["results"] if r["outcome"] == "FAIL"})
             self.assertEqual(report["totals"]["FAIL"], 0)
             self.assertEqual(report["totals"]["XFAIL"], len(failing))
-            # (exit status also reflects the Cloud reference rules, which a fake tool can violate)
             # A listed scenario that now PASSES is XPASS and fails the run (stale registry entry).
             passing = next(r["id"] for r in report["results"] if r["outcome"] == "PASS")
             code, report = run({passing: {"defect": "STALE"}})
