@@ -26,7 +26,10 @@ fn digest(raw: &[u8]) -> String {
 fn eq(value: &Value, pointer: &str, expected: Value) -> Result<()> {
     require(
         value.pointer(pointer) == Some(&expected),
-        format!("{pointer}: expected {expected}; received {:?}", value.pointer(pointer)),
+        format!(
+            "{pointer}: expected {expected}; received {:?}",
+            value.pointer(pointer)
+        ),
     )
 }
 
@@ -41,12 +44,19 @@ fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value>
     let output = Command::new("timeout")
         .args(["--kill-after=2s", "20s"])
         .arg(binary)
-        .args(args.iter().map(|arg| if *arg == "@wire" { path_arg } else { arg }))
+        .args(
+            args.iter()
+                .map(|arg| if *arg == "@wire" { path_arg } else { arg }),
+        )
         .current_dir(dir.path())
         .output()?;
     require(
         output.status.code() == Some(code),
-        format!("CLI expected {code}, got {}: {}", output.status, String::from_utf8_lossy(&output.stderr)),
+        format!(
+            "CLI expected {code}, got {}: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        ),
     )?;
     Ok(serde_json::from_slice(&output.stdout)?)
 }
@@ -54,13 +64,26 @@ fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value>
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let [suite, binary, output, parent_netns] = args.as_slice() else {
-        return Err("usage: hguet-runtime-tests differential|native BINARY EVIDENCE PARENT_NETNS".into());
+        return Err(
+            "usage: hguet-runtime-tests differential|native BINARY EVIDENCE PARENT_NETNS".into(),
+        );
     };
     let current = fs::read_link("/proc/self/ns/net")?;
     let network = fs::read_to_string("/proc/net/dev")?;
-    let mut interfaces = network.lines().skip(2).map(|row| row.split_once(':').map(|(name, _)| name.trim()).ok_or("bad interface inventory")).collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut interfaces = network
+        .lines()
+        .skip(2)
+        .map(|row| {
+            row.split_once(':')
+                .map(|(name, _)| name.trim())
+                .ok_or("bad interface inventory")
+        })
+        .collect::<std::result::Result<Vec<_>, _>>()?;
     interfaces.sort();
-    require(current.to_string_lossy() != *parent_netns && interfaces == ["lo"], "isolated network namespace required")?;
+    require(
+        current.to_string_lossy() != *parent_netns && interfaces == ["lo"],
+        "isolated network namespace required",
+    )?;
     let binary = Path::new(binary).canonicalize()?;
     let output = Path::new(output);
     match suite.as_str() {

@@ -25,23 +25,40 @@ impl Suite {
             }
         }
         let suite = Self {
-            path: path.into(), expected: names, seen: BTreeSet::new(),
-            cases: Vec::new(), issues: Vec::new(), metadata,
+            path: path.into(),
+            expected: names,
+            seen: BTreeSet::new(),
+            cases: Vec::new(),
+            issues: Vec::new(),
+            metadata,
         };
         suite.persist(false)?;
         Ok(suite)
     }
 
     fn persist(&self, final_state: bool) -> Result<bool> {
-        let passed = self.cases.iter().filter(|row| row["comparison"] == "PASS").count();
-        let pass = final_state && self.issues.is_empty() && self.seen == self.expected
-            && self.cases.len() == self.expected.len() && passed == self.expected.len();
+        let passed = self
+            .cases
+            .iter()
+            .filter(|row| row["comparison"] == "PASS")
+            .count();
+        let pass = final_state
+            && self.issues.is_empty()
+            && self.seen == self.expected
+            && self.cases.len() == self.expected.len()
+            && passed == self.expected.len();
         let mut report = self.metadata.clone();
         report["cases"] = json!(self.cases);
         report["acceptance_issues"] = json!(self.issues);
         report["mandatory_count"] = json!(self.expected.len());
         report["passed_count"] = json!(passed);
-        report["acceptance"] = json!(if pass { "PASS" } else if final_state { "FAIL" } else { "INCOMPLETE" });
+        report["acceptance"] = json!(if pass {
+            "PASS"
+        } else if final_state {
+            "FAIL"
+        } else {
+            "INCOMPLETE"
+        });
         let mut bytes = serde_json::to_vec_pretty(&report)?;
         bytes.push(b'\n');
         let temp = self.path.with_extension("json.tmp");
@@ -53,7 +70,8 @@ impl Suite {
     pub(crate) fn record(&mut self, name: &str, outcome: Result<Value>) -> Result<()> {
         let recognized = self.expected.contains(name) && self.seen.insert(name.to_owned());
         if !recognized {
-            self.issues.push(format!("duplicate or unexpected case: {name}"));
+            self.issues
+                .push(format!("duplicate or unexpected case: {name}"));
         }
         let mut row = match outcome {
             Ok(value) if value.is_object() => value,
@@ -67,7 +85,8 @@ impl Suite {
         row["case"] = json!(name);
         if !recognized || row["comparison"] != "PASS" {
             row["comparison"] = json!("FAIL");
-            self.issues.push(format!("comparison failed or missing: {name}"));
+            self.issues
+                .push(format!("comparison failed or missing: {name}"));
         }
         println!("{name}: {}", row["comparison"]);
         self.cases.push(row);
@@ -78,7 +97,8 @@ impl Suite {
     pub(crate) fn finish(mut self) -> Result<()> {
         for name in self.expected.difference(&self.seen) {
             self.issues.push(format!("mandatory case missing: {name}"));
-            self.cases.push(json!({"case":name,"comparison":"FAIL","error":"not executed"}));
+            self.cases
+                .push(json!({"case":name,"comparison":"FAIL","error":"not executed"}));
         }
         require(self.persist(true)?, "runtime acceptance failed")
     }
@@ -90,30 +110,39 @@ mod tests {
 
     #[test]
     fn exact_complete_set_only() -> Result<()> {
-        for names in [vec!["a","b"],vec!["a"],vec!["a","a"],vec!["a","b","c"]] {
+        for names in [
+            vec!["a", "b"],
+            vec!["a"],
+            vec!["a", "a"],
+            vec!["a", "b", "c"],
+        ] {
             let directory = tempfile::tempdir()?;
             let path = directory.path().join("result.json");
-            let mut suite = Suite::new(&path,&["a".into(),"b".into()],json!({}))?;
+            let mut suite = Suite::new(&path, &["a".into(), "b".into()], json!({}))?;
             for name in &names {
-                suite.record(name,Ok(json!({"comparison":"PASS"})))?;
+                suite.record(name, Ok(json!({"comparison":"PASS"})))?;
             }
-            assert_eq!(suite.finish().is_ok(), names == ["a","b"]);
+            assert_eq!(suite.finish().is_ok(), names == ["a", "b"]);
         }
         Ok(())
     }
 
     #[test]
     fn failed_missing_and_wrong_status_preserve_previous_evidence() -> Result<()> {
-        for row in [Ok(json!({})),Ok(json!({"case":"other","comparison":"PASS"})),Err("runtime rejected".into())] {
+        for row in [
+            Ok(json!({})),
+            Ok(json!({"case":"other","comparison":"PASS"})),
+            Err("runtime rejected".into()),
+        ] {
             let directory = tempfile::tempdir()?;
             let path = directory.path().join("result.json");
-            let mut suite = Suite::new(&path,&["a".into(),"b".into()],json!({}))?;
-            suite.record("a",Ok(json!({"comparison":"PASS"})))?;
-            suite.record("b",row)?;
+            let mut suite = Suite::new(&path, &["a".into(), "b".into()], json!({}))?;
+            suite.record("a", Ok(json!({"comparison":"PASS"})))?;
+            suite.record("b", row)?;
             assert!(suite.finish().is_err());
             let saved: Value = serde_json::from_slice(&fs::read(path)?)?;
-            assert_eq!(saved["cases"][0]["comparison"],"PASS");
-            assert_eq!(saved["cases"][1]["comparison"],"FAIL");
+            assert_eq!(saved["cases"][0]["comparison"], "PASS");
+            assert_eq!(saved["cases"][1]["comparison"], "FAIL");
         }
         Ok(())
     }
