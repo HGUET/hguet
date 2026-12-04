@@ -19,6 +19,7 @@ jobs:
       - name: Framework self-tests and scenario drift check
         run: |
           python testing/tools/build_scenarios.py --check
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- workflows
           python -m unittest discover -s testing/tests
       - name: Run the 60 original scenarios and the regression pairs against the real CLI
         run: python testing/runner/run_benchmark.py --hguet target/debug/hguet --suite all --out testing/reports/full

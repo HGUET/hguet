@@ -33,9 +33,12 @@ fn main() -> Result<()> {
         [cmd, binary, evidence] if cmd == "cli-fixtures" => {
             reports::fixtures(&root(), Path::new(binary), Path::new(evidence))
         }
+        [cmd, legacy, native] if cmd == "compare-sbom" => {
+            sbom::compare(Path::new(legacy), Path::new(native))
+        }
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation contracts | workflows | cli-smoke SEVEN_JSON_FILES | signer-preflight VALID UNTRUSTED | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation contracts | workflows | cli-smoke SEVEN_JSON_FILES | signer-preflight VALID UNTRUSTED | cli-fixtures BINARY EVIDENCE | compare-sbom LEGACY NATIVE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

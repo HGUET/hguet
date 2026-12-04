@@ -139,9 +139,37 @@ pub(super) fn run(root: &Path, schemas: &Path) -> Result<()> {
     require(pass, "source SBOM validation failed")
 }
 
+fn compare_values(legacy: &Value, native: &Value) -> Result<()> {
+    require(
+        legacy["status"] == "PASS" && native["status"] == "PASS",
+        "both SBOM reports must pass",
+    )?;
+    require(legacy == native, "SBOM validator reports disagree")
+}
+
+pub(super) fn compare(legacy: &Path, native: &Path) -> Result<()> {
+    let legacy: Value = serde_json::from_slice(&read(legacy, 4_000_000)?)?;
+    let native: Value = serde_json::from_slice(&read(native, 4_000_000)?)?;
+    compare_values(&legacy, &native)?;
+    println!("PASS: native and legacy official schema validation reports agree exactly");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn comparison_rejects_failure_or_disagreement() {
+        let pass = json!({"status":"PASS","checks":[{"file":"sample","sha256":"a"}]});
+        assert!(compare_values(&pass, &pass).is_ok());
+        let mut bad = pass.clone();
+        bad["checks"][0]["sha256"] = json!("b");
+        assert!(compare_values(&pass, &bad).is_err());
+        bad = pass.clone();
+        bad["status"] = json!("FAIL");
+        assert!(compare_values(&bad, &bad).is_err());
+    }
 
     #[test]
     fn expected_exact_inventory() {

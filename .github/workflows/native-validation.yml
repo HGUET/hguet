@@ -61,7 +61,7 @@ jobs:
           git clone --depth 1 https://github.com/RustSec/advisory-db.git "$RUNNER_TEMP/native-validation-rustsec"
           git -C "$RUNNER_TEMP/native-validation-rustsec" rev-parse HEAD > "$RUNNER_TEMP/native-validation/rustsec-revision.txt"
           cargo audit --file tools/validation/Cargo.lock --db "$RUNNER_TEMP/native-validation-rustsec" --no-fetch --json --deny warnings > "$RUNNER_TEMP/native-validation/audit.json"
-          cargo deny --locked --manifest-path tools/validation/Cargo.toml --format json check --config "$GITHUB_WORKSPACE/deny.toml" licenses sources 2>&1 | tee "$RUNNER_TEMP/native-validation/deny.log"
+          cargo deny --locked --manifest-path tools/validation/Cargo.toml --format json check --config "$GITHUB_WORKSPACE/tools/validation/deny.toml" licenses sources 2>&1 | tee "$RUNNER_TEMP/native-validation/deny.log"
       - name: Preserve evidence
         if: always()
         shell: bash

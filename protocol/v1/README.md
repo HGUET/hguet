@@ -4,4 +4,4 @@
 - [SecurityVerdict](security-verdict.schema.json): scoped findings and uncertainty.
 - [Signing boundary](signing-boundary.schema.json), [agent request](signer-agent-request.schema.json), [refusal](signer-refusal.schema.json): local, refusal-only, no keys or authorization.
 
-Run python scripts/validate_json_contracts.py from the repository root. See [CLI](../../docs/CLI.md). These are local JSON contracts, not a remote protocol.
+Run `cargo run --locked --manifest-path tools/validation/Cargo.toml -- contracts` from the repository root. See [CLI](../../docs/CLI.md). These are local JSON contracts, not a remote protocol.

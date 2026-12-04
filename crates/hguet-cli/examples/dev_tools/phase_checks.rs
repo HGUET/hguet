@@ -151,7 +151,17 @@ pub(super) fn run(root: &Path, binary: &Path, evidence: &Path) -> Result<()> {
         ("rust-migration-inventory", args(&[tool, "migration-guard"])),
         (
             "json-contract",
-            args(&["python", "scripts/validate_json_contracts.py"]),
+            args(&[
+                "cargo", "+1.100.0", "run", "--locked", "--manifest-path",
+                "tools/validation/Cargo.toml", "--", "contracts",
+            ]),
+        ),
+        (
+            "workflow-yaml",
+            args(&[
+                "cargo", "+1.100.0", "run", "--locked", "--manifest-path",
+                "tools/validation/Cargo.toml", "--", "workflows",
+            ]),
         ),
         ("catalogue", args(&[tool, "catalogue"])),
         (
