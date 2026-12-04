@@ -6,6 +6,8 @@ on:
     paths:
       - 'tools/validation/**'
       - 'protocol/**'
+      - 'crates/**'
+      - 'Cargo.lock'
       - '.github/workflows/**'
 permissions:
   contents: read

@@ -33,9 +33,10 @@ const DENIED: [(&str, &str); 7] = [
         "secret material",
     ),
 ];
-const RPC: [&str; 3] = [
+const RPC: [&str; 4] = [
     "getMultipleAccounts",
     "getGenesisHash",
+    "getTransaction",
     "simulateTransaction",
 ];
 

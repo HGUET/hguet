@@ -386,6 +386,7 @@ fn main() -> Result<()> {
         }
         [cmd] if cmd == "version-check" => version_check(&root)?,
         [cmd] if cmd == "catalogue" => catalogue::run(&root)?,
+        [cmd] if cmd == "require-live" => require_live::run(&root)?,
         [cmd, binary, evidence] if cmd == "phase-checks" => {
             phase_checks::run(&root, Path::new(binary), Path::new(evidence))?;
         }
