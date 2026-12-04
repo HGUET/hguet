@@ -108,24 +108,97 @@ pub(super) fn run(root: &Path, binary: &Path, evidence: &Path) -> Result<()> {
     // The remaining legacy checks are a temporary bridge. Every caller is
     // replaced individually as its native counterpart is accepted.
     let commands = vec![
-        ("format", args(&["cargo", "+1.100.0", "fmt", "--all", "--", "--check"])),
-        ("workspace-build", args(&["cargo", "+1.100.0", "build", "--locked", "--workspace"])),
-        ("clippy", args(&["cargo", "+1.100.0", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"])),
-        ("tests", args(&["cargo", "+1.100.0", "test", "--locked", "--workspace"])),
-        ("native-tool-tests", args(&["cargo", "+1.100.0", "test", "--locked", "-p", "hguet", "--example", "dev_tools"])),
+        (
+            "format",
+            args(&["cargo", "+1.100.0", "fmt", "--all", "--", "--check"]),
+        ),
+        (
+            "workspace-build",
+            args(&["cargo", "+1.100.0", "build", "--locked", "--workspace"]),
+        ),
+        (
+            "clippy",
+            args(&[
+                "cargo",
+                "+1.100.0",
+                "clippy",
+                "--locked",
+                "--workspace",
+                "--all-targets",
+                "--",
+                "-D",
+                "warnings",
+            ]),
+        ),
+        (
+            "tests",
+            args(&["cargo", "+1.100.0", "test", "--locked", "--workspace"]),
+        ),
+        (
+            "native-tool-tests",
+            args(&[
+                "cargo",
+                "+1.100.0",
+                "test",
+                "--locked",
+                "-p",
+                "hguet",
+                "--example",
+                "dev_tools",
+            ]),
+        ),
         ("local-only", args(&[tool, "local-only", binary_arg])),
         ("rust-migration-inventory", args(&[tool, "migration-guard"])),
-        ("json-contract", args(&["python", "scripts/validate_json_contracts.py"])),
+        (
+            "json-contract",
+            args(&["python", "scripts/validate_json_contracts.py"]),
+        ),
         ("catalogue", args(&[tool, "catalogue"])),
-        ("scenario-drift", args(&["python", "testing/tools/build_scenarios.py", "--check"])),
-        ("framework", args(&["python", "-m", "unittest", "discover", "-s", "testing/tests", "-v"])),
-        ("benchmark", args(&["python", "testing/runner/run_benchmark.py", "--hguet", binary_arg, "--suite", "all", "--out", benchmark_arg])),
-        ("demo-json", args(&["sudo", "unshare", "--net", "--", binary_arg, "demo", "--json"])),
-        ("demo-text", args(&["sudo", "unshare", "--net", "--", binary_arg, "demo"])),
+        (
+            "scenario-drift",
+            args(&["python", "testing/tools/build_scenarios.py", "--check"]),
+        ),
+        (
+            "framework",
+            args(&[
+                "python",
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                "testing/tests",
+                "-v",
+            ]),
+        ),
+        (
+            "benchmark",
+            args(&[
+                "python",
+                "testing/runner/run_benchmark.py",
+                "--hguet",
+                binary_arg,
+                "--suite",
+                "all",
+                "--out",
+                benchmark_arg,
+            ]),
+        ),
+        (
+            "demo-json",
+            args(&[
+                "sudo", "unshare", "--net", "--", binary_arg, "demo", "--json",
+            ]),
+        ),
+        (
+            "demo-text",
+            args(&["sudo", "unshare", "--net", "--", binary_arg, "demo"]),
+        ),
     ];
     let count = commands.len();
     let source = output(
-        Command::new("git").current_dir(&root).args(["rev-parse", "HEAD"]),
+        Command::new("git")
+            .current_dir(&root)
+            .args(["rev-parse", "HEAD"]),
         0,
         Duration::from_secs(30),
     )?;
@@ -138,7 +211,9 @@ pub(super) fn run(root: &Path, binary: &Path, evidence: &Path) -> Result<()> {
     };
     report.persist(&evidence)?;
     for (name, command) in commands {
-        report.checks.push(run_check(&root, &evidence, name, command)?);
+        report
+            .checks
+            .push(run_check(&root, &evidence, name, command)?);
         report.persist(&evidence)?;
     }
     report.complete(sha256_hex(&fs::read(binary)?), count);
@@ -185,7 +260,9 @@ mod tests {
         let mut r = report(0);
         r.persist(temp.path())?;
         let read = || -> Result<serde_json::Value> {
-            Ok(serde_json::from_slice(&fs::read(temp.path().join("checks.json"))?)?)
+            Ok(serde_json::from_slice(&fs::read(
+                temp.path().join("checks.json"),
+            )?)?)
         };
         assert_eq!(read()?["acceptance"], "INCOMPLETE");
         r.complete("before".into(), 1);
