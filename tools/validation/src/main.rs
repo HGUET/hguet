@@ -4,7 +4,7 @@ mod sbom;
 mod workflows;
 
 use std::error::Error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
