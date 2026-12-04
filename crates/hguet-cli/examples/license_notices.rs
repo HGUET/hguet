@@ -53,7 +53,11 @@ fn generate(stage: &Path) -> Result<()> {
     let mut bom_count = 0;
     for entry in fs::read_dir(stage.join("sbom"))? {
         let path = entry?.path();
-        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(".cdx.json")) {
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.ends_with(".cdx.json"))
+        {
             let bom: Bom = serde_json::from_slice(&fs::read(path)?)?;
             bom_count += 1;
             for component in bom.components {
@@ -69,9 +73,14 @@ fn generate(stage: &Path) -> Result<()> {
     require(bom_count > 0, "missing source BOMs")?;
     let mut packages = BTreeMap::new();
     for p in &inventory {
-        require(safe_name(&p.name) && safe_name(&p.version), "unsafe package identity")?;
         require(
-            packages.insert((p.name.clone(), p.version.clone()), p).is_none(),
+            safe_name(&p.name) && safe_name(&p.version),
+            "unsafe package identity",
+        )?;
+        require(
+            packages
+                .insert((p.name.clone(), p.version.clone()), p)
+                .is_none(),
             "duplicate inventory identity",
         )?;
     }
@@ -108,7 +117,10 @@ fn generate(stage: &Path) -> Result<()> {
         let mut names = BTreeSet::new();
         for file in &p.copied_files {
             require(safe_name(file), "unsafe notice filename")?;
-            require(names.insert(file.to_lowercase()), "duplicate notice filename")?;
+            require(
+                names.insert(file.to_lowercase()),
+                "duplicate notice filename",
+            )?;
             let path = stage.join("third-party").join(&folder).join(file);
             require(
                 fs::symlink_metadata(&path)?.file_type().is_file(),
@@ -122,18 +134,34 @@ fn generate(stage: &Path) -> Result<()> {
         lines.extend([
             format!("## {} {}", p.name, p.version),
             format!("- Source scope: {scope}"),
-            format!("- Declared license: {}", p.license.as_deref().filter(|s| !s.is_empty()).unwrap_or("NOT DECLARED")),
+            format!(
+                "- Declared license: {}",
+                p.license
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("NOT DECLARED")
+            ),
         ]);
         if p.workspace {
             lines.push("- HGUET root LICENSE applies.".to_owned());
         } else if p.copied_files.is_empty() {
-            lines.push("- No notice file collected: review required; no assertion of non-distribution.".to_owned());
+            lines.push(
+                "- No notice file collected: review required; no assertion of non-distribution."
+                    .to_owned(),
+            );
         } else {
-            lines.extend(p.copied_files.iter().map(|f| format!("- third-party/{folder}/{f}")));
+            lines.extend(
+                p.copied_files
+                    .iter()
+                    .map(|f| format!("- third-party/{folder}/{f}")),
+            );
         }
         lines.push(String::new());
     }
-    let unresolved = rows.iter().filter(|r| r["review_needed"] == true).collect::<Vec<&Value>>();
+    let unresolved = rows
+        .iter()
+        .filter(|r| r["review_needed"] == true)
+        .collect::<Vec<&Value>>();
     let result = json!({
         "status":"REVIEW_REQUIRED","scope":"source inventories only",
         "required_source_components":required.len(),"packages":rows,"unresolved":unresolved
@@ -159,11 +187,17 @@ mod tests {
         fs::create_dir(root.join("sbom"))?;
         fs::create_dir_all(root.join("third-party/lib-1.0.0"))?;
         fs::write(root.join("third-party/lib-1.0.0/LICENSE"), b"test text")?;
-        fs::write(root.join("third-party/inventory.json"), serde_json::to_vec(&packages)?)?;
-        fs::write(root.join("sbom/hguet.cdx.json"), serde_json::to_vec(&json!({"components":[
-            {"name":"lib","version":"1.0.0","scope":"required"},
-            {"name":"build","version":"1.0.0","scope":"excluded"}
-        ]}))?)?;
+        fs::write(
+            root.join("third-party/inventory.json"),
+            serde_json::to_vec(&packages)?,
+        )?;
+        fs::write(
+            root.join("sbom/hguet.cdx.json"),
+            serde_json::to_vec(&json!({"components":[
+                {"name":"lib","version":"1.0.0","scope":"required"},
+                {"name":"build","version":"1.0.0","scope":"excluded"}
+            ]}))?,
+        )?;
         Ok(())
     }
 
@@ -179,7 +213,9 @@ mod tests {
         let root = tempfile::tempdir()?;
         setup(root.path(), inventory())?;
         generate(root.path())?;
-        let report: Value = serde_json::from_slice(&fs::read(root.path().join("third-party/notice-review.json"))?)?;
+        let report: Value = serde_json::from_slice(&fs::read(
+            root.path().join("third-party/notice-review.json"),
+        )?)?;
         assert_eq!(report["status"], "REVIEW_REQUIRED");
         assert_eq!(report["unresolved"].as_array().unwrap().len(), 1);
         assert!(root.path().join("THIRD-PARTY-NOTICES.md").is_file());

@@ -252,9 +252,18 @@ fn run(root: &Path, args: &Args, rows: &mut Vec<Value>) -> Result<()> {
     let netns = fs::read_link("/proc/self/ns/net")?
         .to_string_lossy()
         .into_owned();
-    let mut interfaces = fs::read_dir("/sys/class/net")?
-        .map(|entry| entry.map(|e| e.file_name().to_string_lossy().into_owned()))
-        .collect::<std::io::Result<Vec<_>>>()?;
+    // procfs exposes the calling process's namespace; sysfs may reflect
+    // the network namespace at mount time instead.
+    let devices = fs::read_to_string("/proc/net/dev")?;
+    let mut interfaces = devices
+        .lines()
+        .skip(2)
+        .map(|line| {
+            line.split_once(':')
+                .map(|(name, _)| name.trim().to_owned())
+                .ok_or("malformed network interface inventory")
+        })
+        .collect::<std::result::Result<Vec<_>, _>>()?;
     interfaces.sort();
     ensure(
         netns != args.parent_netns && interfaces == ["lo"],
