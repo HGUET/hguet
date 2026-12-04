@@ -30,10 +30,25 @@ const CASES: [(&str, &str, &str); 4] = [
     ),
 ];
 const OPS: [&str; 10] = [
-    "parse", "programs", "flow", "authority", "diff", "report", "json", "html", "report-json",
+    "parse",
+    "programs",
+    "flow",
+    "authority",
+    "diff",
+    "report",
+    "json",
+    "html",
+    "report-json",
     "report-html",
 ];
-const CLI_OPS: [&str; 6] = ["programs", "flow", "authority", "diff", "report", "report-html"];
+const CLI_OPS: [&str; 6] = [
+    "programs",
+    "flow",
+    "authority",
+    "diff",
+    "report",
+    "report-html",
+];
 
 fn ensure(ok: bool, message: &str) -> Result<()> {
     if !ok {
@@ -64,10 +79,13 @@ fn summary(samples: &[u64]) -> Result<Value> {
 
 fn median(values: &mut [f64]) -> Result<f64> {
     ensure(!values.is_empty(), "no throughput samples")?;
-    ensure(values.iter().all(|n| n.is_finite() && *n > 0.0), "invalid throughput")?;
+    ensure(
+        values.iter().all(|n| n.is_finite() && *n > 0.0),
+        "invalid throughput",
+    )?;
     values.sort_by(f64::total_cmp);
     let mid = values.len() / 2;
-    Ok(if values.len() % 2 == 0 {
+    Ok(if values.len().is_multiple_of(2) {
         (values[mid - 1] + values[mid]) / 2.0
     } else {
         values[mid]
@@ -75,22 +93,36 @@ fn median(values: &mut [f64]) -> Result<f64> {
 }
 
 fn invoke(root: &Path, cmd: &[String]) -> Result<Vec<u8>> {
-    let result = Command::new(&cmd[0]).args(&cmd[1..]).current_dir(root).output()?;
+    let result = Command::new(&cmd[0])
+        .args(&cmd[1..])
+        .current_dir(root)
+        .output()?;
     if !result.status.success() {
-        return Err(format!("{cmd:?}: {}: {}", result.status, String::from_utf8_lossy(&result.stderr)).into());
+        return Err(format!(
+            "{cmd:?}: {}: {}",
+            result.status,
+            String::from_utf8_lossy(&result.stderr)
+        )
+        .into());
     }
     Ok(result.stdout)
 }
 
 fn capture(root: &Path, args: &[&str]) -> Result<String> {
     let command = args.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
-    Ok(String::from_utf8(invoke(root, &command)?)?.trim().to_owned())
+    Ok(String::from_utf8(invoke(root, &command)?)?
+        .trim()
+        .to_owned())
 }
 
 fn rss(root: &Path, cmd: &[String], file: &Path) -> Result<u64> {
     let mut wrapped = vec![
-        "/usr/bin/time".to_owned(), "-f".to_owned(), "%M".to_owned(),
-        "-o".to_owned(), file.to_string_lossy().into_owned(), "--".to_owned(),
+        "/usr/bin/time".to_owned(),
+        "-f".to_owned(),
+        "%M".to_owned(),
+        "-o".to_owned(),
+        file.to_string_lossy().into_owned(),
+        "--".to_owned(),
     ];
     wrapped.extend_from_slice(cmd);
     invoke(root, &wrapped)?;
@@ -103,17 +135,28 @@ fn check_cli(op: &str, data: &[u8]) -> Result<()> {
     if op == "report-html" {
         return ensure(
             data.starts_with(b"<!doctype html>")
-                && data.windows(b"NOT_AUTHORIZED".len()).any(|w| w == b"NOT_AUTHORIZED"),
+                && data
+                    .windows(b"NOT_AUTHORIZED".len())
+                    .any(|w| w == b"NOT_AUTHORIZED"),
             "invalid HTML/refusal contract",
         );
     }
     let obj: Value = serde_json::from_slice(data)?;
-    ensure(obj.as_object().is_some_and(|o| !o.is_empty()), "invalid CLI JSON")?;
+    ensure(
+        obj.as_object().is_some_and(|o| !o.is_empty()),
+        "invalid CLI JSON",
+    )?;
     if op == "report" || op == "diff" {
-        ensure(obj["signing_authorization"] == "NOT_AUTHORIZED", "refusal contract changed")?;
+        ensure(
+            obj["signing_authorization"] == "NOT_AUTHORIZED",
+            "refusal contract changed",
+        )?;
     }
     if op == "report" {
-        ensure(obj["execution_proven"] == false, "unexpected execution claim")?;
+        ensure(
+            obj["execution_proven"] == false,
+            "unexpected execution claim",
+        )?;
     }
     Ok(())
 }
@@ -170,13 +213,25 @@ fn arguments() -> Result<Args> {
     let cli_samples = budget("--cli-samples", 50, 1000)?;
     let rounds = budget("--rounds", 3, 10)?;
     ensure(flags.is_empty(), "unknown argument")?;
-    Ok(Args { cli, engine, out, parent_netns, samples, batch, cli_samples, rounds })
+    Ok(Args {
+        cli,
+        engine,
+        out,
+        parent_netns,
+        samples,
+        batch,
+        cli_samples,
+        rounds,
+    })
 }
 
 fn affinity() -> Result<Vec<usize>> {
     let status = fs::read_to_string("/proc/self/status")?;
-    let list = status.lines().find_map(|s| s.strip_prefix("Cpus_allowed_list:"))
-        .ok_or("missing CPU affinity")?.trim();
+    let list = status
+        .lines()
+        .find_map(|s| s.strip_prefix("Cpus_allowed_list:"))
+        .ok_or("missing CPU affinity")?
+        .trim();
     let mut cpus = Vec::new();
     for segment in list.split(',') {
         if let Some((a, b)) = segment.split_once('-') {
@@ -194,13 +249,21 @@ fn affinity() -> Result<Vec<usize>> {
 
 fn run(root: &Path, args: &Args, rows: &mut Vec<Value>) -> Result<()> {
     ensure(cfg!(target_os = "linux"), "RSS backend requires Linux")?;
-    let netns = fs::read_link("/proc/self/ns/net")?.to_string_lossy().into_owned();
+    let netns = fs::read_link("/proc/self/ns/net")?
+        .to_string_lossy()
+        .into_owned();
     let mut interfaces = fs::read_dir("/sys/class/net")?
         .map(|entry| entry.map(|e| e.file_name().to_string_lossy().into_owned()))
         .collect::<std::io::Result<Vec<_>>>()?;
     interfaces.sort();
-    ensure(netns != args.parent_netns && interfaces == ["lo"], "network isolation failed")?;
-    let status = capture(root, &["git", "status", "--porcelain", "--untracked-files=no"])?;
+    ensure(
+        netns != args.parent_netns && interfaces == ["lo"],
+        "network isolation failed",
+    )?;
+    let status = capture(
+        root,
+        &["git", "status", "--porcelain", "--untracked-files=no"],
+    )?;
     let lock_hash = sha256_hex(&fs::read(root.join("Cargo.lock"))?);
     let runner = std::env::current_exe()?;
     let meta = json!({
@@ -239,8 +302,12 @@ fn run(root: &Path, args: &Args, rows: &mut Vec<Value>) -> Result<()> {
         let other = other.to_string_lossy().into_owned();
         for op in OPS {
             let cmd = vec![
-                args.engine.to_string_lossy().into_owned(), op.to_owned(),
-                inp.clone(), other.clone(), args.samples.to_string(), args.batch.to_string(),
+                args.engine.to_string_lossy().into_owned(),
+                op.to_owned(),
+                inp.clone(),
+                other.clone(),
+                args.samples.to_string(),
+                args.batch.to_string(),
             ];
             let mut raw = Vec::new();
             let mut samples = Vec::new();
@@ -250,19 +317,33 @@ fn run(root: &Path, args: &Args, rows: &mut Vec<Value>) -> Result<()> {
             for _ in 0..args.rounds {
                 let value: Value = serde_json::from_slice(&invoke(root, &cmd)?)?;
                 let probe: Probe = serde_json::from_value(value.clone())?;
-                ensure(probe.operation == op && probe.input_sha256 == input_hash
-                    && probe.after_sha256 == after_hash && probe.input_bytes == data.len(),
-                    "probe input identity mismatch")?;
+                ensure(
+                    probe.operation == op
+                        && probe.input_sha256 == input_hash
+                        && probe.after_sha256 == after_hash
+                        && probe.input_bytes == data.len(),
+                    "probe input identity mismatch",
+                )?;
                 let m = &probe.measurement;
-                ensure(m.samples_ns.len() == args.samples && m.batch_operations == args.batch
-                    && m.batch_ns > 0 && m.warmup_operations == 200, "probe budget mismatch")?;
+                ensure(
+                    m.samples_ns.len() == args.samples
+                        && m.batch_operations == args.batch
+                        && m.batch_ns > 0
+                        && m.warmup_operations == 200,
+                    "probe budget mismatch",
+                )?;
                 let rate = args.batch as f64 * 1e9 / m.batch_ns as f64;
                 let current_sizes = (probe.report_json_bytes, probe.report_html_bytes);
-                ensure(sizes.is_none_or(|s| s == current_sizes), "report size changed")?;
+                ensure(
+                    sizes.is_none_or(|s| s == current_sizes),
+                    "report size changed",
+                )?;
                 sizes = Some(current_sizes);
                 rates.push(rate);
                 samples.extend_from_slice(&m.samples_ns);
-                rounds.push(json!({"latency": summary(&m.samples_ns)?, "operations_per_second": rate}));
+                rounds.push(
+                    json!({"latency": summary(&m.samples_ns)?, "operations_per_second": rate}),
+                );
                 raw.push(value);
             }
             let name = format!("engine-{case}-{op}");
@@ -311,7 +392,10 @@ fn run(root: &Path, args: &Args, rows: &mut Vec<Value>) -> Result<()> {
             }
             let name = format!("cli-{case}-{op}");
             write(&args.out.join(format!("{name}.raw.json")), &json!(all))?;
-            let rounds = all.iter().map(|samples| summary(samples)).collect::<Result<Vec<_>>>()?;
+            let rounds = all
+                .iter()
+                .map(|samples| summary(samples))
+                .collect::<Result<Vec<_>>>()?;
             let flat = all.into_iter().flatten().collect::<Vec<_>>();
             rows.push(json!({
                 "layer":"cli", "case":case, "operation":op,
@@ -322,8 +406,14 @@ fn run(root: &Path, args: &Args, rows: &mut Vec<Value>) -> Result<()> {
             println!("{name} PASS");
         }
     }
-    ensure(rows.len() == CASES.len() * (OPS.len() + CLI_OPS.len()), "incomplete matrix")?;
-    ensure(lock_hash == sha256_hex(&fs::read(root.join("Cargo.lock"))?), "lockfile changed")?;
+    ensure(
+        rows.len() == CASES.len() * (OPS.len() + CLI_OPS.len()),
+        "incomplete matrix",
+    )?;
+    ensure(
+        lock_hash == sha256_hex(&fs::read(root.join("Cargo.lock"))?),
+        "lockfile changed",
+    )?;
     Ok(())
 }
 
@@ -333,14 +423,19 @@ fn main() -> Result<()> {
         fs::create_dir_all(parent)?;
     }
     fs::create_dir(&args.out)?;
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize()?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()?;
     let mut rows = Vec::new();
     let result = run(&root, &args, &mut rows);
     let error = result.as_ref().err().map(|e| e.to_string());
-    write(&args.out.join("report.json"), &json!({
-        "schema_version":1,"status":if result.is_ok() {"PASS"} else {"FAIL"},
-        "error":error,"rows":rows
-    }))?;
+    write(
+        &args.out.join("report.json"),
+        &json!({
+            "schema_version":1,"status":if result.is_ok() {"PASS"} else {"FAIL"},
+            "error":error,"rows":rows
+        }),
+    )?;
     result
 }
 
