@@ -53,6 +53,8 @@ jobs:
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" differential "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/differential.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/native-runtime/differential.log"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" native "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/native.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/native-runtime/native.log"
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" authority-runtime "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/authority-runtime.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/native-runtime/authority-runtime.log"
       - name: Audit isolated test dependency graph
         shell: bash
         run: |
@@ -60,7 +62,7 @@ jobs:
           cargo +1.100.0 install --locked --version 0.19.7 cargo-deny
           git clone --depth 1 https://github.com/RustSec/advisory-db.git "$RUNNER_TEMP/native-runtime-rustsec"
           git -C "$RUNNER_TEMP/native-runtime-rustsec" rev-parse HEAD > "$RUNNER_TEMP/native-runtime/rustsec-revision.txt"
-          cargo audit --file testing/rust-runtime/Cargo.lock --db "$RUNNER_TEMP/native-runtime-rustsec" --no-fetch --json --deny warnings > "$RUNNER_TEMP/native-runtime/audit.json"
+          cargo audit --file testing/rust-runtime/Cargo.lock --db "$RUNNER_TEMP/native-runtime-rustsec" --no-fetch --json --deny warnings | tee "$RUNNER_TEMP/native-runtime/audit.json"
           cargo deny --locked --manifest-path testing/rust-runtime/Cargo.toml --format json check --config "$GITHUB_WORKSPACE/deny.toml" licenses sources 2>&1 | tee "$RUNNER_TEMP/native-runtime/deny.log"
           cmp testing/rust-runtime/Cargo.lock "$RUNNER_TEMP/native-runtime/Cargo.lock"
       - name: Preserve evidence

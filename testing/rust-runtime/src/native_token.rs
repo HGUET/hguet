@@ -529,22 +529,35 @@ pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
     )
 }
 
-
 // Separate authority preview port: preserve execution and wire declarations as
 // different kinds of evidence. These cases are a subset of the legacy suite.
 fn authority_inspect(f: &TokenFixture, binary: &Path, ix: Instruction) -> Result<Value> {
     let tx = transaction(&f.svm, &f.owner, &[&f.owner], &[ix])?;
     let raw = wincode::serialize(&tx)?;
     let report = invoke(binary, &["authority", "@wire", "--offline"], &raw, 0)?;
-    eq(&report, "/message_sha256", json!(digest(&wincode::serialize(&tx.message)?)))?;
+    eq(
+        &report,
+        "/message_sha256",
+        json!(digest(&wincode::serialize(&tx.message)?)),
+    )?;
     eq(&report, "/execution_proven", json!(false))?;
     eq(&report, "/authorization_proven", json!(false))?;
     eq(&report, "/signing_authorization", json!("NOT_AUTHORIZED"))?;
-    let changes = report["changes"].as_array().ok_or("missing authority changes")?;
+    let changes = report["changes"]
+        .as_array()
+        .ok_or("missing authority changes")?;
     require(changes.len() == 1, "wrong authority change count")?;
     eq(&changes[0], "/instruction_index", json!(0))?;
-    eq(&changes[0], "/evidence_ref", json!("/program_report/instructions/0"))?;
-    eq(&report, "/program_report/instructions/0/instruction_index", json!(0))?;
+    eq(
+        &changes[0],
+        "/evidence_ref",
+        json!("/program_report/instructions/0"),
+    )?;
+    eq(
+        &report,
+        "/program_report/instructions/0/instruction_index",
+        json!(0),
+    )?;
     Ok(report)
 }
 
@@ -562,7 +575,11 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
         "runtime_delegate_revoke" => {
             let approve = f.approve(200);
             let report = authority_execute(&mut f, binary, approve)?;
-            eq(&report, "/changes/0/declared_delegate_limit_raw", json!("200"))?;
+            eq(
+                &report,
+                "/changes/0/declared_delegate_limit_raw",
+                json!("200"),
+            )?;
             let approved = state(&f.svm, &f.source)?;
             require(
                 approved.delegate == COption::Some(f.delegate.pubkey())
@@ -598,7 +615,11 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
                 );
                 let report = authority_execute(&mut f, binary, ix)?;
                 eq(&report, "/changes/0/action", json!(action))?;
-                eq(&report, "/changes/0/control_scope", json!("token_account_state"))?;
+                eq(
+                    &report,
+                    "/changes/0/control_scope",
+                    json!("token_account_state"),
+                )?;
                 let token = state(&f.svm, &f.source)?;
                 require(
                     token.state == expected && token.amount == 1000,
@@ -610,14 +631,24 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
             let ix = instruction(f.program, vec![6, 0, 0], vec![w(f.mint), auth]);
             let report = authority_execute(&mut f, binary, ix)?;
             eq(&report, "/changes/0/control_scope", json!("mint_authority"))?;
-            eq(&report, "/changes/0/action", json!("request_authority_removal"))?;
+            eq(
+                &report,
+                "/changes/0/action",
+                json!("request_authority_removal"),
+            )?;
             eq(&report, "/changes/0/proposed_authority", Value::Null)?;
             let mint = Mint::unpack(&data(&f.svm, &f.mint)?)?;
-            require(mint.mint_authority == COption::None, "mint authority persisted")?;
+            require(
+                mint.mint_authority == COption::None,
+                "mint authority persisted",
+            )?;
             require(mint.supply == 1000, "mint supply unexpectedly changed")?;
         }
         "runtime_close_empty_token_account" => {
-            require(state(&f.svm, &f.destination)?.amount == 0, "account not empty")?;
+            require(
+                state(&f.svm, &f.destination)?.amount == 0,
+                "account not empty",
+            )?;
             let recipient = f.owner.pubkey();
             let ix = instruction(
                 f.program,
@@ -626,9 +657,15 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
             );
             let report = authority_execute(&mut f, binary, ix)?;
             eq(&report, "/changes/0/action", json!("close_account"))?;
-            eq(&report, "/changes/0/recipient", json!(recipient.to_string()))?;
+            eq(
+                &report,
+                "/changes/0/recipient",
+                json!(recipient.to_string()),
+            )?;
             require(
-                f.svm.get_account(&f.destination).is_none_or(|a| a.lamports == 0),
+                f.svm
+                    .get_account(&f.destination)
+                    .is_none_or(|a| a.lamports == 0),
                 "closed account retained lamports",
             )?;
         }
