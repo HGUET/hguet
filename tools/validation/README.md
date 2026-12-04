@@ -11,3 +11,5 @@ cargo run --locked --manifest-path tools/validation/Cargo.toml -- contracts
 cargo run --locked --manifest-path tools/validation/Cargo.toml -- workflows
 cargo run --locked --manifest-path tools/validation/Cargo.toml -- sbom EVIDENCE SCHEMAS
 ```
+
+The `cli-fixtures BINARY EVIDENCE` command runs the actual offline CLI, verifies seven inspect/check reports, two signer refusals and a prohibited RPC combination. `cli-smoke` and `signer-preflight` validate already captured report files for the existing operating-system acceptance workflow. The native validation workflow exercises the real binary inside an isolated network namespace before replacing the old checkers.

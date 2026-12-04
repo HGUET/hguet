@@ -44,6 +44,14 @@ jobs:
           cargo +1.100.0 run --locked --manifest-path "$manifest" -- contracts 2>&1 | tee "$RUNNER_TEMP/native-validation/contracts.log"
           cargo +1.100.0 run --locked --manifest-path "$manifest" -- workflows 2>&1 | tee "$RUNNER_TEMP/native-validation/workflows.log"
           cmp tools/validation/Cargo.lock "$RUNNER_TEMP/native-validation/Cargo.lock"
+      - name: Check actual offline CLI and signer refusals
+        shell: bash
+        run: |
+          cargo +1.100.0 build --locked -p hguet
+          cargo +1.100.0 build --locked --manifest-path tools/validation/Cargo.toml
+          mkdir -p "$RUNNER_TEMP/native-validation/cli-fixtures"
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            timeout --kill-after=5s 120s "$PWD/tools/validation/target/debug/hguet-validation" cli-fixtures "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-validation/cli-fixtures" 2>&1 | tee "$RUNNER_TEMP/native-validation/cli-fixtures.log"
       - name: Check development dependency graph
         shell: bash
         run: |
