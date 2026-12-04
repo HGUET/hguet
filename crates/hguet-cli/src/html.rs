@@ -437,7 +437,11 @@ fn evidence_tree(out: &mut String, value: &Value, path: &str, label: &str, depth
 pub fn render<T: Serialize>(report: &T) -> Result<String, String> {
     let root = serde_json::to_value(report).map_err(|_| "report serialization failed")?;
     let kind = root["kind"].as_str().ok_or("missing report kind")?;
-    let version = if kind == "hguet_transaction_report" { 2 } else { 1 };
+    let version = if kind == "hguet_transaction_report" {
+        2
+    } else {
+        1
+    };
     if root["schema_version"] != version || root["signing_authorization"] != "NOT_AUTHORIZED" {
         return Err("unsupported HTML report contract".into());
     }

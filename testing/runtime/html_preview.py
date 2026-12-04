@@ -136,7 +136,7 @@ def main():
                     assert not changed['execution_proven']
                     rendered = run([*arguments, '--html'], raw)
                     assert rendered.returncode == 0 and status.encode() in rendered.stdout
-                
+
                 assert data["message_sha256"] == data["wire"]["message_sha256"] == data["authority"]["message_sha256"]
                 assert data["wire"] == json.loads(run(["flow", "-", "--offline"], after).stdout)
                 assert data["authority"] == json.loads(run(["authority", "-", "--offline"], after).stdout)

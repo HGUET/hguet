@@ -62,7 +62,10 @@ mod tests {
             .decode(include_str!("../../../tests/fixtures/legacy-noop.base64").trim())
             .unwrap();
         let original = inspect(&bytes).unwrap();
-        assert_eq!(original.signature_status, TransactionSignatureStatus::Unsigned);
+        assert_eq!(
+            original.signature_status,
+            TransactionSignatureStatus::Unsigned
+        );
         let mut modified = bytes.clone();
         modified[1] ^= 1;
         let changed = inspect(&modified).unwrap();
