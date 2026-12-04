@@ -13,3 +13,5 @@ cargo run --locked --manifest-path tools/validation/Cargo.toml -- sbom EVIDENCE 
 ```
 
 The `cli-fixtures BINARY EVIDENCE` command runs the actual offline CLI, verifies seven inspect/check reports, two signer refusals and a prohibited RPC combination. `cli-smoke` and `signer-preflight` validate already captured report files for the existing operating-system acceptance workflow. The native validation workflow exercises the real binary inside an isolated network namespace before replacing the old checkers.
+
+Release CI retrieves the three official CycloneDX resources using curl with a pinned revision and expected SHA-256 digests, then validates the exact 11-document inventory with Rust. No Python schema environment remains.

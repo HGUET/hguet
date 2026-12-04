@@ -15,7 +15,6 @@ scripts/run_signer_backend.py
 scripts/run_signer_protected.py
 scripts/run_signer_sandbox.py
 scripts/supply_chain.py
-scripts/validate_sbom.py
 testing/history/public_smoke.py
 testing/lib/crypto_tx.py
 testing/mocks/rpc_mock.py
