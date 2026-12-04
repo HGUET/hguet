@@ -2,7 +2,7 @@
 
 Decision: remove all project-owned Python code, Python dependencies and Python/pip CI invocations. Keep shell/PowerShell only for OS-specific orchestration. No Python compatibility layer or embedded interpreter. Work in main; no historical migration evidence retained after completion. Independent official SDK/runtime oracles, strict contracts, refusal and sandbox checks remain mandatory.
 
-Current migration is incomplete. Native dev_tools replaces deterministic seed materialization, locked version verification and local-only guards. Native performance_runner replaces the Python timing orchestration and statistics tests. Existing core dependencies are reused; production manifests and locks are unchanged. The inventory in testing/rust-migration-remaining.txt lists 56 remaining Python files and 2 requirements files. The migration guard forbids inventory growth or unrecorded deletion; the strict no-python gate intentionally fails until the migration is complete.
+Current migration is incomplete. Native dev_tools replaces deterministic seed materialization, locked version verification and local-only guards. Native performance_runner replaces the Python timing orchestration and statistics tests. Existing core dependencies are reused; production manifests and locks are unchanged. The inventory in testing/rust-migration-remaining.txt lists 54 remaining Python files and 2 requirements files. The migration guard forbids inventory growth or unrecorded deletion; the strict no-python gate intentionally fails until the migration is complete.
 
 ## Work packages
 
@@ -16,3 +16,5 @@ Current migration is incomplete. Native dev_tools replaces deterministic seed ma
 A work package is complete only after its Rust implementation passes tests and all callers switch; never simply delete coverage to make a language count zero. The current temporary Python acceptance runner is not the final architecture.
 
 Performance uses the same four inputs, ten engine and six CLI operations, budgets, raw results, nearest-rank percentiles and separate GNU time RSS. CLI measurement now uses Rust process capture and a 20-minute overall watchdog in the isolated CI job, not Python per-invocation timeout; new timings are not directly comparable to old runner timings. A watchdog kill prevents PASS; preserve incomplete evidence. No earlier measurements are claimed as current.
+
+Native license_notices generates the human-readable notice and JSON review record from package inventory and source BOMs. Its temporary caller is the not-yet-migrated packager; remove that caller when the native packager replaces it. Existing legal-review status remains REVIEW_REQUIRED.

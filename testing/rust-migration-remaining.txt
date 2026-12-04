@@ -13,7 +13,6 @@ scripts/check_signer_preflight.py
 scripts/check_signer_sandbox.py
 scripts/check_signer_sandbox_runtime.py
 scripts/check_signer_sandbox_unsupported.py
-scripts/license_notices.py
 scripts/package_candidate.py
 scripts/run_phase01_checks.py
 scripts/run_signer_admission.py
@@ -22,7 +21,6 @@ scripts/run_signer_protected.py
 scripts/run_signer_sandbox.py
 scripts/smoke_distribution.py
 scripts/supply_chain.py
-scripts/test_license_notices.py
 scripts/validate_json_contracts.py
 scripts/validate_rule_catalogue.py
 scripts/validate_sbom.py

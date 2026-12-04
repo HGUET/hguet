@@ -9,11 +9,9 @@ on:
       - 'scripts/package_candidate.py'
       - 'scripts/smoke_distribution.py'
       - 'scripts/validate_sbom.py'
-      - 'scripts/license_notices.py'
       - 'scripts/check_binary_dependencies.py'
       - 'scripts/linux_consumer_smoke.sh'
       - 'scripts/windows_consumer_smoke.ps1'
-      - 'scripts/test_license_notices.py'
       - 'crates/hguet-cli/examples/dev_tools.rs'
       - 'testing/rust-migration-remaining.txt'
       - 'docs/release/community-0.1.0/INSTALL.md'
@@ -45,7 +43,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 run --locked -p hguet --example dev_tools -- version-check
       - name: Test notice generator
-        run: python3 scripts/test_license_notices.py
+        run: cargo test --locked -p hguet --example license_notices
       - name: Generate and audit source BOMs
         shell: bash
         run: |

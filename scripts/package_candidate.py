@@ -11,8 +11,6 @@ import subprocess
 import tempfile
 import zipfile
 
-from license_notices import generate as generate_notices
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -99,7 +97,7 @@ def create(args):
         local_versions = {p["version"] for p in metadata["packages"] if p["source"] is None}
         if local_versions != {info["package_version"]}:
             raise ValueError(f"workspace version mismatch: {local_versions}")
-        generate_notices(stage, inventory)
+        subprocess.run(["cargo", "run", "--locked", "-p", "hguet", "--example", "license_notices", "--", str(stage)], cwd=ROOT, check=True, timeout=600)
         (stage / "CANDIDATE.txt").write_text(f"INTERNAL UNRELEASED CANDIDATE {info['package_version']}\nLicense inventory is not final legal approval. Source SBOM is not binary-level inventory.\n", encoding="utf-8")
         entries = sorted(p for p in stage.rglob("*") if p.is_file())
         (stage / "SHA256SUMS").write_text("".join(
