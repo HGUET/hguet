@@ -43,6 +43,7 @@ jobs:
           cargo +1.100.0 clippy --locked --manifest-path "$manifest" --all-targets -- -D warnings 2>&1 | tee "$RUNNER_TEMP/native-validation/clippy.log"
           cargo +1.100.0 run --locked --manifest-path "$manifest" -- contracts 2>&1 | tee "$RUNNER_TEMP/native-validation/contracts.log"
           cargo +1.100.0 run --locked --manifest-path "$manifest" -- workflows 2>&1 | tee "$RUNNER_TEMP/native-validation/workflows.log"
+          cargo +1.100.0 run --locked --manifest-path "$manifest" -- no-signing 2>&1 | tee "$RUNNER_TEMP/native-validation/no-signing.log"
           cmp tools/validation/Cargo.lock "$RUNNER_TEMP/native-validation/Cargo.lock"
       - name: Check actual offline CLI and signer refusals
         shell: bash

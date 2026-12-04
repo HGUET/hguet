@@ -212,9 +212,9 @@ jobs:
       - name: Offline split gateway/backend identity checks and no-signing static guard
         run: |
           python scripts/check_signer_backend.py
-          python scripts/check_no_signing_paths.py
+          cargo run --locked --manifest-path tools/validation/Cargo.toml -- no-signing
       - name: Prove HGUET_REQUIRE_LIVE turns skipped live tests into failures
-        run: python scripts/check_require_live.py
+        run: cargo run --locked -p hguet --example dev_tools -- require-live
       - name: Live multi-UID admission test (single and split identity topologies)
         env:
           HGUET_REQUIRE_LIVE: ${{ matrix.live_sandbox && '1' || '0' }}   # SKIP is not acceptable where live isolation is supported

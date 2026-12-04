@@ -1,10 +1,8 @@
 scripts/build_release.py
 scripts/check_binary_dependencies.py
 scripts/check_isolated_signer.py
-scripts/check_no_signing_paths.py
 scripts/check_protected_signer.py
 scripts/check_protected_signer_installed.py
-scripts/check_require_live.py
 scripts/check_signer_admission.py
 scripts/check_signer_admission_users.py
 scripts/check_signer_backend.py
