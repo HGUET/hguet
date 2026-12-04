@@ -28,7 +28,7 @@ def main():
         ("local-only", ["cargo", "+1.100.0", "run", "--locked", "-p", "hguet", "--example", "dev_tools", "--", "local-only", str(binary)]),
         ("rust-migration-inventory", ["cargo", "+1.100.0", "run", "--locked", "-p", "hguet", "--example", "dev_tools", "--", "migration-guard"]),
         ("json-contract", [sys.executable, "scripts/validate_json_contracts.py"]),
-        ("catalogue", [sys.executable, "scripts/validate_rule_catalogue.py"]),
+        ("catalogue", ["cargo", "+1.100.0", "run", "--locked", "-p", "hguet", "--example", "dev_tools", "--", "catalogue"]),
         ("scenario-drift", [sys.executable, "testing/tools/build_scenarios.py", "--check"]),
         ("framework", [sys.executable, "-m", "unittest", "discover", "-s", "testing/tests", "-v"]),
         ("benchmark", [sys.executable, "testing/runner/run_benchmark.py", "--hguet", str(binary),

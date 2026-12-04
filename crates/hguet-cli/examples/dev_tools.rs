@@ -10,6 +10,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+#[path = "dev_tools/catalogue.rs"]
+mod catalogue;
+#[path = "dev_tools/distribution_smoke.rs"]
+mod distribution_smoke;
+
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 fn root() -> PathBuf {
@@ -91,6 +96,10 @@ fn seeds(root: &Path, out: &Path) -> Result<usize> {
 }
 
 fn output(command: &mut Command, expected: i32, timeout: Duration) -> Result<Vec<u8>> {
+    output_codes(command, &[expected], timeout)
+}
+
+fn output_codes(command: &mut Command, expected: &[i32], timeout: Duration) -> Result<Vec<u8>> {
     let mut stdout = tempfile::tempfile()?;
     let mut stderr = tempfile::tempfile()?;
     let mut child = command
@@ -110,11 +119,11 @@ fn output(command: &mut Command, expected: i32, timeout: Duration) -> Result<Vec
         }
         std::thread::sleep(Duration::from_millis(20));
     };
-    if status.code() != Some(expected) {
+    if !status.code().is_some_and(|code| expected.contains(&code)) {
         let mut detail = String::new();
         stderr.seek(SeekFrom::Start(0))?;
         stderr.take(4096).read_to_string(&mut detail)?;
-        return Err(format!("{command:?}: {status}; expected {expected}: {detail}").into());
+        return Err(format!("{command:?}: {status}; expected {expected:?}: {detail}").into());
     }
     stdout.seek(SeekFrom::Start(0))?;
     let mut data = Vec::new();
@@ -372,10 +381,17 @@ fn main() -> Result<()> {
             seeds(&root, Path::new(out))?;
         }
         [cmd] if cmd == "version-check" => version_check(&root)?,
+        [cmd] if cmd == "catalogue" => catalogue::run(&root)?,
+        [cmd, package, fixture] if cmd == "distribution-smoke" => {
+            distribution_smoke::run(Path::new(package), Path::new(fixture), None)?;
+        }
+        [cmd, package, fixture, parent] if cmd == "distribution-smoke" => {
+            distribution_smoke::run(Path::new(package), Path::new(fixture), Some(parent))?;
+        }
         [cmd, binary] if cmd == "local-only" => local_only(&root, Path::new(binary))?,
         [cmd] if cmd == "migration-guard" => migration_guard(&root, false)?,
         [cmd] if cmd == "no-python" => migration_guard(&root, true)?,
-        _ => return Err("usage: dev_tools seeds OUT | version-check | local-only BINARY | migration-guard | no-python".into()),
+        _ => return Err("usage: dev_tools seeds OUT | version-check | catalogue | distribution-smoke PACKAGE FIXTURE [PARENT_NETNS] | local-only BINARY | migration-guard | no-python".into()),
     }
     Ok(())
 }

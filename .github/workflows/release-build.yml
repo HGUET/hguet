@@ -7,7 +7,6 @@ on:
       - 'docs/release/community-0.1.0/ALPHA_CANDIDATE.md'
       - 'scripts/build_release.py'
       - 'scripts/package_candidate.py'
-      - 'scripts/smoke_distribution.py'
       - 'scripts/validate_sbom.py'
       - 'scripts/check_binary_dependencies.py'
       - 'scripts/linux_consumer_smoke.sh'
@@ -162,6 +161,11 @@ jobs:
         with:
           name: candidate-${{ matrix.target }}
           path: ${{ runner.temp }}/candidate
+      - name: Build native verification harness (not the packaged binary)
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo build --locked -p hguet --example dev_tools
       - name: Verify provenance before extraction or execution
         shell: bash
         env:
@@ -177,7 +181,7 @@ jobs:
         run: |
           parent_netns="$(readlink /proc/self/ns/net)"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
-            "$(command -v python)" scripts/smoke_distribution.py --parent-netns "$parent_netns" --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
+            "$PWD/target/debug/examples/dev_tools" distribution-smoke "$RUNNER_TEMP/installed" tests/fixtures/legacy-noop.base64 "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
       - name: Minimal Linux consumer userspaces (no Rust, network none)
         if: runner.os == 'Linux'
         shell: bash
@@ -196,7 +200,7 @@ jobs:
       - name: Smoke on fresh Windows runner (offline flags)
         if: runner.os == 'Windows'
         shell: bash
-        run: python scripts/smoke_distribution.py --package-dir "$RUNNER_TEMP/installed" --fixture tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
+        run: target/debug/examples/dev_tools.exe distribution-smoke "$RUNNER_TEMP/installed" tests/fixtures/legacy-noop.base64 2>&1 | tee "$RUNNER_TEMP/distribution-verification/smoke.log"
       - name: Native Windows smoke with outbound rule
         if: runner.os == 'Windows'
         shell: pwsh
