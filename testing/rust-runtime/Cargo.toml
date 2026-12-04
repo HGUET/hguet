@@ -52,3 +52,9 @@ solana-transaction-context = { version = "=4.1.2", default-features = false }
 solana-vote-program = { version = "=4.1.2", default-features = false }
 solana-zk-elgamal-proof-program = { version = "=4.1.2", default-features = false }
 solana-zk-token-proof-program = { version = "=4.1.2", default-features = false }
+
+# SDK state packing and instruction constructors for local token fixtures.
+solana-account = "=4.3.2"
+solana-program-option = "=3.1.0"
+solana-program-pack = "=3.1.0"
+spl-token-interface = "=3.0.0"

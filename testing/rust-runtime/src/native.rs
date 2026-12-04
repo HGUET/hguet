@@ -194,6 +194,14 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
         "v1_sdk_transfer",
         "v1_inline_resources",
         "late_native_failure_rolls_back_first_transfer",
+        "transfer_checked",
+        "approve",
+        "set_authority",
+        "transfer_checked_wrong_authority",
+        "token2022_transfer_fee",
+        "token2022_wrong_fee",
+        "v0_alt_native_transfer",
+        "late_token_failure_rolls_back_delegate_approval",
     ];
     let mut suite = Suite::new(
         path,
@@ -219,5 +227,21 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
     ] {
         suite.record(name, version(binary, version_number, inline))?;
     }
+    for (name, operation, wrong) in [
+        ("transfer_checked", "transfer_checked", false),
+        ("approve", "approve", false),
+        ("set_authority", "set_authority", false),
+        ("transfer_checked_wrong_authority", "transfer_checked", true),
+    ] {
+        suite.record(name, crate::native_token::spl(binary, operation, wrong))?;
+    }
+    for (name, fee) in [("token2022_transfer_fee", 2), ("token2022_wrong_fee", 1)] {
+        suite.record(name, crate::native_token::fee(binary, fee))?;
+    }
+    suite.record("v0_alt_native_transfer", crate::native_alt::run(binary))?;
+    suite.record(
+        "late_token_failure_rolls_back_delegate_approval",
+        crate::native_token::rollback(binary),
+    )?;
     suite.finish()
 }

@@ -2,6 +2,8 @@
 mod acceptance;
 mod differential;
 mod native;
+mod native_alt;
+mod native_token;
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
