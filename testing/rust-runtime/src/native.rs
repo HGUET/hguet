@@ -133,13 +133,14 @@ fn version(binary: &Path, number: u8, inline: bool) -> Result<Value> {
         )?)
     } else {
         let config = if inline {
-            v1::TransactionConfig::empty()
-                .with_priority_fee(1000)
-                .with_compute_unit_limit(200000)
-                .with_loaded_accounts_data_size_limit(65536)
-                .with_heap_size(32768)
+            v1::TransactionConfig {
+                priority_fee: Some(1000),
+                compute_unit_limit: Some(200000),
+                loaded_accounts_data_size_limit: Some(65536),
+                heap_size: Some(32768),
+            }
         } else {
-            v1::TransactionConfig::empty()
+            v1::TransactionConfig::default()
         };
         VersionedMessage::V1(v1::Message::try_compile_with_config(
             &payer.pubkey(),

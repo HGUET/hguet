@@ -27,20 +27,12 @@ fn address(label: &str) -> Address {
 }
 
 fn config(mask: u8) -> v1::TransactionConfig {
-    let mut config = v1::TransactionConfig::empty();
-    if mask & 1 != 0 {
-        config = config.with_priority_fee(1000);
+    v1::TransactionConfig {
+        priority_fee: (mask & 1 != 0).then_some(1000),
+        compute_unit_limit: (mask & 2 != 0).then_some(200000),
+        loaded_accounts_data_size_limit: (mask & 4 != 0).then_some(65536),
+        heap_size: (mask & 8 != 0).then_some(32768),
     }
-    if mask & 2 != 0 {
-        config = config.with_compute_unit_limit(200000);
-    }
-    if mask & 4 != 0 {
-        config = config.with_loaded_accounts_data_size_limit(65536);
-    }
-    if mask & 8 != 0 {
-        config = config.with_heap_size(32768);
-    }
-    config
 }
 
 pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
