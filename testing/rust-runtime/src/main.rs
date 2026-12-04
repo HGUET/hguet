@@ -67,7 +67,7 @@ fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let [suite, binary, output, parent_netns] = args.as_slice() else {
         return Err(
-            "usage: hguet-runtime-tests differential|native BINARY EVIDENCE PARENT_NETNS".into(),
+            "usage: hguet-runtime-tests differential|native|authority-runtime BINARY EVIDENCE PARENT_NETNS".into(),
         );
     };
     let current = fs::read_link("/proc/self/ns/net")?;
@@ -91,6 +91,7 @@ fn main() -> Result<()> {
     match suite.as_str() {
         "differential" => differential::run(&binary, output),
         "native" => native::run(&binary, output),
+        "authority-runtime" => native_token::authority_preview_runtime(&binary, output),
         _ => Err("unknown runtime suite".into()),
     }
 }

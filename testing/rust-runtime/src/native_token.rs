@@ -528,3 +528,136 @@ pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
         json!({"comparison":"PASS","flow_inventory":"PASS","program_inventory":"PASS","runtime_outcome":if rejected {"REJECTED"} else {"EXECUTED"},"runtime_error":rejection,"wire_amount":123,"expected_fee":expected_fee,"source_debit":if rejected {0} else {123},"destination_credit":if rejected {0} else {121},"withheld_fee":if rejected {0} else {2},"runtime_validation":"PASS","hguet_effect_coverage":"WIRE_DECLARATION_ONLY","wire_sha256":digest(&raw)}),
     )
 }
+
+
+// Separate authority preview port: preserve execution and wire declarations as
+// different kinds of evidence. These cases are a subset of the legacy suite.
+fn authority_inspect(f: &TokenFixture, binary: &Path, ix: Instruction) -> Result<Value> {
+    let tx = transaction(&f.svm, &f.owner, &[&f.owner], &[ix])?;
+    let raw = wincode::serialize(&tx)?;
+    let report = invoke(binary, &["authority", "@wire", "--offline"], &raw, 0)?;
+    eq(&report, "/message_sha256", json!(digest(&wincode::serialize(&tx.message)?)))?;
+    eq(&report, "/execution_proven", json!(false))?;
+    eq(&report, "/authorization_proven", json!(false))?;
+    eq(&report, "/signing_authorization", json!("NOT_AUTHORIZED"))?;
+    let changes = report["changes"].as_array().ok_or("missing authority changes")?;
+    require(changes.len() == 1, "wrong authority change count")?;
+    eq(&changes[0], "/instruction_index", json!(0))?;
+    eq(&changes[0], "/evidence_ref", json!("/program_report/instructions/0"))?;
+    eq(&report, "/program_report/instructions/0/instruction_index", json!(0))?;
+    Ok(report)
+}
+
+fn authority_execute(f: &mut TokenFixture, binary: &Path, ix: Instruction) -> Result<Value> {
+    let report = authority_inspect(f, binary, ix.clone())?;
+    let tx = transaction(&f.svm, &f.owner, &[&f.owner], &[ix])?;
+    execute(&mut f.svm, tx, None)?;
+    Ok(report)
+}
+
+fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
+    let mut f = TokenFixture::new()?;
+    let auth = authority(f.owner.pubkey());
+    match case {
+        "runtime_delegate_revoke" => {
+            let approve = f.approve(200);
+            let report = authority_execute(&mut f, binary, approve)?;
+            eq(&report, "/changes/0/declared_delegate_limit_raw", json!("200"))?;
+            let approved = state(&f.svm, &f.source)?;
+            require(
+                approved.delegate == COption::Some(f.delegate.pubkey())
+                    && approved.delegated_amount == 200
+                    && approved.amount == 1000,
+                "unexpected approval state",
+            )?;
+            let revoke = instruction(f.program, vec![5], vec![w(f.source), auth]);
+            let report = authority_execute(&mut f, binary, revoke)?;
+            eq(&report, "/changes/0/action", json!("revoke_delegate"))?;
+            let revoked = state(&f.svm, &f.source)?;
+            require(
+                revoked.delegate == COption::None
+                    && revoked.delegated_amount == 0
+                    && revoked.amount == 1000,
+                "revoke did not clear the delegation",
+            )?;
+        }
+        "runtime_freeze_thaw" => {
+            let mut mint = Mint::unpack(&data(&f.svm, &f.mint)?)?;
+            mint.freeze_authority = COption::Some(f.owner.pubkey());
+            let mut raw = vec![0; Mint::LEN];
+            Mint::pack(mint, &mut raw)?;
+            f.svm.set_account(f.mint, account(f.program, raw))?;
+            for (opcode, action, expected) in [
+                (10, "freeze", AccountState::Frozen),
+                (11, "thaw", AccountState::Initialized),
+            ] {
+                let ix = instruction(
+                    f.program,
+                    vec![opcode],
+                    vec![w(f.source), r(f.mint), auth.clone()],
+                );
+                let report = authority_execute(&mut f, binary, ix)?;
+                eq(&report, "/changes/0/action", json!(action))?;
+                eq(&report, "/changes/0/control_scope", json!("token_account_state"))?;
+                let token = state(&f.svm, &f.source)?;
+                require(
+                    token.state == expected && token.amount == 1000,
+                    "unexpected freeze/thaw state",
+                )?;
+            }
+        }
+        "runtime_mint_authority_removal" => {
+            let ix = instruction(f.program, vec![6, 0, 0], vec![w(f.mint), auth]);
+            let report = authority_execute(&mut f, binary, ix)?;
+            eq(&report, "/changes/0/control_scope", json!("mint_authority"))?;
+            eq(&report, "/changes/0/action", json!("request_authority_removal"))?;
+            eq(&report, "/changes/0/proposed_authority", Value::Null)?;
+            let mint = Mint::unpack(&data(&f.svm, &f.mint)?)?;
+            require(mint.mint_authority == COption::None, "mint authority persisted")?;
+            require(mint.supply == 1000, "mint supply unexpectedly changed")?;
+        }
+        "runtime_close_empty_token_account" => {
+            require(state(&f.svm, &f.destination)?.amount == 0, "account not empty")?;
+            let recipient = f.owner.pubkey();
+            let ix = instruction(
+                f.program,
+                vec![9],
+                vec![w(f.destination), w(recipient), auth],
+            );
+            let report = authority_execute(&mut f, binary, ix)?;
+            eq(&report, "/changes/0/action", json!("close_account"))?;
+            eq(&report, "/changes/0/recipient", json!(recipient.to_string()))?;
+            require(
+                f.svm.get_account(&f.destination).is_none_or(|a| a.lamports == 0),
+                "closed account retained lamports",
+            )?;
+        }
+        _ => return Err("unknown authority runtime case".into()),
+    }
+    Ok(json!({"comparison":"PASS","runtime":"EXECUTED","wire_evidence":"PASS"}))
+}
+
+pub(crate) fn authority_preview_runtime(binary: &Path, path: &Path) -> Result<()> {
+    let names = [
+        "runtime_delegate_revoke",
+        "runtime_freeze_thaw",
+        "runtime_mint_authority_removal",
+        "runtime_close_empty_token_account",
+    ];
+    let mut suite = crate::acceptance::Suite::new(
+        path,
+        &names.map(str::to_owned),
+        json!({
+            "schema_version":1,
+            "scope":"authority preview runtime subset only",
+            "legacy_suite_complete":false,
+            "schema_validation_performed":false,
+            "litesvm":"0.15.2",
+            "binary_sha256":digest(&std::fs::read(binary)?)
+        }),
+    )?;
+    for name in names {
+        suite.record(name, authority_runtime(binary, name))?;
+    }
+    suite.finish()
+}
