@@ -1,5 +1,6 @@
 //! Independent, offline SDK and local runtime comparisons. Not a shipping crate.
 mod acceptance;
+mod alt_lifecycle;
 mod differential;
 mod native;
 mod native_alt;
@@ -71,7 +72,7 @@ fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let [suite, binary, output, parent_netns, extra @ ..] = args.as_slice() else {
         return Err(
-            "usage: hguet-runtime-tests differential|native|authority-runtime|token2022-extensions BINARY EVIDENCE PARENT_NETNS [VALIDATOR]".into(),
+            "usage: hguet-runtime-tests differential|native|authority-runtime|token2022-extensions|alt-lifecycle BINARY EVIDENCE PARENT_NETNS [VALIDATOR]".into(),
         );
     };
     let current = fs::read_link("/proc/self/ns/net")?;
@@ -95,6 +96,7 @@ fn main() -> Result<()> {
     match suite.as_str() {
         "differential" if extra.is_empty() => differential::run(&binary, output),
         "native" if extra.is_empty() => native::run(&binary, output),
+        "alt-lifecycle" if extra.is_empty() => alt_lifecycle::run(&binary, output),
         "token2022-extensions" if extra.is_empty() => {
             native_token::extensions::run(&binary, output)
         }

@@ -17,3 +17,5 @@ The separate `authority-runtime` command now covers all seven original case IDs:
 See [dependency findings](DEPENDENCIES.md) for the actual isolated graph blockers.
 
 The `token2022-extensions` suite ports all four original groups: permanent delegate, transfer-hook configuration (not hook CPI), fee harvest/withdraw/update lifecycle, and nontransferable rejection. It compares actual local state before/after rejection and actual offline `report` declarations using the same SDK-signed bytes. Source parity is not execution qualification; retain the Python oracle until confirmed.
+
+Authority Preview passed all seven cases with independent schema checks at 87d49c8 ([run](https://github.com/HGUET/hguet/actions/runs/47455352776)); its dependency audit remains failed. The new `alt-lifecycle` command ports both original groups, using SDK constructors, controlled SlotHashes and actual account state. Its exact locked compilation and execution remain unqualified. Four SDK crates already present in the lock are now direct runtime dependencies; Cargo must verify the minimal lock-edge update. No production graph change.
