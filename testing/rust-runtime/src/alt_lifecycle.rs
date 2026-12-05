@@ -43,7 +43,8 @@ impl<'a> Runtime<'a> {
             counter: 0,
         };
         for key in [rt.owner.pubkey(), rt.other.pubkey(), rt.recipient] {
-            rt.svm.airdrop(&key, 100_000_000)
+            rt.svm
+                .airdrop(&key, 100_000_000)
                 .map_err(|e| format!("{e:?}"))?;
         }
         rt.slot(100, &[99, 98])?;
@@ -72,9 +73,7 @@ impl<'a> Runtime<'a> {
         let program: Address = ALT.parse()?;
         let raw = &account.data;
         require(
-            account.owner == program
-                && raw.len() >= 56
-                && (raw.len() - 56).is_multiple_of(32),
+            account.owner == program && raw.len() >= 56 && (raw.len() - 56).is_multiple_of(32),
             "invalid ALT owner or size",
         )?;
         require(
@@ -151,7 +150,11 @@ impl<'a> Runtime<'a> {
         eq(&changes[0], "/target", json!(table.to_string()))?;
         eq(&changes[0], "/control_scope", json!("lookup_table"))?;
         eq(&report, "/wire/flows", json!([]))?;
-        eq(&report, "/wire/unquantified_instruction_indices", json!([1]))?;
+        eq(
+            &report,
+            "/wire/unquantified_instruction_indices",
+            json!([1]),
+        )?;
         let outcome = self.svm.send_transaction(tx);
         let runtime_error = if let Some(expected) = error {
             let failure = outcome.err().ok_or("unexpected ALT success")?;
@@ -204,7 +207,14 @@ impl<'a> Runtime<'a> {
         };
         let expected: Vec<_> = addresses.iter().map(ToString::to_string).collect();
         let ix = extend_lookup_table(table, auth, Some(owner), addresses);
-        let evidence = self.mutate(ix, table, "extend_lookup_table", "extend", other_signs, error)?;
+        let evidence = self.mutate(
+            ix,
+            table,
+            "extend_lookup_table",
+            "extend",
+            other_signs,
+            error,
+        )?;
         eq(&evidence, "/declaration/new_addresses", json!(expected))?;
         Ok(evidence)
     }
@@ -232,7 +242,11 @@ impl<'a> Runtime<'a> {
         require(message.address_table_lookups.len() == 1, "missing lookup")?;
         let tx = VersionedTransaction::try_new(VersionedMessage::V0(message), &[&self.owner])?;
         let (report, wire_sha256) = self.inspect(&tx)?;
-        eq(&report, "/wire/flows/0/amount_raw", json!(amount.to_string()))?;
+        eq(
+            &report,
+            "/wire/flows/0/amount_raw",
+            json!(amount.to_string()),
+        )?;
         eq(&report, "/wire/flows/0/to/address", Value::Null)?;
         eq(
             &report,
@@ -240,7 +254,9 @@ impl<'a> Runtime<'a> {
             json!([1]),
         )?;
         let before = self.balance()?;
-        self.svm.send_transaction(tx).map_err(|e| format!("{e:?}"))?;
+        self.svm
+            .send_transaction(tx)
+            .map_err(|e| format!("{e:?}"))?;
         require(
             self.balance()?.checked_sub(before) == Some(amount),
             "wrong lookup transfer balance",
@@ -252,7 +268,9 @@ impl<'a> Runtime<'a> {
     }
 
     fn balance(&self) -> Result<u64> {
-        self.svm.get_balance(&self.recipient).ok_or_else(|| "missing recipient".into())
+        self.svm
+            .get_balance(&self.recipient)
+            .ok_or_else(|| "missing recipient".into())
     }
 }
 
@@ -360,7 +378,14 @@ fn close_branch(binary: &Path) -> Result<Value> {
     let history: Vec<_> = (103..=614).rev().collect();
     rt.slot(615, &history)?;
     let before = rt.balance()?;
-    let closed = rt.mutate(close, table, "close_lookup_table", "close_account", false, None)?;
+    let closed = rt.mutate(
+        close,
+        table,
+        "close_lookup_table",
+        "close_account",
+        false,
+        None,
+    )?;
     require(
         rt.svm
             .get_account(&table)
@@ -372,7 +397,11 @@ fn close_branch(binary: &Path) -> Result<Value> {
         rt.balance()?.checked_sub(before) == Some(rent),
         "wrong close recipient credit",
     )?;
-    eq(&closed, "/authority_change/recipient", json!(rt.recipient.to_string()))?;
+    eq(
+        &closed,
+        "/authority_change/recipient",
+        json!(rt.recipient.to_string()),
+    )?;
     Ok(json!({
         "created":created,"extended":extended,"denied_active":denied_active,
         "deactivated":deactivated,"deactivated_state":state,
