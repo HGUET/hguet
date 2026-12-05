@@ -134,7 +134,7 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
                 wincode::serialize(&decoded)? == raw,
                 "SDK roundtrip mismatch",
             )?;
-            let report = invoke(binary, &["report", "@wire", "--offline"], &raw, 0)?;
+            let report = invoke(binary, &["report", "-", "--offline"], &raw, 0)?;
             let msg_hash = digest(&wincode::serialize(&msg)?);
             for (p, v) in [
                 ("/signing_authorization", json!("NOT_AUTHORIZED")),
@@ -159,7 +159,7 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
                 &[
                     "diff",
                     path.to_str().ok_or("non-UTF8 path")?,
-                    "@wire",
+                    "-",
                     "--offline",
                 ],
                 &raw,
@@ -224,7 +224,7 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
             ("trailing", [raw.as_slice(), &[0]].concat()),
         ] {
             let outcome = (|| -> Result<Value> {
-                let report = invoke(binary, &["report", "@wire", "--offline"], &bad, 40)?;
+                let report = invoke(binary, &["report", "-", "--offline"], &bad, 40)?;
                 eq(&report, "/kind", json!("hguet_report_error"))?;
                 eq(&report, "/signing_authorization", json!("NOT_AUTHORIZED"))?;
                 Ok(json!({"comparison":"PASS","kind":"STRUCTURALLY_INVALID","exit_code":40}))

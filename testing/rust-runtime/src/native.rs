@@ -1,6 +1,7 @@
 //! Initial actual LiteSVM cases: native caps, rollback and transaction versions.
 //! Ephemeral test-only keypairs, no RPC client or network access.
 use crate::{acceptance::Suite, digest, eq, invoke, require, Result};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use litesvm::LiteSVM;
 use serde_json::{json, Value};
 use solana_address::Address;
@@ -45,7 +46,25 @@ fn run_native(binary: &Path, amounts: &[u64], rejection: Option<u8>) -> Result<V
     let report = if rollback {
         invoke(binary, &["report", "@wire", "--offline"], &raw, 0)?
     } else {
-        invoke(
+        let encoded = STANDARD.encode(&raw);
+        let code = if total > 500 { 20 } else { 30 };
+        let report = invoke(
+            binary,
+            &[
+                "check",
+                "@wire",
+                "--encoding",
+                "base64",
+                "--network",
+                "devnet",
+                "--policy",
+                policy_arg,
+                "--report-v2",
+            ],
+            encoded.as_bytes(),
+            code,
+        )?;
+        let binary_report = invoke(
             binary,
             &[
                 "check",
@@ -57,8 +76,22 @@ fn run_native(binary: &Path, amounts: &[u64], rejection: Option<u8>) -> Result<V
                 "--report-v2",
             ],
             &raw,
-            if total > 500 { 20 } else { 30 },
-        )?
+            code,
+        )?;
+        for pointer in [
+            "/effects",
+            "/evidence/inspection/message_sha256",
+            "/policy_compliance",
+            "/signing_authorization",
+            "/evidence/verdict/decision",
+        ] {
+            require(
+                report.pointer(pointer).is_some()
+                    && report.pointer(pointer) == binary_report.pointer(pointer),
+                format!("Base64/binary parity mismatch at {pointer}"),
+            )?;
+        }
+        report
     };
     eq(&report, "/signing_authorization", json!("NOT_AUTHORIZED"))?;
     if rollback {
@@ -115,6 +148,16 @@ fn run_native(binary: &Path, amounts: &[u64], rejection: Option<u8>) -> Result<V
 }
 
 fn version(binary: &Path, number: u8, inline: bool) -> Result<Value> {
+    if number == 1 {
+        let encoded = include_str!("../../../tests/fixtures/v1-system-transfer.base64");
+        let raw = STANDARD.decode(encoded.trim())?;
+        let decoded: VersionedTransaction = wincode::deserialize(&raw)?;
+        require(
+            matches!(&decoded.message, VersionedMessage::V1(_))
+                && wincode::serialize(&decoded)? == raw,
+            "committed v1 fixture SDK roundtrip failed",
+        )?;
+    }
     let mut svm = LiteSVM::new();
     let payer = Keypair::new();
     let receiver = Address::new_unique();

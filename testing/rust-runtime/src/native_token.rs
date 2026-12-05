@@ -220,7 +220,8 @@ pub(crate) fn spl(binary: &Path, operation: &str, wrong: bool) -> Result<Value> 
     if wrong {
         require(
             data(&f.svm, &f.source)? == before
-                && data(&f.svm, &f.destination)? == destination_before,
+                && data(&f.svm, &f.destination)? == destination_before
+                && destination.amount == 0,
             "rejected transfer mutated state",
         )?;
     } else {
