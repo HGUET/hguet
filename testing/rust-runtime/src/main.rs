@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use std::error::Error;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -43,15 +43,19 @@ fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value>
     let path = dir.path().join("transaction.bin");
     fs::write(&path, wire)?;
     let path_arg = path.to_str().ok_or("non-UTF8 fixture path")?;
-    let output = Command::new("timeout")
+    let mut command = Command::new("timeout");
+    command
         .args(["--kill-after=2s", "20s"])
         .arg(binary)
         .args(
             args.iter()
                 .map(|arg| if *arg == "@wire" { path_arg } else { arg }),
         )
-        .current_dir(dir.path())
-        .output()?;
+        .current_dir(dir.path());
+    if args.contains(&"-") {
+        command.stdin(Stdio::from(fs::File::open(&path)?));
+    }
+    let output = command.output()?;
     require(
         output.status.code() == Some(code),
         format!(
@@ -65,9 +69,9 @@ fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value>
 
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    let [suite, binary, output, parent_netns] = args.as_slice() else {
+    let [suite, binary, output, parent_netns, extra @ ..] = args.as_slice() else {
         return Err(
-            "usage: hguet-runtime-tests differential|native|authority-runtime BINARY EVIDENCE PARENT_NETNS".into(),
+            "usage: hguet-runtime-tests differential|native|authority-runtime BINARY EVIDENCE PARENT_NETNS [VALIDATOR]".into(),
         );
     };
     let current = fs::read_link("/proc/self/ns/net")?;
@@ -89,9 +93,12 @@ fn main() -> Result<()> {
     let binary = Path::new(binary).canonicalize()?;
     let output = Path::new(output);
     match suite.as_str() {
-        "differential" => differential::run(&binary, output),
-        "native" => native::run(&binary, output),
-        "authority-runtime" => native_token::authority_preview_runtime(&binary, output),
+        "differential" if extra.is_empty() => differential::run(&binary, output),
+        "native" if extra.is_empty() => native::run(&binary, output),
+        "authority-runtime" if extra.len() == 1 => {
+            let validator = Path::new(&extra[0]).canonicalize()?;
+            native_token::authority_preview_runtime(&binary, output, &validator)
+        }
         _ => Err("unknown runtime suite".into()),
     }
 }

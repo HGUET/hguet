@@ -10,6 +10,7 @@ Commands after lock acceptance:
 ```sh
 cargo test --locked --manifest-path tools/validation/Cargo.toml
 cargo run --locked --manifest-path tools/validation/Cargo.toml -- contracts
+cargo run --locked --manifest-path tools/validation/Cargo.toml -- authority-report REPORT_JSON
 cargo run --locked --manifest-path tools/validation/Cargo.toml -- workflows
 cargo run --locked --manifest-path tools/validation/Cargo.toml -- sbom EVIDENCE SCHEMAS
 ```
@@ -17,3 +18,5 @@ cargo run --locked --manifest-path tools/validation/Cargo.toml -- sbom EVIDENCE 
 The `cli-fixtures BINARY EVIDENCE` command runs the actual offline CLI, verifies eight inspect/check reports (including rejection of a wrong issuer pin), rejects forged approval fields, a prohibited offline/RPC combination and the removed command. `cli-smoke` validates seven already captured report files. The native validation workflow exercises the real binary inside an isolated network namespace before replacing the old checkers.
 
 Release CI retrieves the three official CycloneDX resources using curl with a pinned revision and expected SHA-256 digests, then validates the exact nine-document inventory with Rust. No Python schema environment remains.
+
+The authority-report command uses locally resolved authority and programs Draft 2020-12 schemas and rejects forged authorization. The native runtime invokes it for every authority CLI output, including error reports. It does not import the product or runtime graph.

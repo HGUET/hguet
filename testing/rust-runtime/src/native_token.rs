@@ -529,12 +529,30 @@ pub(crate) fn fee(binary: &Path, expected_fee: u64) -> Result<Value> {
     )
 }
 
-// Separate authority preview port: preserve execution and wire declarations as
-// different kinds of evidence. These cases are a subset of the legacy suite.
-fn authority_inspect(f: &TokenFixture, binary: &Path, ix: Instruction) -> Result<Value> {
-    let tx = transaction(&f.svm, &f.owner, &[&f.owner], &[ix])?;
-    let raw = wincode::serialize(&tx)?;
-    let report = invoke(binary, &["authority", "@wire", "--offline"], &raw, 0)?;
+// Verify each actual response independently, with the original local schema.
+fn authority_schema(validator: &Path, report: &Value) -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("authority.json");
+    std::fs::write(&path, serde_json::to_vec(report)?)?;
+    let result = std::process::Command::new("timeout")
+        .args(["--kill-after=2s", "20s"])
+        .arg(validator)
+        .arg("authority-report")
+        .arg(&path)
+        .output()?;
+    require(
+        result.status.success(),
+        format!(
+            "authority schema validation failed: {}",
+            String::from_utf8_lossy(&result.stderr)
+        ),
+    )
+}
+
+fn authority_report(binary: &Path, validator: &Path, tx: &VersionedTransaction) -> Result<Value> {
+    let raw = wincode::serialize(tx)?;
+    let report = invoke(binary, &["authority", "-", "--offline"], &raw, 0)?;
+    authority_schema(validator, &report)?;
     eq(
         &report,
         "/message_sha256",
@@ -546,35 +564,48 @@ fn authority_inspect(f: &TokenFixture, binary: &Path, ix: Instruction) -> Result
     let changes = report["changes"]
         .as_array()
         .ok_or("missing authority changes")?;
-    require(changes.len() == 1, "wrong authority change count")?;
-    eq(&changes[0], "/instruction_index", json!(0))?;
-    eq(
-        &changes[0],
-        "/evidence_ref",
-        json!("/program_report/instructions/0"),
-    )?;
-    eq(
-        &report,
-        "/program_report/instructions/0/instruction_index",
-        json!(0),
-    )?;
+    for change in changes {
+        let index = change["instruction_index"]
+            .as_u64()
+            .ok_or("missing instruction index")?;
+        eq(
+            change,
+            "/evidence_ref",
+            json!(format!("/program_report/instructions/{index}")),
+        )?;
+        eq(
+            &report,
+            &format!("/program_report/instructions/{index}/instruction_index"),
+            json!(index),
+        )?;
+    }
     Ok(report)
 }
 
-fn authority_execute(f: &mut TokenFixture, binary: &Path, ix: Instruction) -> Result<Value> {
-    let report = authority_inspect(f, binary, ix.clone())?;
+fn authority_execute(
+    f: &mut TokenFixture,
+    binary: &Path,
+    validator: &Path,
+    ix: Instruction,
+) -> Result<Value> {
     let tx = transaction(&f.svm, &f.owner, &[&f.owner], &[ix])?;
+    let report = authority_report(binary, validator, &tx)?;
+    require(
+        report["changes"].as_array().is_some_and(|c| c.len() == 1),
+        "wrong authority change count",
+    )?;
+    eq(&report, "/changes/0/instruction_index", json!(0))?;
     execute(&mut f.svm, tx, None)?;
     Ok(report)
 }
 
-fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
+fn authority_runtime(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
     let mut f = TokenFixture::new()?;
     let auth = authority(f.owner.pubkey());
     match case {
         "runtime_delegate_revoke" => {
             let approve = f.approve(200);
-            let report = authority_execute(&mut f, binary, approve)?;
+            let report = authority_execute(&mut f, binary, validator, approve)?;
             eq(
                 &report,
                 "/changes/0/declared_delegate_limit_raw",
@@ -588,7 +619,7 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
                 "unexpected approval state",
             )?;
             let revoke = instruction(f.program, vec![5], vec![w(f.source), auth]);
-            let report = authority_execute(&mut f, binary, revoke)?;
+            let report = authority_execute(&mut f, binary, validator, revoke)?;
             eq(&report, "/changes/0/action", json!("revoke_delegate"))?;
             let revoked = state(&f.svm, &f.source)?;
             require(
@@ -613,7 +644,7 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
                     vec![opcode],
                     vec![w(f.source), r(f.mint), auth.clone()],
                 );
-                let report = authority_execute(&mut f, binary, ix)?;
+                let report = authority_execute(&mut f, binary, validator, ix)?;
                 eq(&report, "/changes/0/action", json!(action))?;
                 eq(
                     &report,
@@ -629,7 +660,7 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
         }
         "runtime_mint_authority_removal" => {
             let ix = instruction(f.program, vec![6, 0, 0], vec![w(f.mint), auth]);
-            let report = authority_execute(&mut f, binary, ix)?;
+            let report = authority_execute(&mut f, binary, validator, ix)?;
             eq(&report, "/changes/0/control_scope", json!("mint_authority"))?;
             eq(
                 &report,
@@ -655,7 +686,7 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
                 vec![9],
                 vec![w(f.destination), w(recipient), auth],
             );
-            let report = authority_execute(&mut f, binary, ix)?;
+            let report = authority_execute(&mut f, binary, validator, ix)?;
             eq(&report, "/changes/0/action", json!("close_account"))?;
             eq(
                 &report,
@@ -671,30 +702,125 @@ fn authority_runtime(binary: &Path, case: &str) -> Result<Value> {
         }
         _ => return Err("unknown authority runtime case".into()),
     }
-    Ok(json!({"comparison":"PASS","runtime":"EXECUTED","wire_evidence":"PASS"}))
+    Ok(json!({"comparison":"PASS","runtime":"EXECUTED","wire_evidence":"PASS","schema":"PASS"}))
 }
 
-pub(crate) fn authority_preview_runtime(binary: &Path, path: &Path) -> Result<()> {
+fn authority_declarations(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
+    if case == "versioned_errors" {
+        for args in [&["authority", "-", "--offline"][..], &["authority", "-"][..]] {
+            let report = invoke(binary, args, &[0xff], 40)?;
+            authority_schema(validator, &report)?;
+        }
+        return Ok(json!({"comparison":"PASS","runtime":"NOT_RUN","schema":"PASS"}));
+    }
+    let f = TokenFixture::new()?;
+    let auth = authority(f.owner.pubkey());
+    let proposed = Address::new_unique();
+    let hook = Address::new_unique();
+    let delegate = f.delegate.pubkey();
+    let token2022: Address = TOKEN_2022.parse()?;
+    let instructions = match case {
+        "sdk_control_scope_and_unknowns" => vec![
+            instruction(
+                f.program,
+                [vec![6, 1, 1], proposed.as_ref().to_vec()].concat(),
+                vec![w(f.mint), auth.clone()],
+            ),
+            instruction(
+                f.program,
+                [vec![6, 255, 1], proposed.as_ref().to_vec()].concat(),
+                vec![w(f.mint), auth.clone()],
+            ),
+            instruction(f.program, vec![6, 1, 1], vec![w(f.mint), auth.clone()]),
+            instruction(
+                token2022,
+                [vec![35], delegate.as_ref().to_vec()].concat(),
+                vec![w(f.mint)],
+            ),
+            instruction(
+                token2022,
+                [vec![36, 1], hook.as_ref().to_vec()].concat(),
+                vec![w(f.mint), auth],
+            ),
+            instruction(token2022, vec![27, 0], vec![w(f.mint)]),
+        ],
+        "ordered_approvals_not_summed" => vec![
+            f.approve(200),
+            instruction(
+                f.program,
+                amount_data(4, 10),
+                vec![w(f.source), r(proposed), auth.clone()],
+            ),
+            instruction(f.program, vec![5], vec![w(f.source), auth]),
+        ],
+        _ => return Err("unknown authority declaration case".into()),
+    };
+    let tx = transaction(&f.svm, &f.owner, &[&f.owner], &instructions)?;
+    let report = authority_report(binary, validator, &tx)?;
+    let changes = report["changes"].as_array().ok_or("missing changes")?;
+    if case == "sdk_control_scope_and_unknowns" {
+        let indices: Vec<_> = changes.iter().map(|e| &e["instruction_index"]).collect();
+        require(json!(indices) == json!([0, 1, 3, 4]), "wrong change indices")?;
+        for (pointer, value) in [
+            ("/changes/0/control_scope", json!("freeze_authority")),
+            ("/changes/1/control_scope", json!("unclassified_authority_type")),
+            ("/changes/1/authority_type_raw", json!(255)),
+            ("/changes/2/control_scope", json!("mint_permanent_delegate")),
+            ("/changes/2/proposed_authority", json!(delegate.to_string())),
+            ("/changes/3/control_scope", json!("mint_transfer_hook")),
+            ("/changes/3/proposed_hook_program", json!(hook.to_string())),
+            ("/unclassified_instruction_indices", json!([1, 2, 5])),
+        ] {
+            eq(&report, pointer, value)?;
+        }
+    } else {
+        let limits: Vec<_> = changes
+            .iter()
+            .map(|e| &e["declared_delegate_limit_raw"])
+            .collect();
+        let actions: Vec<_> = changes.iter().map(|e| &e["action"]).collect();
+        require(
+            json!(limits) == json!(["200", "10", null]),
+            "delegate limits were not preserved in order",
+        )?;
+        require(
+            json!(actions) == json!(["set_delegate", "set_delegate", "revoke_delegate"]),
+            "wrong ordered actions",
+        )?;
+    }
+    Ok(json!({"comparison":"PASS","runtime":"NOT_RUN","schema":"PASS"}))
+}
+
+pub(crate) fn authority_preview_runtime(binary: &Path, path: &Path, validator: &Path) -> Result<()> {
     let names = [
         "runtime_delegate_revoke",
         "runtime_freeze_thaw",
         "runtime_mint_authority_removal",
         "runtime_close_empty_token_account",
+        "sdk_control_scope_and_unknowns",
+        "ordered_approvals_not_summed",
+        "versioned_errors",
     ];
     let mut suite = crate::acceptance::Suite::new(
         path,
         &names.map(str::to_owned),
         json!({
             "schema_version":1,
-            "scope":"authority preview runtime subset only",
-            "legacy_suite_complete":false,
-            "schema_validation_performed":false,
+            "scope":"all seven authority preview cases; four actual runtime cases",
+            "legacy_case_inventory_complete":true,
+            "schema_validation_required":true,
             "litesvm":"0.15.2",
-            "binary_sha256":digest(&std::fs::read(binary)?)
+            "binary_sha256":digest(&std::fs::read(binary)?),
+            "validator_sha256":digest(&std::fs::read(validator)?)
         }),
     )?;
     for name in names {
-        suite.record(name, authority_runtime(binary, name))?;
+        let result = if name.starts_with("runtime_") {
+            authority_runtime(binary, validator, name)
+        } else {
+            authority_declarations(binary, validator, name)
+        };
+        suite.record(name, result)?;
     }
     suite.finish()
 }

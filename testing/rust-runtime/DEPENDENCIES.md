@@ -1,0 +1,27 @@
+# Independent runtime dependency blockers
+
+The separate development-only graph audit on [6390029](https://github.com/HGUET/hguet/actions/runs/47452480094) reports five vulnerabilities and six warnings. The product supply-chain workflow passed on that same source; do not conflate these graphs.
+
+The following immediate parents are derived from the committed runtime Cargo.lock. They identify actual dependency edges, not reachability or exploitability.
+
+| Dependency | Advisory | Immediate parent / remediation boundary |
+| --- | --- | --- |
+| crypto-bigint 0.5.5 | RUSTSEC-2026-0387 | elliptic-curve 0.13.8 -> k256 0.13.4 -> solana-secp256k1-program 3.0.1 -> agave-precompiles 4.1.2 |
+| curve25519-dalek 3.2.0 | RUSTSEC-2026-0620, RUSTSEC-2024-0344 | ed25519-dalek 1.0.1 -> agave-precompiles 4.1.2 |
+| curve25519-dalek 4.1.3 | RUSTSEC-2026-0620 | ed25519-dalek 2.2.0, solana-address 2.6.1, solana-curve25519 4.0.1, solana-zk-sdk 5.0.1 |
+| ed25519-dalek 1.0.1 | RUSTSEC-2022-0093 | agave-precompiles 4.1.2 |
+| rand 0.7.3 | RUSTSEC-2026-0097 (unsound warning) | ed25519-dalek 1.0.1 |
+| ansi_term 0.12.1 | RUSTSEC-2021-0139 (unmaintained) | litesvm 0.15.2 |
+| bincode 1.3.3 | RUSTSEC-2025-0141 (unmaintained) | numerous Agave/Solana crates, including agave-precompiles |
+| derivative 2.2.0 | RUSTSEC-2024-0388 (unmaintained) | ark-ec, ark-ff and ark-poly 0.4.2 |
+| libsecp256k1 0.7.2 | RUSTSEC-2025-0161 (unmaintained) | agave-precompiles and solana-syscalls 4.1.2 |
+| paste 1.0.15 | RUSTSEC-2024-0436 (unmaintained) | ark-ff 0.4.2 and 0.5.0 |
+
+## Remediation plan
+
+1. Check compatible upstream LiteSVM, Agave and Solana SDK releases together, including precompile, ZK and address crates. A direct leaf version bump cannot satisfy incompatible upstream semver constraints. Do not edit registry versions/checksums by hand.
+2. Generate a candidate lock with Cargo in a separate validation checkout; check the exact inverse dependency graph and compare dependency/license/source audit evidence. Keep the known-compatible graph until a replacement is demonstrated.
+3. Re-run independent SDK wire differential, actual local state transitions, rollback, v1, ALT and all preview properties; compare case IDs and semantic outcomes. Keep independent test expectations and network isolation.
+4. If no compatible upstream release resolves all findings, document the blocker and assess a separately maintained runtime oracle only with equivalent independent semantics. Never substitute HGUET itself as its own runtime oracle.
+
+No ignored advisories, warning exceptions or production dependency changes are introduced by this document. The strict audit remains a failing release gate until genuinely resolved. Do not remove the retained legacy oracle solely on the basis of source migration.

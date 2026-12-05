@@ -13,7 +13,7 @@ The committed [remaining inventory](../../../testing/rust-migration-remaining.tx
 ## Work packages
 
 1. Native foundation: dev_tools, seed materialization, version/boundary checks, catalogue, performance runner and local distribution checks exist in source. Preserve actual behavior, raw samples and watchdog/failure semantics.
-2. Independent runtime: separate locked SDK/LiteSVM workspace, 120 differential and 15 core case IDs. Four authority execution cases are coded and wired into the native workflow; exact-source qualification remains required. Finish authority contracts, extensions, ALT lifecycle, runtime errors and report/lab/HTML previews; verify exact IDs and independent properties before switching callers.
+2. Independent runtime: separate locked SDK/LiteSVM workspace, 120 differential and 15 core case IDs. All seven authority cases and independent schema checks are ported in source and wired into the native workflow; exact-source qualification remains required. Finish extensions, ALT lifecycle, runtime errors and report/lab/HTML previews; verify exact IDs and independent properties before switching callers.
 3. Historical/Agave: port public read-only smoke and local validator without weakening production HTTPS/genesis boundaries. Keep exact numeric values, independent expectations and explicit unavailable results.
 4. Contracts/benchmark: separate native validation workspace is present; finish scenario generator, mocks, scorer and framework. Preserve property denominators and retained negative cases.
 5. Release tooling: migrate retained packaging, binary dependency and supply-chain scripts; preserve exact hashes, pinned local schemas, licensing, provenance and reproducibility.
@@ -22,7 +22,7 @@ The committed [remaining inventory](../../../testing/rust-migration-remaining.tx
 
 ## Current blockers
 
-See [engineering baseline](ALPHA_CANDIDATE.md). Formatting corrections and authority workflow wiring are committed; inspect actual execution and native graph audit evidence, then remediate actual dependency issues. Prior runtime success is not a current supply-chain pass.
+See [engineering baseline](ALPHA_CANDIDATE.md). Formatting corrections after signer removal are committed. The independent graph's actual advisories and parent chains are documented in [dependency findings](../../../testing/rust-runtime/DEPENDENCIES.md). Resolve them without weakening the oracle or audit gate. Prior runtime success is not a current supply-chain pass.
 
 ## Verification rules
 

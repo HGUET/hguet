@@ -1,4 +1,5 @@
 //! Independent, non-shipping validation tools.
+mod authority;
 mod contracts;
 mod reports;
 mod sbom;
@@ -26,6 +27,9 @@ fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     match args.as_slice() {
         [cmd] if cmd == "contracts" => contracts::run(&root()),
+        [cmd, report] if cmd == "authority-report" => {
+            authority::run(&root(), Path::new(report))
+        }
         [cmd] if cmd == "workflows" => workflows::run(&root()),
         [cmd] if cmd == "no-signing" => signing_guard::run(&root()),
         [cmd, files @ ..] if cmd == "cli-smoke" => reports::cli_files(&root(), files),
@@ -35,6 +39,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation contracts | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation contracts | authority-report JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

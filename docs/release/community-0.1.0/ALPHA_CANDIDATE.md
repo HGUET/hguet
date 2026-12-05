@@ -1,19 +1,22 @@
 # Engineering baseline — 0.1.0-alpha.1
 
-**Unreleased. Not an approved candidate.** Documentation follows a repository review of source commit [135de9d](https://github.com/HGUET/hguet/commit/135de9dc7d539b68eb2d3995c50852812a86bb3d). Record fresh exact-source results before qualification.
+**Unreleased. Not an approved candidate.** Qualify the exact candidate source and artifacts.
 
-Observed baseline (2026-12-05 UTC+01):
+Observed source: [6390029](https://github.com/HGUET/hguet/commit/63900290245f35c9f04c5affa6891616db486e78), after complete signer source removal.
 
-| Source | Check | Observation |
-| --- | --- | --- |
-| 135de9d | [Legacy runtime](https://github.com/HGUET/hguet/actions/runs/47444560804) | Workflow success |
-| 135de9d | [Native runtime](https://github.com/HGUET/hguet/actions/runs/47444560864) | Failed at fmt; later build/execution/audit steps skipped |
-| 79108b9 | [Native runtime](https://github.com/HGUET/hguet/actions/runs/47437462630) | Build and 120 SDK/15 core execution cases passed their step; separate dependency audit failed |
-| 79108b9 | [Supply chain](https://github.com/HGUET/hguet/actions/runs/47437462770) | Success for that source, not a pass of native runtime graph |
-| d16457a | [Performance](https://github.com/HGUET/hguet/actions/runs/47434516749) / [ASan fuzz](https://github.com/HGUET/hguet/actions/runs/47434516429) | Success on older source only |
+| Check | Observation |
+| --- | --- |
+| [Supply chain and SBOM](https://github.com/HGUET/hguet/actions/runs/47452480130) | PASS |
+| [Distribution](https://github.com/HGUET/hguet/actions/runs/47452480134) | PASS |
+| [Fuzzing](https://github.com/HGUET/hguet/actions/runs/47452480108) | PASS |
+| [Performance](https://github.com/HGUET/hguet/actions/runs/47452480167) | PASS |
+| [Public historical smoke](https://github.com/HGUET/hguet/actions/runs/47452480152) | PASS |
+| [Local Agave](https://github.com/HGUET/hguet/actions/runs/47452480104) | PASS |
+| [Legacy runtime and phase acceptance](https://github.com/HGUET/hguet/actions/runs/47452480135) | Runtime comparisons, workspace build, Clippy, tests, native tool tests, benchmark and contracts passed; format failed |
+| [Locked crypto](https://github.com/HGUET/hguet/actions/runs/47452480118) | Failed at fmt |
+| [Native validation](https://github.com/HGUET/hguet/actions/runs/47452480218) | Failed at fmt |
+| [Native runtime](https://github.com/HGUET/hguet/actions/runs/47452480094) | Build and execution checks passed; isolated graph audit failed |
 
-The new four-case authority-runtime command is not wired into the workflow or qualified. Native dependency failure needs the actual audit artifact; a logged yanked-package warning alone is not a diagnosis of the lockfile. No prior result qualifies a new commit.
+The five reported fmt hunks were corrected in [c400e0a](https://github.com/HGUET/hguet/commit/c400e0a2e9af069120f125f040d14df0adcf6af4). All seven authority case IDs and local schema validation are now implemented in source; the expanded suite still needs current qualification. Independent runtime advisories remain open; see [actual dependency chains](../../../testing/rust-runtime/DEPENDENCIES.md). No previous result qualifies new source. No release tag or binary publication is approved.
 
-Immediate work: qualify signer retirement and benchmark v3; resolve the independent native-runtime audit findings before further migration. The authority execution subset passed at 167b869; that run's dependency audit failed. No release tag, binary publication or certification.
-
-See [release gates](RELEASE_GATES.md).
+[Release gates](RELEASE_GATES.md).
