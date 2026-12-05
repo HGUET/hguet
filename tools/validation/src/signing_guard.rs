@@ -139,10 +139,7 @@ pub(super) fn run(root: &Path) -> Result<()> {
     for path in &paths {
         let rel = path.strip_prefix(&root)?;
         let in_crate = |name| rel.components().any(|p| p.as_os_str() == name);
-        for problem in scanner.scan(
-            &fs::read_to_string(path)?,
-            in_crate("hguet-rpc"),
-        ) {
+        for problem in scanner.scan(&fs::read_to_string(path)?, in_crate("hguet-rpc")) {
             problems.push(format!("{}: {problem}", rel.display()));
         }
     }
@@ -186,10 +183,7 @@ mod tests {
         }
         assert!(scan.scan("// SigningKey\n#[cfg(test)]\nmod tests {\nfn t() { Keypair::new(); }\n}\nfn verify() {}",false).is_empty());
         assert!(!scan
-            .scan(
-                "#[cfg(test)]\nmod test;\nfn sign_message() {}",
-                false
-            )
+            .scan("#[cfg(test)]\nmod test;\nfn sign_message() {}", false)
             .is_empty());
         Ok(())
     }

@@ -160,9 +160,14 @@ fn lock_packages(raw: &[u8]) -> Result<Vec<(String, String, bool)>> {
 }
 
 fn retired_dependency(name: &str) -> bool {
-    ["hguet-cloud", "hguet-signer", "prost", "protoc-bin-vendored"]
-        .iter()
-        .any(|prefix| name.starts_with(prefix))
+    [
+        "hguet-cloud",
+        "hguet-signer",
+        "prost",
+        "protoc-bin-vendored",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix))
 }
 
 fn version_check(root: &Path) -> Result<()> {

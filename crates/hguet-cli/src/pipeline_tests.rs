@@ -1090,14 +1090,14 @@ fn intent_trust_and_original_wire_are_checked_without_signing_subsystem() {
             1_700_000_000,
         ),
         (wire.clone(), tampered_intent, PIN, "devnet", 1_700_000_000),
+        (changed_wire, envelope.clone(), PIN, "devnet", 1_700_000_000),
         (
-            changed_wire,
+            wire.clone(),
             envelope.clone(),
             PIN,
-            "devnet",
+            "mainnet",
             1_700_000_000,
         ),
-        (wire.clone(), envelope.clone(), PIN, "mainnet", 1_700_000_000),
         (wire.clone(), envelope.clone(), PIN, "devnet", 4_102_444_800),
     ] {
         let (report, exit) = analyze(bytes, Some(intent), Some(key), network, now);

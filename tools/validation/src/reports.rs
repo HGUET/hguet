@@ -552,7 +552,10 @@ pub(super) fn fixtures(root: &Path, binary: &Path, evidence: &Path) -> Result<()
     )?;
     run("retired-command", &["signer-preflight", SOURCE], 40)?;
     let errors = fs::read_to_string(evidence.join("retired-command.stderr"))?;
-    require(errors.contains("unknown command"), "retired command accepted")?;
+    require(
+        errors.contains("unknown command"),
+        "retired command accepted",
+    )?;
     fs::write(
         evidence.join("status.json"),
         serde_json::to_vec_pretty(
