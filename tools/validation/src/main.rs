@@ -30,6 +30,9 @@ fn main() -> Result<()> {
         [cmd, report] if cmd == "authority-report" => {
             authority::run(&root(), Path::new(report))
         }
+        [cmd, kind, report] if cmd == "preview-report" => {
+            authority::preview(&root(), kind, Path::new(report))
+        }
         [cmd] if cmd == "workflows" => workflows::run(&root()),
         [cmd] if cmd == "no-signing" => signing_guard::run(&root()),
         [cmd, files @ ..] if cmd == "cli-smoke" => reports::cli_files(&root(), files),
@@ -39,6 +42,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation contracts | authority-report JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

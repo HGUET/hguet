@@ -42,10 +42,58 @@ pub(super) fn run(root: &Path, report: &Path) -> Result<()> {
     Ok(())
 }
 
+// Explicit local-only schema selection; no path or reference supplied by input.
+fn compile_preview(root: &Path, kind: &str) -> Result<Validator> {
+    let program = read(&root.join("protocol/programs/v1/report.schema.json"))?;
+    jsonschema::meta::validate(&program).map_err(|e| e.to_string())?;
+    if kind == "programs" {
+        return Ok(jsonschema::draft202012::options().build(&program).map_err(|e| e.to_string())?);
+    }
+    let flow = read(&root.join("protocol/flow/v1/report.schema.json"))?;
+    jsonschema::meta::validate(&flow).map_err(|e| e.to_string())?;
+    let options = jsonschema::draft202012::options().with_resource(
+        "urn:hguet:programs:v1",
+        Resource::from_contents(program).map_err(|e| e.to_string())?,
+    );
+    match kind {
+        "flow" => Ok(options.build(&flow).map_err(|e| e.to_string())?),
+        "flow-rpc" => {
+            let rpc = read(&root.join("protocol/flow-rpc/v1/report.schema.json"))?;
+            jsonschema::meta::validate(&rpc).map_err(|e| e.to_string())?;
+            Ok(options.with_resource(
+                "urn:hguet:flow:v1",
+                Resource::from_contents(flow).map_err(|e| e.to_string())?,
+            ).build(&rpc).map_err(|e| e.to_string())?)
+        }
+        _ => Err("unsupported preview schema".into()),
+    }
+}
+
+pub(super) fn preview(root: &Path, kind: &str, path: &Path) -> Result<()> {
+    let validator = compile_preview(root, kind)?;
+    let report = read(path)?;
+    validator.validate(&report).map_err(|e| e.to_string())?;
+    let mut forged = report;
+    forged["signing_authorization"] = Value::String("AUTHORIZED".into());
+    require(!validator.is_valid(&forged), "forged authorization accepted")?;
+    println!("PASS: {kind} report against local versioned schemas");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn preview_schemas_compile_and_reject_empty_reports() -> Result<()> {
+        for kind in ["programs", "flow", "flow-rpc"] {
+            let validator = compile_preview(&crate::root(), kind)?;
+            assert!(!validator.is_valid(&json!({})));
+        }
+        assert!(compile_preview(&crate::root(), "../unknown").is_err());
+        Ok(())
+    }
 
     #[test]
     fn actual_schema_rejects_missing_and_invalid_reports() -> Result<()> {

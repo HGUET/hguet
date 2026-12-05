@@ -1,5 +1,6 @@
 //! Independent local SPL and Token-2022 state transitions, including rejection.
 pub(crate) mod extensions;
+pub(crate) mod flow_preview;
 
 use crate::{digest, eq, invoke, require, Result};
 use litesvm::LiteSVM;

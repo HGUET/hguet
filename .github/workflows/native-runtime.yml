@@ -8,6 +8,8 @@ on:
       - 'tools/validation/**'
       - 'protocol/authority/**'
       - 'protocol/programs/**'
+      - 'protocol/flow/**'
+      - 'protocol/flow-rpc/**'
       - 'crates/**'
       - 'Cargo.lock'
       - '.github/workflows/native-runtime.yml'
@@ -63,6 +65,8 @@ jobs:
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" token2022-extensions "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/token2022-extensions.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/native-runtime/token2022-extensions.log"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" alt-lifecycle "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/alt-lifecycle.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/native-runtime/alt-lifecycle.log"
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" flow-preview "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/flow-preview.json" "$parent_netns" "$PWD/tools/validation/target/debug/hguet-validation" 2>&1 | tee "$RUNNER_TEMP/native-runtime/flow-preview.log"
       - name: Audit isolated test dependency graph
         shell: bash
         run: |
