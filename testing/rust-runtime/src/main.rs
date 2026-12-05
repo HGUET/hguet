@@ -44,7 +44,9 @@ fn eq(value: &Value, pointer: &str, expected: Value) -> Result<()> {
 // interface other than loopback in the enclosing CI namespace; each call also
 // has a bounded timeout. No HGUET library is used to construct expectations.
 fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value> {
-    Ok(serde_json::from_slice(&invoke_bytes(binary, args, wire, code)?)?)
+    Ok(serde_json::from_slice(&invoke_bytes(
+        binary, args, wire, code,
+    )?)?)
 }
 
 fn invoke_bytes(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Vec<u8>> {

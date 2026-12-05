@@ -143,7 +143,16 @@ mod tests {
 
     #[test]
     fn preview_schemas_compile_and_reject_empty_reports() -> Result<()> {
-        for kind in ["programs", "flow", "flow-rpc", "diff", "audit", "authority", "report", "lab"] {
+        for kind in [
+            "programs",
+            "flow",
+            "flow-rpc",
+            "diff",
+            "audit",
+            "authority",
+            "report",
+            "lab",
+        ] {
             let validator = compile_preview(&crate::root(), kind)?;
             assert!(!validator.is_valid(&json!({})));
         }

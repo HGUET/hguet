@@ -21,10 +21,12 @@ fn wire(case: &Value, key: &str) -> Result<Vec<u8>> {
     let raw = STANDARD.decode(encoded)?;
     require(STANDARD.encode(&raw) == encoded, "noncanonical base64")?;
     let tx: VersionedTransaction = wincode::deserialize(&raw)?;
-    require(wincode::serialize(&tx)? == raw, "SDK wire roundtrip mismatch")?;
     require(
-        !tx.signatures.is_empty()
-            && tx.signatures.iter().all(|s| s.as_ref() == &[0u8; 64]),
+        wincode::serialize(&tx)? == raw,
+        "SDK wire roundtrip mismatch",
+    )?;
+    require(
+        !tx.signatures.is_empty() && tx.signatures.iter().all(|s| s.as_ref() == &[0u8; 64]),
         "lab transaction has a nonzero signature or no signature slots",
     )?;
     Ok(raw)
@@ -39,7 +41,10 @@ fn inventory(directory: &Path) -> Result<BTreeMap<String, String>> {
     for entry in fs::read_dir(directory)? {
         let entry = entry?;
         require(entry.file_type()?.is_file(), "nonregular lab artifact")?;
-        let name = entry.file_name().into_string().map_err(|_| "non-UTF8 file name")?;
+        let name = entry
+            .file_name()
+            .into_string()
+            .map_err(|_| "non-UTF8 file name")?;
         files.insert(name, digest(&fs::read(entry.path())?));
     }
     Ok(files)
@@ -49,7 +54,10 @@ fn manifest(binary: &Path, validator: &Path, directory: &Path) -> Result<()> {
     let path = directory.to_str().ok_or("non-UTF8 lab path")?;
     let value = invoke(binary, &["lab", "all", "--out", path], &[], 0)?;
     validate_preview(validator, "lab", &value)?;
-    require(value == read_json(&directory.join("manifest.json"))?, "manifest mismatch")?;
+    require(
+        value == read_json(&directory.join("manifest.json"))?,
+        "manifest mismatch",
+    )?;
     for (p, expected) in [
         ("/cases", json!(CASES)),
         ("/synthetic", json!(true)),
@@ -59,17 +67,28 @@ fn manifest(binary: &Path, validator: &Path, directory: &Path) -> Result<()> {
     ] {
         eq(&value, p, expected)?;
     }
-    let expected: BTreeSet<_> = CASES.iter()
+    let expected: BTreeSet<_> = CASES
+        .iter()
         .flat_map(|name| ["json", "html"].map(|ext| format!("{name}.{ext}")))
         .collect();
     let actual = inventory(directory)?;
-    let names: BTreeSet<_> = actual.keys().filter(|n| n.as_str() != "manifest.json").cloned().collect();
-    require(names == expected && actual.len() == 13, "unexpected artifact inventory")?;
+    let names: BTreeSet<_> = actual
+        .keys()
+        .filter(|n| n.as_str() != "manifest.json")
+        .cloned()
+        .collect();
+    require(
+        names == expected && actual.len() == 13,
+        "unexpected artifact inventory",
+    )?;
     let entries = value["files"].as_array().ok_or("missing manifest files")?;
     let mut seen = BTreeSet::new();
     for entry in entries {
         let name = entry["file"].as_str().ok_or("missing file name")?;
-        require(expected.contains(name) && seen.insert(name.to_owned()), "unknown or duplicate manifest entry")?;
+        require(
+            expected.contains(name) && seen.insert(name.to_owned()),
+            "unknown or duplicate manifest entry",
+        )?;
         eq(entry, "/sha256", json!(actual[name]))?;
     }
     require(seen == expected, "incomplete manifest")?;
@@ -79,7 +98,10 @@ fn manifest(binary: &Path, validator: &Path, directory: &Path) -> Result<()> {
 fn run_case(binary: &Path, validator: &Path, directory: &Path, name: &str) -> Result<Value> {
     let case = read_json(&directory.join(format!("{name}.json")))?;
     validate_preview(validator, "lab", &case)?;
-    require(case == invoke(binary, &["lab", name, "--json"], &[], 0)?, "lab JSON not reproducible")?;
+    require(
+        case == invoke(binary, &["lab", name, "--json"], &[], 0)?,
+        "lab JSON not reproducible",
+    )?;
     for (p, expected) in [
         ("/name", json!(name)),
         ("/synthetic", json!(true)),
@@ -93,17 +115,38 @@ fn run_case(binary: &Path, validator: &Path, directory: &Path, name: &str) -> Re
         let temp = tempfile::tempdir()?;
         let path = temp.path().join("before.bin");
         fs::write(&path, wire(&case, "before_transaction_base64")?)?;
-        invoke(binary, &["diff", path.to_str().ok_or("non-UTF8 path")?, "-", "--offline"], &raw, 0)?
+        invoke(
+            binary,
+            &[
+                "diff",
+                path.to_str().ok_or("non-UTF8 path")?,
+                "-",
+                "--offline",
+            ],
+            &raw,
+            0,
+        )?
     } else {
         invoke(binary, &["report", "-", "--offline"], &raw, 0)?
     };
-    require(independent == case["report"], "independent CLI report mismatch")?;
+    require(
+        independent == case["report"],
+        "independent CLI report mismatch",
+    )?;
     let html = fs::read_to_string(directory.join(format!("{name}.html")))?;
     let bytes = invoke_bytes(binary, &["lab", name, "--html"], &[], 0)?;
-    require(html == std::str::from_utf8(&bytes)?.trim_end_matches('\n'), "lab HTML not reproducible")?;
-    require(html.contains("SYNTHETIC LAB") && html.contains("Never broadcast"), "missing synthetic lab warning")?;
+    require(
+        html == std::str::from_utf8(&bytes)?.trim_end_matches('\n'),
+        "lab HTML not reproducible",
+    )?;
+    require(
+        html.contains("SYNTHETIC LAB") && html.contains("Never broadcast"),
+        "missing synthetic lab warning",
+    )?;
     let links = passive_markup::verify(&html)?;
-    Ok(json!({"comparison":"PASS","links":links,"wire_sha256":digest(&raw),"html_sha256":digest(html.as_bytes())}))
+    Ok(
+        json!({"comparison":"PASS","links":links,"wire_sha256":digest(&raw),"html_sha256":digest(html.as_bytes())}),
+    )
 }
 
 fn rejects_overwrite(binary: &Path, validator: &Path, directory: &Path) -> Result<Value> {
@@ -112,7 +155,10 @@ fn rejects_overwrite(binary: &Path, validator: &Path, directory: &Path) -> Resul
     let error = invoke(binary, &["lab", "all", "--out", path], &[], 40)?;
     validate_preview(validator, "lab", &error)?;
     eq(&error, "/signing_authorization", json!("NOT_AUTHORIZED"))?;
-    require(inventory(directory)? == before, "rejected overwrite changed artifact inventory")?;
+    require(
+        inventory(directory)? == before,
+        "rejected overwrite changed artifact inventory",
+    )?;
     let unknown = invoke(binary, &["lab", "unknown"], &[], 40)?;
     validate_preview(validator, "lab", &unknown)?;
     eq(&unknown, "/kind", json!("hguet_lab_error"))?;
@@ -132,11 +178,17 @@ pub(crate) fn run(binary: &Path, output: &Path, validator: &Path) -> Result<()> 
             "validator_sha256":digest(&fs::read(validator)?)
         }),
     )?;
-    let directory = output.parent().ok_or("missing output parent")?.join("security-demo-lab");
+    let directory = output
+        .parent()
+        .ok_or("missing output parent")?
+        .join("security-demo-lab");
     manifest(binary, validator, &directory)?;
     for name in CASES {
         suite.record(name, run_case(binary, validator, &directory, name))?;
     }
-    suite.record("no_overwrite_and_invalid_case", rejects_overwrite(binary, validator, &directory))?;
+    suite.record(
+        "no_overwrite_and_invalid_case",
+        rejects_overwrite(binary, validator, &directory),
+    )?;
     suite.finish()
 }
