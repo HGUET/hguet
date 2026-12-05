@@ -33,7 +33,10 @@ pub(super) fn run(root: &Path, report: &Path) -> Result<()> {
     if value.get("authorization_proven").is_some() {
         let mut forged = value.clone();
         forged["authorization_proven"] = Value::Bool(true);
-        require(!validator.is_valid(&forged), "forged authorization accepted")?;
+        require(
+            !validator.is_valid(&forged),
+            "forged authorization accepted",
+        )?;
     }
     println!("PASS: authority report against local versioned schemas");
     Ok(())

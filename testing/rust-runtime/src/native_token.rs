@@ -707,7 +707,10 @@ fn authority_runtime(binary: &Path, validator: &Path, case: &str) -> Result<Valu
 
 fn authority_declarations(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
     if case == "versioned_errors" {
-        for args in [&["authority", "-", "--offline"][..], &["authority", "-"][..]] {
+        for args in [
+            &["authority", "-", "--offline"][..],
+            &["authority", "-"][..],
+        ] {
             let report = invoke(binary, args, &[0xff], 40)?;
             authority_schema(validator, &report)?;
         }
@@ -760,10 +763,16 @@ fn authority_declarations(binary: &Path, validator: &Path, case: &str) -> Result
     let changes = report["changes"].as_array().ok_or("missing changes")?;
     if case == "sdk_control_scope_and_unknowns" {
         let indices: Vec<_> = changes.iter().map(|e| &e["instruction_index"]).collect();
-        require(json!(indices) == json!([0, 1, 3, 4]), "wrong change indices")?;
+        require(
+            json!(indices) == json!([0, 1, 3, 4]),
+            "wrong change indices",
+        )?;
         for (pointer, value) in [
             ("/changes/0/control_scope", json!("freeze_authority")),
-            ("/changes/1/control_scope", json!("unclassified_authority_type")),
+            (
+                "/changes/1/control_scope",
+                json!("unclassified_authority_type"),
+            ),
             ("/changes/1/authority_type_raw", json!(255)),
             ("/changes/2/control_scope", json!("mint_permanent_delegate")),
             ("/changes/2/proposed_authority", json!(delegate.to_string())),
@@ -791,7 +800,11 @@ fn authority_declarations(binary: &Path, validator: &Path, case: &str) -> Result
     Ok(json!({"comparison":"PASS","runtime":"NOT_RUN","schema":"PASS"}))
 }
 
-pub(crate) fn authority_preview_runtime(binary: &Path, path: &Path, validator: &Path) -> Result<()> {
+pub(crate) fn authority_preview_runtime(
+    binary: &Path,
+    path: &Path,
+    validator: &Path,
+) -> Result<()> {
     let names = [
         "runtime_delegate_revoke",
         "runtime_freeze_thaw",
