@@ -34,6 +34,4 @@ A single provider match is not independent consensus verification. Wider
 mainnet/v0/v1/token/CPI historical corpus and second-provider checks are open.
 Never broadcast the historical bytes.
 
-## First public smoke result
-
-Run 46089236362 returned a public Devnet transaction with the expected signed bytes, slot and version, but failed at preBalances before invoking the CLI. The checked-in fixture had rounded two balances above 2^53 by one lamport during JavaScript numeric serialization. The raw archived provider response retains exact integers. Corrected the two original decimal literals without parsing through JavaScript Number; the offline and live checks must run again. This describes the earlier numeric precision defect; it is not current-source qualification. Verify actual current results separately.
+The native `public-history` binary now implements the same fixed public comparison using independent SDK roundtrip/signature checks, an explicitly bounded curl HTTPS transport and the local native audit-schema validator. It preserves exact u64/i128 balance arithmetic and rejects malformed envelopes and invalid/genesis-mismatch evidence. The native workflow executes it alongside the transitional Python driver until actual live equivalence is confirmed. No new Cargo dependencies; the native runtime lock is reused. It is a separate executable from the isolated runtime harness.

@@ -7,6 +7,8 @@ on:
       - 'Cargo.lock'
       - 'crates/hguet-core/Cargo.toml'
       - 'testing/history/**'
+      - 'testing/rust-runtime/**'
+      - 'tools/validation/**'
       - '.github/workflows/historical-public.yml'
 permissions:
   contents: read
@@ -40,6 +42,16 @@ jobs:
         shell: bash
         run: |
           python testing/history/public_smoke.py --hguet target/debug/hguet --out "$HGUET_EVIDENCE"
+      - name: Build and verify native historical driver
+        shell: bash
+        run: |
+          cargo +1.100.0 test --locked --manifest-path testing/rust-runtime/Cargo.toml --bin public-history
+          cargo +1.100.0 build --locked --manifest-path testing/rust-runtime/Cargo.toml --bin public-history
+          cargo +1.100.0 build --locked --manifest-path tools/validation/Cargo.toml
+      - name: Native fixed public Devnet comparison
+        shell: bash
+        run: |
+          testing/rust-runtime/target/debug/public-history target/debug/hguet tools/validation/target/debug/hguet-validation "$HGUET_EVIDENCE/native"
       - name: Hash and preserve evidence
         if: always()
         shell: bash
