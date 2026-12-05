@@ -3,10 +3,10 @@
 mod fixture_builder;
 #[path = "../main_negative_cases.rs"]
 mod main_negative_cases;
-#[path = "../regression_matrix.rs"]
-mod regression_matrix;
 #[path = "../regression_fixed.rs"]
 mod regression_fixed;
+#[path = "../regression_matrix.rs"]
+mod regression_matrix;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use fixture_builder::{
@@ -311,15 +311,22 @@ fn check_main(root: &Path) -> Result<()> {
 fn check_regression(root: &Path) -> Result<()> {
     let fixed = regression_fixed::cases()?;
     let matrix = regression_matrix::cases()?;
-    require(fixed.len() == 36 && matrix.len() == 103, "wrong regression inventory")?;
+    require(
+        fixed.len() == 36 && matrix.len() == 103,
+        "wrong regression inventory",
+    )?;
     let mut seen = std::collections::BTreeSet::new();
     for scenario in fixed.iter().chain(&matrix) {
         let id = scenario["id"].as_str().ok_or("missing regression ID")?;
         require(seen.insert(id), format!("duplicate regression ID: {id}"))?;
         let original: Value = serde_json::from_slice(&fs::read(
-            root.join("testing/scenarios-regression").join(format!("{id}.json")),
+            root.join("testing/scenarios-regression")
+                .join(format!("{id}.json")),
         )?)?;
-        require(*scenario == original, format!("regression regeneration differs: {id}"))?;
+        require(
+            *scenario == original,
+            format!("regression regeneration differs: {id}"),
+        )?;
     }
     require(seen.len() == 139, "wrong regression inventory")?;
     println!("PASS: 139 independently regenerated regression cases (36 fixed, 103 parameterized)");

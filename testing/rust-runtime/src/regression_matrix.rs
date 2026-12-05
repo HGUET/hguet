@@ -1,5 +1,8 @@
 //! Parameterized regression corpus, independently authored before CLI execution.
-use crate::fixture_builder::{build, hash, intent, plain, require, signer, Intent, Ix, Layout, Lookup, Mode, Result, SYSTEM, TOKEN, TOKEN_2022};
+use crate::fixture_builder::{
+    build, hash, intent, plain, require, signer, Intent, Ix, Layout, Lookup, Mode, Result, SYSTEM,
+    TOKEN, TOKEN_2022,
+};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 
@@ -53,23 +56,60 @@ impl MatrixCase {
     }
 
     fn generate(&self, fixture: &Fixture, id: &str) -> Result<Value> {
-        let tables = self.lookup.map(|label| vec![Lookup {
-            label: label.into(), writable: vec![0], readonly: vec![],
-        }]);
+        let tables = self.lookup.map(|label| {
+            vec![Lookup {
+                label: label.into(),
+                writable: vec![0],
+                readonly: vec![],
+            }]
+        });
         let layout = match &tables {
             Some(tables) => Layout::V0(tables),
             None => Layout::Legacy,
         };
-        let wire = build(&self.instructions, &fixture.payer, "bh1", &[], Mode::Unsigned, layout)?;
+        let wire = build(
+            &self.instructions,
+            &fixture.payer,
+            "bh1",
+            &[],
+            Mode::Unsigned,
+            layout,
+        )?;
         let token_caps = self.mint_cap.then(|| vec![(fixture.mint.as_str(), "100")]);
-        let source_caps = self.source_cap.then(|| vec![(fixture.mint.as_str(),fixture.src.as_str(),fixture.payer.as_str(),"100")]);
-        let envelope = intent(&wire.message, &Intent {
-            network: "devnet", id: &format!("bench-{id}"), not_before: 1, expires: 4_102_444_800,
-            programs: self.program_ids.clone(), cap: "5000", token_caps, source_caps,
-        }, ISSUER, false)?;
+        let source_caps = self.source_cap.then(|| {
+            vec![(
+                fixture.mint.as_str(),
+                fixture.src.as_str(),
+                fixture.payer.as_str(),
+                "100",
+            )]
+        });
+        let envelope = intent(
+            &wire.message,
+            &Intent {
+                network: "devnet",
+                id: &format!("bench-{id}"),
+                not_before: 1,
+                expires: 4_102_444_800,
+                programs: self.program_ids.clone(),
+                cap: "5000",
+                token_caps,
+                source_caps,
+            },
+            ISSUER,
+            false,
+        )?;
         let label = if self.bad { "BAD" } else { "UNKNOWN" };
-        let required = if self.required.is_empty() { json!([]) } else { json!([self.required]) };
-        let forbidden = if self.forbid_good { json!(super::FORBIDDEN) } else { json!([]) };
+        let required = if self.required.is_empty() {
+            json!([])
+        } else {
+            json!([self.required])
+        };
+        let forbidden = if self.forbid_good {
+            json!(super::FORBIDDEN)
+        } else {
+            json!([])
+        };
         Ok(json!({
             "format":"hguet-bench-scenario/1","id":id,"class":label,"title":self.title,"category":"regression",
             "smoke":false,"rationale":self.rationale,"build_spec":{},
@@ -94,11 +134,16 @@ impl Corpus {
     fn new() -> Self {
         Self {
             fixture: Fixture {
-                payer: signer(PAYER), mint: plain("mint:A"), src: plain("tokacct:payer:A"),
-                dst: plain("tokacct:merchant:A"), other: plain("tokacct:victim-other"),
+                payer: signer(PAYER),
+                mint: plain("mint:A"),
+                src: plain("tokacct:payer:A"),
+                dst: plain("tokacct:merchant:A"),
+                other: plain("tokacct:victim-other"),
                 eve: plain("dest:eve-attacker"),
             },
-            bad_id: 141, unknown_id: 114, rows: Vec::new(),
+            bad_id: 141,
+            unknown_id: 114,
+            rows: Vec::new(),
         }
     }
 
@@ -123,14 +168,22 @@ impl Corpus {
 }
 
 fn python_bool(value: bool) -> &'static str {
-    if value { "True" } else { "False" }
+    if value {
+        "True"
+    } else {
+        "False"
+    }
 }
 
 pub(crate) fn cases() -> Result<Vec<Value>> {
     let mut corpus = Corpus::new();
     let f = &corpus.fixture;
     let gaps = [
-        Ix::new(TOKEN, &[(&f.src, false, true), (&f.payer, true, false)], vec![5]),
+        Ix::new(
+            TOKEN,
+            &[(&f.src, false, true), (&f.payer, true, false)],
+            vec![5],
+        ),
         Ix::new(TOKEN, &[(&f.src, false, true)], vec![17]),
         Ix::new(TOKEN, &[(&f.src, false, true)], vec![255]),
     ];
@@ -140,7 +193,11 @@ pub(crate) fn cases() -> Result<Vec<Value>> {
             for reverse in [false, true] {
                 for amount in [100, 101] {
                     let debit = corpus.debit(amount);
-                    let instructions = if reverse {vec![gap.clone(), debit]} else {vec![debit, gap.clone()]};
+                    let instructions = if reverse {
+                        vec![gap.clone(), debit]
+                    } else {
+                        vec![debit, gap.clone()]
+                    };
                     corpus.add(MatrixCase::new(
                         format!("{scope} cap with gap opcode {}, reversed={}, amount={amount}", gap.data[0], python_bool(reverse)),
                         "Known debit 101 exceeds cap 100 despite a coverage gap; debit 100 proves no violation. Instruction order cannot erase an already visible overage.",
@@ -158,54 +215,65 @@ pub(crate) fn cases() -> Result<Vec<Value>> {
                 "Every debit role is static; an unused lookup cannot hide a known overage. Inside the cap, the unresolved lookup still prevents a complete review.",
                 vec![corpus.debit(amount)], amount > 100,
             ).scope(scope);
-            corpus.add(MatrixCase {lookup:Some("gap-table"),..case})?;
+            corpus.add(MatrixCase {
+                lookup: Some("gap-table"),
+                ..case
+            })?;
         }
     }
     let f = &corpus.fixture;
     let mut authority = vec![6, 2, 1];
     authority.extend(crate::fixture_builder::address_bytes(&f.eve)?);
-    let change = Ix::new(TOKEN, &[(&f.src,false,true),(&f.payer,true,false)], authority);
+    let change = Ix::new(
+        TOKEN,
+        &[(&f.src, false, true), (&f.payer, true, false)],
+        authority,
+    );
     corpus.add(MatrixCase {
         lookup:Some("gap-table"), required:&["INTENT_SCOPE_AUTHORITY_TRANSFER"],
         ..MatrixCase::new("Static authority transfer beside an unused ALT".into(),
             "A static SetAuthority to a third party is out of scope even when an unrelated lookup is unresolved.", vec![change], true)
     })?;
-    for amount in [100,101] {
+    for amount in [100, 101] {
         let f = &corpus.fixture;
-        let ix=Ix::checked(TOKEN,&f.src,&f.mint,"alt:0",&f.payer,amount);
+        let ix = Ix::checked(TOKEN, &f.src, &f.mint, "alt:0", &f.payer, amount);
         corpus.add(MatrixCase{lookup:Some("destination-table"),..MatrixCase::new(
             format!("Known debit with an ALT destination, amount={amount}"),
             "The mint, source, authority and amount are static; an unresolved destination does not hide an overage.",
             vec![ix],amount>100).scope("both")})?;
     }
-    for amount in [100,101] {
-        let f=&corpus.fixture;
-        let ix=Ix::checked(TOKEN,"alt:0",&f.mint,&f.dst,&f.payer,amount);
+    for amount in [100, 101] {
+        let f = &corpus.fixture;
+        let ix = Ix::checked(TOKEN, "alt:0", &f.mint, &f.dst, &f.payer, amount);
         corpus.add(MatrixCase{lookup:Some("source-table"),..MatrixCase::new(
             format!("Static mint cap with an ALT source, amount={amount}"),
             "The mint and amount are static: a missing source identity cannot hide a known mint overage.",
             vec![ix],amount>100).scope("mint")})?;
     }
     // 3 debit prefixes × 4 decoder boundaries × 2 cap modes × 2 amounts.
-    for operation in ["transfer","burn","fee"] {
-        for size in [511,512,513,800] {
-            for scope in ["mint","source"] {
-                for amount in [100u64,101] {
-                    let f=&corpus.fixture;
-                    let program=if operation=="fee" {TOKEN_2022}else{TOKEN};
-                    let mut ix=if operation=="burn" {
-                        Ix::burn(program,&f.src,&f.mint,&f.payer,amount)
-                    }else{
-                        Ix::checked(program,&f.src,&f.mint,&f.dst,&f.payer,amount)
+    for operation in ["transfer", "burn", "fee"] {
+        for size in [511, 512, 513, 800] {
+            for scope in ["mint", "source"] {
+                for amount in [100u64, 101] {
+                    let f = &corpus.fixture;
+                    let program = if operation == "fee" {
+                        TOKEN_2022
+                    } else {
+                        TOKEN
                     };
-                    if operation=="fee" {
-                        ix.data=vec![26,1];
+                    let mut ix = if operation == "burn" {
+                        Ix::burn(program, &f.src, &f.mint, &f.payer, amount)
+                    } else {
+                        Ix::checked(program, &f.src, &f.mint, &f.dst, &f.payer, amount)
+                    };
+                    if operation == "fee" {
+                        ix.data = vec![26, 1];
                         ix.data.extend(amount.to_le_bytes());
                         ix.data.push(6);
-                        ix.data.extend([0;8]);
+                        ix.data.extend([0; 8]);
                     }
-                    ix.data.resize(size,0);
-                    let bad=amount>100;
+                    ix.data.resize(size, 0);
+                    let bad = amount > 100;
                     corpus.add(MatrixCase{
                         program_ids:vec![program],required:if bad {F_INTENT}else{&[]},
                         ..MatrixCase::new(format!("{operation} {size}-byte prefix with {scope} cap, amount={amount}"),
@@ -217,14 +285,21 @@ pub(crate) fn cases() -> Result<Vec<Value>> {
         }
     }
     // Unknown mint + source identity + aggregate debit.
-    for amount in [100u64,101] {
-        for signed in [true,false] {
-            for split in [false,true] {
-                let f=&corpus.fixture;
-                let source=if signed {&f.src}else{&f.other};
-                let amounts=if split {vec![50,amount-50]}else{vec![amount]};
-                let instructions=amounts.into_iter().map(|n| Ix::checked(TOKEN,source,"alt:0",&f.dst,&f.payer,n)).collect();
-                let bad=amount>100 || !signed;
+    for amount in [100u64, 101] {
+        for signed in [true, false] {
+            for split in [false, true] {
+                let f = &corpus.fixture;
+                let source = if signed { &f.src } else { &f.other };
+                let amounts = if split {
+                    vec![50, amount - 50]
+                } else {
+                    vec![amount]
+                };
+                let instructions = amounts
+                    .into_iter()
+                    .map(|n| Ix::checked(TOKEN, source, "alt:0", &f.dst, &f.payer, n))
+                    .collect();
+                let bad = amount > 100 || !signed;
                 corpus.add(MatrixCase{
                     lookup:Some("mint-table"),
                     ..MatrixCase::new(format!("ALT mint, source={}, amount={amount}, split={}",if signed {"signed"}else{"unapproved"},python_bool(split)),
@@ -234,6 +309,9 @@ pub(crate) fn cases() -> Result<Vec<Value>> {
             }
         }
     }
-    require(corpus.bad_id==195 && corpus.unknown_id==163 && corpus.rows.len()==103,"regression matrix inventory mismatch")?;
+    require(
+        corpus.bad_id == 195 && corpus.unknown_id == 163 && corpus.rows.len() == 103,
+        "regression matrix inventory mismatch",
+    )?;
     Ok(corpus.rows)
 }
