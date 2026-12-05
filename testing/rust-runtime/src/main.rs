@@ -3,9 +3,11 @@ mod acceptance;
 mod alt_lifecycle;
 mod diff_preview;
 mod differential;
+mod html_preview;
 mod native;
 mod native_alt;
 mod native_token;
+mod passive_markup;
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -41,6 +43,10 @@ fn eq(value: &Value, pointer: &str, expected: Value) -> Result<()> {
 // interface other than loopback in the enclosing CI namespace; each call also
 // has a bounded timeout. No HGUET library is used to construct expectations.
 fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value> {
+    Ok(serde_json::from_slice(&invoke_bytes(binary, args, wire, code)?)?)
+}
+
+fn invoke_bytes(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Vec<u8>> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("transaction.bin");
     fs::write(&path, wire)?;
@@ -66,7 +72,7 @@ fn invoke(binary: &Path, args: &[&str], wire: &[u8], code: i32) -> Result<Value>
             String::from_utf8_lossy(&output.stderr)
         ),
     )?;
-    Ok(serde_json::from_slice(&output.stdout)?)
+    Ok(output.stdout)
 }
 
 // Invoke the independent schema validator in the same isolated namespace.
@@ -94,7 +100,7 @@ fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let [suite, binary, output, parent_netns, extra @ ..] = args.as_slice() else {
         return Err(
-            "usage: hguet-runtime-tests differential|native|authority-runtime|token2022-extensions|alt-lifecycle|flow-preview|programs-preview|diff-preview BINARY EVIDENCE PARENT_NETNS [VALIDATOR]".into(),
+            "usage: hguet-runtime-tests differential|native|authority-runtime|token2022-extensions|alt-lifecycle|flow-preview|programs-preview|diff-preview|html-preview BINARY EVIDENCE PARENT_NETNS [VALIDATOR]".into(),
         );
     };
     let current = fs::read_link("/proc/self/ns/net")?;
@@ -125,6 +131,10 @@ fn main() -> Result<()> {
         "programs-preview" if extra.len() == 1 => {
             let validator = Path::new(&extra[0]).canonicalize()?;
             native_token::programs_preview::run(&binary, output, &validator)
+        }
+        "html-preview" if extra.len() == 1 => {
+            let validator = Path::new(&extra[0]).canonicalize()?;
+            html_preview::run(&binary, output, &validator)
         }
         "diff-preview" if extra.len() == 1 => {
             let validator = Path::new(&extra[0]).canonicalize()?;

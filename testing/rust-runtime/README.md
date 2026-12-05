@@ -16,6 +16,7 @@ All regular runs require the committed Cargo lockfile, strict formatting, Clippy
 | Flow Preview | 8 | Native-only |
 | Programs Preview | 10 | Native-only |
 | Diff Preview | 10 | Port implemented; execution qualification pending |
+| HTML/Report Preview | 7 | Port implemented; execution qualification pending |
 
 The five native-only suites passed together in the independent SDK/LiteSVM execution step at [2d050d7](https://github.com/HGUET/hguet/actions/runs/47509850290), after locked graph verification, build and Clippy. Their redundant Python drivers are retired. Native workflow now runs on every main push and pull request. This is a functional migration, not release qualification or a dependency audit pass.
 

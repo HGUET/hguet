@@ -62,6 +62,8 @@ jobs:
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" programs-preview "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/programs-preview.json" "$parent_netns" "$PWD/tools/validation/target/debug/hguet-validation" 2>&1 | tee "$RUNNER_TEMP/native-runtime/programs-preview.log"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" diff-preview "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/diff-preview.json" "$parent_netns" "$PWD/tools/validation/target/debug/hguet-validation" 2>&1 | tee "$RUNNER_TEMP/native-runtime/diff-preview.log"
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" html-preview "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/html-preview.json" "$parent_netns" "$PWD/tools/validation/target/debug/hguet-validation" 2>&1 | tee "$RUNNER_TEMP/native-runtime/html-preview.log"
       - name: Audit isolated test dependency graph
         shell: bash
         run: |

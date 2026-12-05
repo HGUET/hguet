@@ -44,6 +44,9 @@ pub(super) fn run(root: &Path, report: &Path) -> Result<()> {
 
 // Explicit local-only schema selection; no path or reference supplied by input.
 fn compile_preview(root: &Path, kind: &str) -> Result<Validator> {
+    if kind == "authority" {
+        return compile(root);
+    }
     if kind == "diff" {
         let diff = read(&root.join("protocol/diff/v1/report.schema.json"))?;
         jsonschema::meta::validate(&diff).map_err(|e| e.to_string())?;
@@ -77,9 +80,14 @@ fn compile_preview(root: &Path, kind: &str) -> Result<Validator> {
                 .build(&rpc)
                 .map_err(|e| e.to_string())?)
         }
-        "audit" => {
+        "report" | "audit" => {
             let authority = read(&root.join("protocol/authority/v1/report.schema.json"))?;
-            let audit = read(&root.join("protocol/audit/v1/report.schema.json"))?;
+            let schema_path = if kind == "report" {
+                "protocol/report/v2/report.schema.json"
+            } else {
+                "protocol/audit/v1/report.schema.json"
+            };
+            let audit = read(&root.join(schema_path))?;
             jsonschema::meta::validate(&authority).map_err(|e| e.to_string())?;
             jsonschema::meta::validate(&audit).map_err(|e| e.to_string())?;
             Ok(options
@@ -119,7 +127,7 @@ mod tests {
 
     #[test]
     fn preview_schemas_compile_and_reject_empty_reports() -> Result<()> {
-        for kind in ["programs", "flow", "flow-rpc", "diff", "audit"] {
+        for kind in ["programs", "flow", "flow-rpc", "diff", "audit", "authority", "report"] {
             let validator = compile_preview(&crate::root(), kind)?;
             assert!(!validator.is_valid(&json!({})));
         }
