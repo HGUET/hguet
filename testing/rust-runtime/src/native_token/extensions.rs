@@ -1,5 +1,7 @@
 //! Independent Token-2022 state transitions and report comparisons.
-use super::{account, authority, data, execute, instruction, r, read_u64, transaction, w, TOKEN_2022};
+use super::{
+    account, authority, data, execute, instruction, r, read_u64, transaction, w, TOKEN_2022,
+};
 use crate::{digest, eq, invoke, require, Result};
 use litesvm::LiteSVM;
 use serde_json::{json, Value};
@@ -317,8 +319,7 @@ fn fee_lifecycle(binary: &Path) -> Result<Value> {
     let ix = rt.ix(vec![26, 2], vec![w(rt.mint), w(dst), authority(other)]);
     let (report, withdraw) = rt.send(&[ix], true, None)?;
     require(
-        rt.balances(src, dst)? == (877, 123)
-            && read_u64(&rt.mint_extension(1, 108)?, 64)? == 0,
+        rt.balances(src, dst)? == (877, 123) && read_u64(&rt.mint_extension(1, 108)?, 64)? == 0,
         "withdrawal state mismatch",
     )?;
     eq(
@@ -336,7 +337,10 @@ fn fee_lifecycle(binary: &Path) -> Result<Value> {
     let before = rt.bytes(rt.mint)?;
     let ix = rt.ix(update_bytes.clone(), vec![w(rt.mint), authority(other)]);
     let (_, denied_config) = rt.send(&[ix], true, Some(4))?;
-    require(rt.bytes(rt.mint)? == before, "rejected fee update mutated mint")?;
+    require(
+        rt.bytes(rt.mint)? == before,
+        "rejected fee update mutated mint",
+    )?;
     let ix = rt.ix(update_bytes, vec![w(rt.mint), authority(owner)]);
     let (report, update) = rt.send(&[ix], false, None)?;
     eq(
