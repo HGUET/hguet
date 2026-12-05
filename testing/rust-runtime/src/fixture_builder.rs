@@ -43,7 +43,7 @@ pub(crate) fn plain(label: &str) -> String {
     Address::new_from_array(derive("hguet-bench-account:", label)).to_string()
 }
 
-fn address_bytes(value: &str) -> Result<[u8; 32]> {
+pub(crate) fn address_bytes(value: &str) -> Result<[u8; 32]> {
     Ok(value.parse::<Address>()?.to_bytes())
 }
 

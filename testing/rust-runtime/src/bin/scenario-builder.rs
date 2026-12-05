@@ -1,6 +1,8 @@
 //! Authored scenario generation, independent of committed output and HGUET.
 #[path = "../fixture_builder.rs"]
 mod fixture_builder;
+#[path = "../main_negative_cases.rs"]
+mod main_negative_cases;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use fixture_builder::{
@@ -273,20 +275,46 @@ fn check_good(root: &Path) -> Result<()> {
     Ok(())
 }
 
+fn check_main(root: &Path) -> Result<()> {
+    check_good(root)?;
+    let scenarios = main_negative_cases::cases()?;
+    require(scenarios.len() == 40, "wrong BAD/UNKNOWN inventory")?;
+    for (index, scenario) in scenarios.iter().enumerate() {
+        let id = if index < 25 {
+            format!("B-{:03}", index + 1)
+        } else {
+            format!("U-{:03}", index - 24)
+        };
+        require(scenario["id"] == id, "wrong main identity")?;
+        let original: Value = serde_json::from_slice(&fs::read(
+            root.join("testing/scenarios").join(format!("{id}.json")),
+        )?)?;
+        require(*scenario == original, format!("scenario regeneration differs: {id}"))?;
+    }
+    let count = fs::read_dir(root.join("testing/scenarios"))?
+        .collect::<std::io::Result<Vec<_>>>()?
+        .iter()
+        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "json"))
+        .count();
+    require(count == 60, "unexpected main corpus inventory")?;
+    println!("PASS: all 60 authored main scenarios regenerated with exact JSON equality");
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let args: Vec<_> = std::env::args().skip(1).collect();
     require(
-        args == ["--check-good"],
-        "usage: scenario-builder --check-good",
+        args == ["--check-main"],
+        "usage: scenario-builder --check-main",
     )?;
-    check_good(&root)
+    check_main(&root)
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn exact_good_regeneration() -> super::Result<()> {
-        super::check_good(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+    fn exact_main_regeneration() -> super::Result<()> {
+        super::check_main(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
     }
 }
