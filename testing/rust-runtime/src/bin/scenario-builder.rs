@@ -225,7 +225,7 @@ fn check_good(root: &Path) -> Result<()> {
     let payer = signer(PAYER_LABEL);
     let ix = Ix::transfer(&payer, &plain("dest:alice"), 1);
     let invalid = build(
-        &[ix.clone()],
+        std::slice::from_ref(&ix),
         &payer,
         "bh1",
         &[],
@@ -237,7 +237,7 @@ fn check_good(root: &Path) -> Result<()> {
         "invalid signature fixture mismatch",
     )?;
     let partial = build(
-        &[ix.clone()],
+        std::slice::from_ref(&ix),
         &payer,
         "bh1",
         &[PAYER_LABEL],
@@ -289,7 +289,10 @@ fn check_main(root: &Path) -> Result<()> {
         let original: Value = serde_json::from_slice(&fs::read(
             root.join("testing/scenarios").join(format!("{id}.json")),
         )?)?;
-        require(*scenario == original, format!("scenario regeneration differs: {id}"))?;
+        require(
+            *scenario == original,
+            format!("scenario regeneration differs: {id}"),
+        )?;
     }
     let count = fs::read_dir(root.join("testing/scenarios"))?
         .collect::<std::io::Result<Vec<_>>>()?

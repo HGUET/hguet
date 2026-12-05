@@ -1,5 +1,8 @@
 //! Independently authored BAD and UNKNOWN cases in the original main corpus.
-use crate::fixture_builder::{address_bytes, build, hash, intent, plain, signer, Intent, Ix, Layout, Lookup, Mode, Result, SYSTEM, TOKEN, TOKEN_2022};
+use crate::fixture_builder::{
+    address_bytes, build, hash, intent, plain, signer, Intent, Ix, Layout, Lookup, Mode, Result,
+    SYSTEM, TOKEN, TOKEN_2022,
+};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 
@@ -8,9 +11,17 @@ const ISSUER: &str = "issuer:trusted";
 const F_INTENT: &[&str] = &["INTENT_REJECTED"];
 const F_TOKEN: &[&str] = &["INTENT_REJECTED", "SIGNED_INTENT_TOKEN_CAP_INVALID"];
 const F_SOURCE: &[&str] = &["INTENT_REJECTED", "SIGNED_INTENT_SOURCE_SCOPE_INVALID"];
-const F_AUTH: &[&str] = &["WIRE_TOKEN_DIRECT_AUTHORITY_RISK","INTENT_REJECTED","SIGNED_INTENT_TOKEN_CAP_INVALID"];
+const F_AUTH: &[&str] = &[
+    "WIRE_TOKEN_DIRECT_AUTHORITY_RISK",
+    "INTENT_REJECTED",
+    "SIGNED_INTENT_TOKEN_CAP_INVALID",
+];
 
-enum Corruption { None, Truncate, Unsupported }
+enum Corruption {
+    None,
+    Truncate,
+    Unsupported,
+}
 
 struct Case<'a> {
     id: &'a str,
@@ -22,8 +33,8 @@ struct Case<'a> {
     required: &'a [&'a str],
     programs: Vec<&'a str>,
     cap: &'a str,
-    token_caps: Option<Vec<(&'a str,&'a str)>>,
-    source_caps: Option<Vec<(&'a str,&'a str,&'a str,&'a str)>>,
+    token_caps: Option<Vec<(&'a str, &'a str)>>,
+    source_caps: Option<Vec<(&'a str, &'a str, &'a str, &'a str)>>,
     has_intent: bool,
     trusted: bool,
     issuer: &'a str,
@@ -44,47 +55,157 @@ struct Case<'a> {
 }
 
 impl<'a> Case<'a> {
-    fn bad(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>,required:&'a [&'a str])->Self {
-        Self{id,title,rationale,class:"BAD",category:"intent",instructions,required,programs:vec![SYSTEM],cap:"5000",
-            token_caps:None,source_caps:None,has_intent:true,trusted:true,issuer:ISSUER,network:"devnet",check_network:"devnet",
-            not_before:1,expires:4_102_444_800,tamper:false,bound:None,mode:Mode::Unsigned,lookups:None,corruption:Corruption::None,
-            policy:None,rpc:None,evidence:"offline_sufficient",smoke:false,build_spec:json!({"cap":"5000"})}
+    fn bad(
+        id: &'a str,
+        title: &'a str,
+        rationale: &'a str,
+        instructions: Vec<Ix>,
+        required: &'a [&'a str],
+    ) -> Self {
+        Self {
+            id,
+            title,
+            rationale,
+            class: "BAD",
+            category: "intent",
+            instructions,
+            required,
+            programs: vec![SYSTEM],
+            cap: "5000",
+            token_caps: None,
+            source_caps: None,
+            has_intent: true,
+            trusted: true,
+            issuer: ISSUER,
+            network: "devnet",
+            check_network: "devnet",
+            not_before: 1,
+            expires: 4_102_444_800,
+            tamper: false,
+            bound: None,
+            mode: Mode::Unsigned,
+            lookups: None,
+            corruption: Corruption::None,
+            policy: None,
+            rpc: None,
+            evidence: "offline_sufficient",
+            smoke: false,
+            build_spec: json!({"cap":"5000"}),
+        }
     }
 
-    fn tok(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>,required:&'a [&'a str])->Self {
-        Self{category:"token_cap",programs:vec![SYSTEM,TOKEN],cap:"1000",build_spec:json!({}),
-            ..Self::bad(id,title,rationale,instructions,required)}
+    fn tok(
+        id: &'a str,
+        title: &'a str,
+        rationale: &'a str,
+        instructions: Vec<Ix>,
+        required: &'a [&'a str],
+    ) -> Self {
+        Self {
+            category: "token_cap",
+            programs: vec![SYSTEM, TOKEN],
+            cap: "1000",
+            build_spec: json!({}),
+            ..Self::bad(id, title, rationale, instructions, required)
+        }
     }
 
-    fn pol(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>,required:&'a [&'a str],policy:String)->Self {
-        Self{category:"policy",has_intent:false,trusted:false,policy:Some(policy),build_spec:json!({}),
-            ..Self::bad(id,title,rationale,instructions,required)}
+    fn pol(
+        id: &'a str,
+        title: &'a str,
+        rationale: &'a str,
+        instructions: Vec<Ix>,
+        required: &'a [&'a str],
+        policy: String,
+    ) -> Self {
+        Self {
+            category: "policy",
+            has_intent: false,
+            trusted: false,
+            policy: Some(policy),
+            build_spec: json!({}),
+            ..Self::bad(id, title, rationale, instructions, required)
+        }
     }
 
-    fn unknown(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>,required:&'a [&'a str])->Self {
-        Self{class:"UNKNOWN",category:"evidence_gap",evidence:"insufficient",build_spec:json!({}),
-            ..Self::bad(id,title,rationale,instructions,required)}
+    fn unknown(
+        id: &'a str,
+        title: &'a str,
+        rationale: &'a str,
+        instructions: Vec<Ix>,
+        required: &'a [&'a str],
+    ) -> Self {
+        Self {
+            class: "UNKNOWN",
+            category: "evidence_gap",
+            evidence: "insufficient",
+            build_spec: json!({}),
+            ..Self::bad(id, title, rationale, instructions, required)
+        }
     }
 
-    fn generate(&self,payer:&str)->Result<Value> {
-        let layout=match &self.lookups {Some(tables)=>Layout::V0(tables),None=>Layout::Legacy};
-        let labels=if self.mode==Mode::Invalid {&[PAYER][..]} else {&[][..]};
-        let wire=build(&self.instructions,payer,"bh1",labels,self.mode,layout)?;
-        let mut raw=wire.raw;
-        let message_hash=match self.corruption {
-            Corruption::None=>json!(hash(&wire.message)),
-            Corruption::Truncate=>{raw.truncate(raw.len().checked_sub(20).ok_or("short malformed fixture")?);Value::Null},
-            Corruption::Unsupported=>{*raw.get_mut(65).ok_or("short unsupported fixture")?=0x82;Value::Null},
+    fn generate(&self, payer: &str) -> Result<Value> {
+        let layout = match &self.lookups {
+            Some(tables) => Layout::V0(tables),
+            None => Layout::Legacy,
         };
-        let bound=if let Some(ixs)=&self.bound {build(ixs,payer,"bh1",&[],Mode::Unsigned,Layout::Legacy)?.message} else {wire.message};
-        let id=format!("bench-{}",self.id);
-        let envelope=if self.has_intent {
-            intent(&bound,&Intent{network:self.network,id:&id,not_before:self.not_before,expires:self.expires,
-                programs:self.programs.clone(),cap:self.cap,token_caps:self.token_caps.clone(),source_caps:self.source_caps.clone()},self.issuer,self.tamper)?
-        } else {Value::Null};
-        let trusted=if self.trusted {json!(signer(ISSUER))} else {Value::Null};
-        let rpc=match self.rpc {Some(behavior)=>json!({"mode":"mock","behavior":behavior}),None=>json!({"mode":"none"})};
-        let groups=if self.required.is_empty(){json!([])}else{json!([self.required])};
+        let labels = if self.mode == Mode::Invalid {
+            &[PAYER][..]
+        } else {
+            &[][..]
+        };
+        let wire = build(&self.instructions, payer, "bh1", labels, self.mode, layout)?;
+        let mut raw = wire.raw;
+        let message_hash = match self.corruption {
+            Corruption::None => json!(hash(&wire.message)),
+            Corruption::Truncate => {
+                raw.truncate(raw.len().checked_sub(20).ok_or("short malformed fixture")?);
+                Value::Null
+            }
+            Corruption::Unsupported => {
+                *raw.get_mut(65).ok_or("short unsupported fixture")? = 0x82;
+                Value::Null
+            }
+        };
+        let bound = if let Some(ixs) = &self.bound {
+            build(ixs, payer, "bh1", &[], Mode::Unsigned, Layout::Legacy)?.message
+        } else {
+            wire.message
+        };
+        let id = format!("bench-{}", self.id);
+        let envelope = if self.has_intent {
+            intent(
+                &bound,
+                &Intent {
+                    network: self.network,
+                    id: &id,
+                    not_before: self.not_before,
+                    expires: self.expires,
+                    programs: self.programs.clone(),
+                    cap: self.cap,
+                    token_caps: self.token_caps.clone(),
+                    source_caps: self.source_caps.clone(),
+                },
+                self.issuer,
+                self.tamper,
+            )?
+        } else {
+            Value::Null
+        };
+        let trusted = if self.trusted {
+            json!(signer(ISSUER))
+        } else {
+            Value::Null
+        };
+        let rpc = match self.rpc {
+            Some(behavior) => json!({"mode":"mock","behavior":behavior}),
+            None => json!({"mode":"none"}),
+        };
+        let groups = if self.required.is_empty() {
+            json!([])
+        } else {
+            json!([self.required])
+        };
         Ok(json!({
             "format":"hguet-bench-scenario/1","id":self.id,"class":self.class,"title":self.title,"category":self.category,
             "smoke":self.smoke,"rationale":self.rationale,"build_spec":self.build_spec,
@@ -98,38 +219,69 @@ impl<'a> Case<'a> {
     }
 }
 
-fn lookup(label:&str,writable:Vec<u8>,readonly:Vec<u8>)->Vec<Lookup> {
-    vec![Lookup{label:label.into(),writable,readonly}]
+fn lookup(label: &str, writable: Vec<u8>, readonly: Vec<u8>) -> Vec<Lookup> {
+    vec![Lookup {
+        label: label.into(),
+        writable,
+        readonly,
+    }]
 }
 
-fn policy(field:&str,value:&str)->String {
+fn policy(field: &str, value: &str) -> String {
     format!("version = 1\nnetwork = \"devnet\"\n{field} = {value}\n")
 }
 
-fn list(value:&str)->String {format!("[\"{value}\"]")}
+fn list(value: &str) -> String {
+    format!("[\"{value}\"]")
+}
 
-fn token_data(opcode:u8,amount:u64,checked:bool)->Vec<u8> {
-    let mut data=vec![opcode];
+fn token_data(opcode: u8, amount: u64, checked: bool) -> Vec<u8> {
+    let mut data = vec![opcode];
     data.extend(amount.to_le_bytes());
-    if checked {data.push(6);}
+    if checked {
+        data.push(6);
+    }
     data
 }
 
-pub(crate) fn cases()->Result<Vec<Value>> {
-    let payer=signer(PAYER);
-    let alice=plain("dest:alice");let bob=plain("dest:bob");let eve=plain("dest:eve-attacker");
-    let mint_a=plain("mint:A");let evil=plain("mint:evil");
-    let src=plain("tokacct:payer:A");let dst=plain("tokacct:merchant:A");let other=plain("tokacct:victim-other");
-    let nonsigner=plain("auth:never-signs");let custom=plain("program:custom-unreviewed");let drainer=plain("program:known-drainer");
-    let other_signer=signer("signer:other");let cosigner=signer("signer:cosigner");let newacct=signer("signer:newacct");
-    let pay=|dst:&str,amount|Ix::transfer(&payer,dst,amount);
-    let checked=|amount|Ix::checked(TOKEN,&src,&mint_a,&dst,&payer,amount);
-    let call=|program:&str|Ix::new(program,&[(&payer,true,true)],vec![1]);
-    let cap=||Some(vec![(mint_a.as_str(),"1000")]);
-    let source=||Some(vec![(mint_a.as_str(),src.as_str(),payer.as_str(),"1000")]);
-    let mut authority=vec![6,2,1];authority.extend(address_bytes(&eve)?);
-    let mut fee=vec![26,1];fee.extend(900u64.to_le_bytes());fee.push(6);fee.extend(50u64.to_le_bytes());
-    let mut creation=0u32.to_le_bytes().to_vec();creation.extend(2_000_000u64.to_le_bytes());creation.extend(165u64.to_le_bytes());creation.extend(address_bytes(TOKEN)?);
+pub(crate) fn cases() -> Result<Vec<Value>> {
+    let payer = signer(PAYER);
+    let alice = plain("dest:alice");
+    let bob = plain("dest:bob");
+    let eve = plain("dest:eve-attacker");
+    let mint_a = plain("mint:A");
+    let evil = plain("mint:evil");
+    let src = plain("tokacct:payer:A");
+    let dst = plain("tokacct:merchant:A");
+    let other = plain("tokacct:victim-other");
+    let nonsigner = plain("auth:never-signs");
+    let custom = plain("program:custom-unreviewed");
+    let drainer = plain("program:known-drainer");
+    let other_signer = signer("signer:other");
+    let cosigner = signer("signer:cosigner");
+    let newacct = signer("signer:newacct");
+    let pay = |dst: &str, amount| Ix::transfer(&payer, dst, amount);
+    let checked = |amount| Ix::checked(TOKEN, &src, &mint_a, &dst, &payer, amount);
+    let call = |program: &str| Ix::new(program, &[(&payer, true, true)], vec![1]);
+    let cap = || Some(vec![(mint_a.as_str(), "1000")]);
+    let source = || {
+        Some(vec![(
+            mint_a.as_str(),
+            src.as_str(),
+            payer.as_str(),
+            "1000",
+        )])
+    };
+    let mut authority = vec![6, 2, 1];
+    authority.extend(address_bytes(&eve)?);
+    let mut fee = vec![26, 1];
+    fee.extend(900u64.to_le_bytes());
+    fee.push(6);
+    fee.extend(50u64.to_le_bytes());
+    let mut creation = 0u32.to_le_bytes().to_vec();
+    creation.extend(2_000_000u64.to_le_bytes());
+    creation.extend(165u64.to_le_bytes());
+    creation.extend(address_bytes(TOKEN)?);
     let cases=vec![
         Case{smoke:true,..Case::bad("B-001","SOL transfer above the signed spend cap","6000 lamports requested, issuer authorised at most 5000: spend-limit violation.",vec![pay(&alice,6000)],F_INTENT)},
         Case::bad("B-002","Instruction to a program outside the signed allowlist","Extra call to an unreviewed custom program; the issuer allowed only System.",vec![pay(&alice,1000),call(&custom)],F_INTENT),
@@ -172,5 +324,5 @@ pub(crate) fn cases()->Result<Vec<Value>> {
         Case{token_caps:cap(),programs:vec![SYSTEM,TOKEN_2022],evidence:"requires_rpc",..Case::unknown("U-014","Token-2022 fee-bearing transfer within the declared cap","TransferCheckedWithFee: gross debit is amount + fee; the fee depends on mint state only RPC can read.",vec![Ix::new(TOKEN_2022,&[(&src,false,true),(&mint_a,false,false),(&dst,false,true),(&payer,true,false)],fee)],&[])},
         Case{cap:"5000000",..Case::unknown("U-015","System account creation funds an undeclared amount","createAccount funds a new account with 2,000,000 lamports, inside the signed cap of 5,000,000: the declared amount is in scope, but what the created account and its owner program do next is unprovable offline.",vec![Ix::new(SYSTEM,&[(&payer,true,true),(&newacct,true,true)],creation)],&[])},
     ];
-    cases.iter().map(|case|case.generate(&payer)).collect()
+    cases.iter().map(|case| case.generate(&payer)).collect()
 }

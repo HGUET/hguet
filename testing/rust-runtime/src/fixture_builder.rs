@@ -431,7 +431,7 @@ mod tests {
         let dst = plain("dest:alice");
         let ix = Ix::transfer(&payer, &dst, 1234);
         let wire = build(
-            &[ix.clone()],
+            std::slice::from_ref(&ix),
             &payer,
             "blockhash",
             &["signer:payer"],
@@ -492,7 +492,7 @@ mod tests {
             readonly: vec![],
         }];
         let partial = build(
-            &[ix.clone()],
+            std::slice::from_ref(&ix),
             &payer,
             "bh1",
             &["signer:payer", "signer:second"],
