@@ -26,7 +26,7 @@ fn wire(case: &Value, key: &str) -> Result<Vec<u8>> {
         "SDK wire roundtrip mismatch",
     )?;
     require(
-        !tx.signatures.is_empty() && tx.signatures.iter().all(|s| s.as_ref() == &[0u8; 64]),
+        !tx.signatures.is_empty() && tx.signatures.iter().all(|s| s.as_ref() == [0u8; 64]),
         "lab transaction has a nonzero signature or no signature slots",
     )?;
     Ok(raw)

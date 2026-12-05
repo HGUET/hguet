@@ -15,10 +15,10 @@ All regular runs require the committed Cargo lockfile, strict formatting, Clippy
 | ALT Lifecycle | 2 | Native-only |
 | Flow Preview | 8 | Native-only |
 | Programs Preview | 10 | Native-only |
-| Diff Preview | 10 | Port implemented; execution qualification pending |
+| Diff Preview | 10 | Native-only |
 | HTML/Report Preview | 7 | Port implemented; execution qualification pending |
 | Lab Preview | 7 | Port implemented; execution qualification pending |
 
-The five native-only suites passed together in the independent SDK/LiteSVM execution step at [2d050d7](https://github.com/HGUET/hguet/actions/runs/47509850290), after locked graph verification, build and Clippy. Their redundant Python drivers are retired. Native workflow now runs on every main push and pull request. This is a functional migration, not release qualification or a dependency audit pass.
+The first five native-only suites passed together in the independent SDK/LiteSVM execution step at [2d050d7](https://github.com/HGUET/hguet/actions/runs/47509850290), after locked graph verification, build and Clippy. Diff passed at [e4b6e16](https://github.com/HGUET/hguet/actions/runs/47510277859). Their redundant Python drivers are retired. Native workflow now runs on every main push and pull request. This is a functional migration, not release qualification or a dependency audit pass.
 
 Run cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml. The native-runtime workflow specifies isolated suite commands and records fresh evidence. See [dependency findings](DEPENDENCIES.md) for the unresolved strict audit gate. No advisory exemptions or production dependency changes.

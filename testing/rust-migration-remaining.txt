@@ -8,7 +8,6 @@ testing/mocks/rpc_mock.py
 testing/requirements.txt
 testing/runner/run_benchmark.py
 testing/runtime/acceptance.py
-testing/runtime/diff_preview.py
 testing/runtime/differential.py
 testing/runtime/formats.py
 testing/runtime/html_preview.py
