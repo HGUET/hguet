@@ -59,6 +59,8 @@ jobs:
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" native "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/native.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/native-runtime/native.log"
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
             timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" authority-runtime "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/authority-runtime.json" "$parent_netns" "$PWD/tools/validation/target/debug/hguet-validation" 2>&1 | tee "$RUNNER_TEMP/native-runtime/authority-runtime.log"
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            timeout --kill-after=5s 240s "$PWD/testing/rust-runtime/target/debug/hguet-runtime-tests" token2022-extensions "$PWD/target/debug/hguet" "$RUNNER_TEMP/native-runtime/token2022-extensions.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/native-runtime/token2022-extensions.log"
       - name: Audit isolated test dependency graph
         shell: bash
         run: |

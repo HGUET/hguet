@@ -1,4 +1,6 @@
 //! Independent local SPL and Token-2022 state transitions, including rejection.
+pub(crate) mod extensions;
+
 use crate::{digest, eq, invoke, require, Result};
 use litesvm::LiteSVM;
 use serde_json::{json, Value};
