@@ -21,7 +21,7 @@ cargo test --locked --manifest-path tools/validation/Cargo.toml
 cargo build --locked -p hguet
 ```
 
-Migration still requires the retained legacy suite:
+Runtime is Rust-only. The remaining benchmark migration still requires the legacy commands:
 
 ```sh
 python -m pip install -r testing/requirements.txt
@@ -32,6 +32,6 @@ python testing/runner/run_benchmark.py --hguet target/debug/hguet --suite all
 
 Temporary existing commands, not a recommendation to add Python. Use actual .exe on Windows. The network-isolated runtime and validator commands are defined by dedicated workflows. Do not use real funds or public transaction submission. Read-only historical checks are separate.
 
-[Native runtime](rust-runtime/README.md) · [Legacy runtime](runtime/README.md) · [Triage](TRIAGE.md) · [Local Agave](validator/README.md) · [Historical](history/README.md) · [Mainnet corpus](../docs/MAINNET_CORPUS.md) · [Rust-only](../docs/release/community-0.1.0/RUST_ONLY.md)
+[Native runtime](rust-runtime/README.md) · [Triage](TRIAGE.md) · [Local Agave](validator/README.md) · [Historical](history/README.md) · [Mainnet corpus](../docs/MAINNET_CORPUS.md) · [Rust-only](../docs/release/community-0.1.0/RUST_ONLY.md)
 
 Benchmark report v3 executes only the actual `check` command. Missing `signing_boundary` evidence, including early rejection, is NOT_TESTED for boundary confirmation, not a PASS. Decision scoring remains separate. Do not compare v2 and v3 boundary-confirmation totals without accounting for the changed evidence source.

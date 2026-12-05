@@ -21,7 +21,7 @@ also uses only those methods. No transaction submission or account reads.
 
 ```sh
 cargo build --locked -p hguet
-python -m pip install -r testing/runtime/requirements.txt
+python -m pip install -r testing/history/requirements.txt
 python testing/history/public_smoke.py --hguet target/debug/hguet --out public-history-evidence
 ```
 

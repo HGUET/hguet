@@ -34,7 +34,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 build --locked -p hguet
           sha256sum target/debug/hguet > "$HGUET_EVIDENCE/cli.sha256"
-          python -m pip install -r testing/runtime/requirements.txt
+          python -m pip install -r testing/history/requirements.txt
           python -m pip freeze > "$HGUET_EVIDENCE/python-packages.txt"
       - name: Query fixed public Devnet fixture
         shell: bash

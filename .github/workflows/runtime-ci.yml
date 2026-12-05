@@ -1,4 +1,4 @@
-name: Independent LiteSVM runtime comparisons
+name: Phase acceptance contracts
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ jobs:
       - name: Initialize evidence outside checkout
         shell: bash
         run: |
-          evidence="$RUNNER_TEMP/hguet-runtime-evidence"
+          evidence="$RUNNER_TEMP/hguet-phase-evidence"
           mkdir -p "$evidence"
           echo "HGUET_EVIDENCE=$evidence" >> "$GITHUB_ENV"
           printf '%s\n' "$GITHUB_SHA" > "$evidence/source.txt"
@@ -31,12 +31,9 @@ jobs:
         run: |
           rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy 2>&1 | tee "$HGUET_EVIDENCE/rustup.log"
           rustc +1.100.0 -Vv >> "$HGUET_EVIDENCE/environment.txt"
-      - name: Install pinned runtime dependencies
+      - name: Install remaining benchmark dependencies
         shell: bash
-        run: python -m pip install -r testing/runtime/requirements.txt -r testing/requirements.txt 2>&1 | tee "$HGUET_EVIDENCE/pip.log"
-      - name: Test fail-closed runtime acceptance
-        shell: bash
-        run: python -m unittest discover -s testing/runtime -p test_acceptance.py -v 2>&1 | tee "$HGUET_EVIDENCE/acceptance-tests.log"
+        run: python -m pip install -r testing/requirements.txt 2>&1 | tee "$HGUET_EVIDENCE/pip.log"
       - name: Build locked read-only CLI
         id: build
         shell: bash
@@ -48,47 +45,7 @@ jobs:
           python --version >> "$HGUET_EVIDENCE/environment.txt"
           python -m pip freeze >> "$HGUET_EVIDENCE/environment.txt"
           sha256sum target/debug/hguet > "$HGUET_EVIDENCE/cli.sha256"
-      - name: Compare actual execution with offline HGUET declarations
-        shell: bash
-        run: |
-          python_path="$(command -v python)"
-          sudo --preserve-env=LD_LIBRARY_PATH unshare --net -- "$python_path" testing/runtime/native.py \
-            --hguet "$PWD/target/debug/hguet" --out "$HGUET_EVIDENCE/result.json" \
-            2>&1 | tee "$HGUET_EVIDENCE/runtime.log"
-      - name: Verify standalone HTML reports with SDK fixtures
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        shell: bash
-        run: |
-          python_path="$(command -v python)"
-          sudo --preserve-env=LD_LIBRARY_PATH unshare --net -- "$python_path" testing/runtime/html_preview.py \
-            --hguet "$PWD/target/debug/hguet" --out "$HGUET_EVIDENCE/html-preview.json" \
-            2>&1 | tee "$HGUET_EVIDENCE/html-preview.log"
-      - name: Verify deterministic security demo lab
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        shell: bash
-        run: |
-          python_path="$(command -v python)"
-          sudo --preserve-env=LD_LIBRARY_PATH unshare --net -- "$python_path" testing/runtime/lab_preview.py \
-            --hguet "$PWD/target/debug/hguet" --out "$HGUET_EVIDENCE/lab-preview.json" \
-            2>&1 | tee "$HGUET_EVIDENCE/lab-preview.log"
-      - name: Verify deterministic SDK differential corpus
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        shell: bash
-        run: |
-          python_path="$(command -v python)"
-          sudo --preserve-env=LD_LIBRARY_PATH unshare --net -- "$python_path" testing/runtime/differential.py \
-            --hguet "$PWD/target/debug/hguet" --out "$HGUET_EVIDENCE/differential.json" \
-            2>&1 | tee "$HGUET_EVIDENCE/differential.log"
-      - name: Compare atomic rollback in LiteSVM
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        shell: bash
-        run: |
-          python_path="$(command -v python)"
-          sudo --preserve-env=LD_LIBRARY_PATH unshare --net -- "$python_path" testing/runtime/rollback.py \
-            --hguet "$PWD/target/debug/hguet" --out "$HGUET_EVIDENCE/rollback.json" \
-            2>&1 | tee "$HGUET_EVIDENCE/rollback.log"
       - name: Verify Phase 1 local acceptance contracts
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: bash
         run: |
           cargo +1.100.0 build --locked -p hguet --example dev_tools
@@ -100,10 +57,10 @@ jobs:
           mkdir -p "$HGUET_EVIDENCE"
           cd "$HGUET_EVIDENCE"
           find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
-      - name: Preserve runtime evidence
+      - name: Preserve phase evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: litesvm-runtime-evidence
-          path: ${{ runner.temp }}/hguet-runtime-evidence/
+          name: phase-acceptance-evidence
+          path: ${{ runner.temp }}/hguet-phase-evidence/
           if-no-files-found: error

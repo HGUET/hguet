@@ -45,7 +45,7 @@ jobs:
         run: |
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 build --locked -p hguet --bin hguet --example validator_history
-          python -m pip install -r testing/runtime/requirements.txt
+          python -m pip install -r testing/history/requirements.txt
           sha256sum target/debug/hguet target/debug/examples/validator_history > "$HGUET_EVIDENCE/binaries.sha256"
       - name: Execute on loopback-only validator
         shell: bash
