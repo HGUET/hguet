@@ -1,6 +1,7 @@
 //! Independent, non-shipping validation tools.
 mod authority;
 mod benchmark;
+mod benchmark_runner;
 mod contracts;
 mod reports;
 mod sbom;
@@ -31,6 +32,12 @@ fn main() -> Result<()> {
             benchmark::score_file(&root(), Path::new(scenario), Path::new(run))
         }
         [cmd, rows] if cmd == "benchmark-metrics" => benchmark::metrics_file(Path::new(rows)),
+        [cmd, binary, out, suite, subset] if cmd == "benchmark-run" => {
+            benchmark_runner::run(&root(), Path::new(binary), Path::new(out), suite, subset)
+        }
+        [cmd, legacy, native] if cmd == "benchmark-parity" => {
+            benchmark_runner::parity(Path::new(legacy), Path::new(native))
+        }
         [cmd] if cmd == "contracts" => contracts::run(&root()),
         [cmd, report] if cmd == "authority-report" => {
             authority::run(&root(), Path::new(report))
@@ -47,6 +54,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation benchmark-score SCENARIO RUN | benchmark-metrics ROWS | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation benchmark-run BINARY OUT SUITE SUBSET | benchmark-parity LEGACY NATIVE | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

@@ -50,6 +50,14 @@ jobs:
         run: |
           cargo +1.100.0 build --locked -p hguet --example dev_tools
           target/debug/examples/dev_tools phase-checks target/debug/hguet "$HGUET_EVIDENCE"
+      - name: Compare native benchmark with existing full corpus
+        shell: bash
+        run: |
+          cargo +1.100.0 build --locked --manifest-path tools/validation/Cargo.toml
+          validator="$PWD/tools/validation/target/debug/hguet-validation"
+          sudo unshare --net -- bash -c 'ip link set lo up; exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' _ "$(id -u)" "$(id -g)" \
+            "$validator" benchmark-run "$PWD/target/debug/hguet" "$HGUET_EVIDENCE/native-benchmark" all all
+          "$validator" benchmark-parity "$HGUET_EVIDENCE/benchmark/report.json" "$HGUET_EVIDENCE/native-benchmark/report.json" | tee "$HGUET_EVIDENCE/benchmark-parity.log"
       - name: Hash evidence
         if: always()
         shell: bash
