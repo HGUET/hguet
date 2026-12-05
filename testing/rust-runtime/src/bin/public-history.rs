@@ -46,8 +46,7 @@ fn decode_response(bytes: &[u8]) -> std::result::Result<Value, RpcError> {
     if bytes.len() > MAX_RESPONSE {
         return Err(RpcError::Invalid("oversized RPC response".into()));
     }
-    let obj: Value =
-        serde_json::from_slice(bytes).map_err(|e| RpcError::Invalid(e.to_string()))?;
+    let obj: Value = serde_json::from_slice(bytes).map_err(|e| RpcError::Invalid(e.to_string()))?;
     if obj["jsonrpc"] != "2.0"
         || obj["id"] != 1
         || obj.get("error").is_some()
@@ -70,15 +69,24 @@ fn rpc(method: &str, params: Value) -> std::result::Result<Value, RpcError> {
             "--disable",
             "--silent",
             "--show-error",
-            "--proto", "=https",
-            "--max-redirs", "0",
-            "--connect-timeout", "10",
-            "--max-time", "20",
-            "--max-filesize", "1048576",
-            "--noproxy", "*",
-            "--header", "Content-Type: application/json",
-            "--data-binary", &body,
-            "--write-out", "\n%{http_code}",
+            "--proto",
+            "=https",
+            "--max-redirs",
+            "0",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "20",
+            "--max-filesize",
+            "1048576",
+            "--noproxy",
+            "*",
+            "--header",
+            "Content-Type: application/json",
+            "--data-binary",
+            &body,
+            "--write-out",
+            "\n%{http_code}",
             ENDPOINT,
         ])
         .stdin(Stdio::null())
@@ -86,13 +94,18 @@ fn rpc(method: &str, params: Value) -> std::result::Result<Value, RpcError> {
         .map_err(|e| RpcError::Invalid(format!("curl launch: {e}")))?;
     if !output.status.success() {
         let detail = format!("curl exit {}", output.status);
-        return Err(if matches!(output.status.code(), Some(5 | 6 | 7 | 28 | 52 | 55 | 56)) {
-            RpcError::Unavailable(detail)
-        } else {
-            RpcError::Invalid(detail)
-        });
+        return Err(
+            if matches!(output.status.code(), Some(5 | 6 | 7 | 28 | 52 | 55 | 56)) {
+                RpcError::Unavailable(detail)
+            } else {
+                RpcError::Invalid(detail)
+            },
+        );
     }
-    let split = output.stdout.iter().rposition(|b| *b == b'\n')
+    let split = output
+        .stdout
+        .iter()
+        .rposition(|b| *b == b'\n')
         .ok_or_else(|| RpcError::Invalid("missing HTTP status".into()))?;
     let body = &output.stdout[..split];
     let status = &output.stdout[split + 1..];
@@ -108,25 +121,50 @@ fn rpc(method: &str, params: Value) -> std::result::Result<Value, RpcError> {
 }
 
 fn exact_field(value: &Value, pointer: &str, expected: &Value) -> Result<()> {
-    require(value.pointer(pointer) == Some(expected), format!("mismatch at {pointer}"))
+    require(
+        value.pointer(pointer) == Some(expected),
+        format!("mismatch at {pointer}"),
+    )
 }
 
 fn validate_fixture(fixture: &Value, provider: &Value, record: &mut Value) -> Result<()> {
-    let encoded = provider["transaction"][0].as_str().ok_or("missing original wire")?;
+    let encoded = provider["transaction"][0]
+        .as_str()
+        .ok_or("missing original wire")?;
     require(provider["transaction"][1] == "base64", "wrong encoding")?;
     let raw = STANDARD.decode(encoded)?;
     require(STANDARD.encode(&raw) == encoded, "noncanonical base64")?;
     let tx: VersionedTransaction = wincode::deserialize(&raw)?;
     require(wincode::serialize(&tx)? == raw, "SDK roundtrip mismatch")?;
     let count = usize::from(tx.message.header().num_required_signatures);
-    require(count > 0 && tx.signatures.len() == count, "invalid signature count")?;
-    let first = tx.signatures.first().ok_or("missing signature")?.to_string();
+    require(
+        count > 0 && tx.signatures.len() == count,
+        "invalid signature count",
+    )?;
+    let first = tx
+        .signatures
+        .first()
+        .ok_or("missing signature")?
+        .to_string();
     require(fixture["signature"] == first, "first signature mismatch")?;
     tx.verify_and_hash_message()?;
     exact_field(fixture, "/wire_sha256", &json!(digest(&raw)))?;
-    exact_field(fixture, "/message_sha256", &json!(digest(&wincode::serialize(&tx.message)?)))?;
-    for pointer in ["/slot", "/version", "/meta/err", "/meta/fee", "/meta/preBalances", "/meta/postBalances"] {
-        let published = fixture["result"].pointer(pointer).ok_or("missing fixture field")?;
+    exact_field(
+        fixture,
+        "/message_sha256",
+        &json!(digest(&wincode::serialize(&tx.message)?)),
+    )?;
+    for pointer in [
+        "/slot",
+        "/version",
+        "/meta/err",
+        "/meta/fee",
+        "/meta/preBalances",
+        "/meta/postBalances",
+    ] {
+        let published = fixture["result"]
+            .pointer(pointer)
+            .ok_or("missing fixture field")?;
         if provider.pointer(pointer) != Some(published) {
             record["metadata_mismatch"] = json!({
                 "field":pointer,"published":published,"provider":provider.pointer(pointer)
@@ -139,8 +177,12 @@ fn validate_fixture(fixture: &Value, provider: &Value, record: &mut Value) -> Re
 }
 
 fn deltas(provider: &Value) -> Result<BTreeMap<usize, i128>> {
-    let pre = provider["meta"]["preBalances"].as_array().ok_or("missing preBalances")?;
-    let post = provider["meta"]["postBalances"].as_array().ok_or("missing postBalances")?;
+    let pre = provider["meta"]["preBalances"]
+        .as_array()
+        .ok_or("missing preBalances")?;
+    let post = provider["meta"]["postBalances"]
+        .as_array()
+        .ok_or("missing postBalances")?;
     require(pre.len() == post.len(), "unbalanced metadata vectors")?;
     let mut out = BTreeMap::new();
     for (index, (a, b)) in pre.iter().zip(post).enumerate() {
@@ -162,33 +204,64 @@ fn compare_audit(fixture: &Value, provider: &Value, genesis: &Value, report: &Va
         ("/signing_authorization", json!("NOT_AUTHORIZED")),
         ("/wire/message_sha256", fixture["message_sha256"].clone()),
         ("/historical/slot", provider["slot"].clone()),
-        ("/historical/reported_fee_lamports", json!(provider["meta"]["fee"].as_u64().ok_or("invalid fee")?.to_string())),
+        (
+            "/historical/reported_fee_lamports",
+            json!(provider["meta"]["fee"]
+                .as_u64()
+                .ok_or("invalid fee")?
+                .to_string()),
+        ),
     ] {
         exact_field(report, pointer, &expected)?;
     }
-    let rows = report["historical"]["effects"]["lamport_deltas"].as_array().ok_or("missing audit deltas")?;
+    let rows = report["historical"]["effects"]["lamport_deltas"]
+        .as_array()
+        .ok_or("missing audit deltas")?;
     let mut actual = BTreeMap::new();
     for row in rows {
         let index = usize::try_from(row["account_index"].as_u64().ok_or("invalid index")?)?;
-        let delta: i128 = row["delta_lamports"].as_str().ok_or("invalid delta")?.parse()?;
-        require(actual.insert(index, delta).is_none(), "duplicate balance delta")?;
+        let delta: i128 = row["delta_lamports"]
+            .as_str()
+            .ok_or("invalid delta")?
+            .parse()?;
+        require(
+            actual.insert(index, delta).is_none(),
+            "duplicate balance delta",
+        )?;
     }
     require(actual == deltas(provider)?, "exact lamport delta mismatch")
 }
 
 fn unavailable_cli(code: i32, report: &Value) -> bool {
     code == 30
-        && matches!(report["status"].as_str(), Some("NOT_FOUND_AT_REQUESTED_COMMITMENT" | "RPC_UNAVAILABLE"))
-        && !matches!(report["rpc_error"].as_str(), Some("RPC_RESPONSE_INVALID" | "RPC_GENESIS_MISMATCH"))
+        && matches!(
+            report["status"].as_str(),
+            Some("NOT_FOUND_AT_REQUESTED_COMMITMENT" | "RPC_UNAVAILABLE")
+        )
+        && !matches!(
+            report["rpc_error"].as_str(),
+            Some("RPC_RESPONSE_INVALID" | "RPC_GENESIS_MISMATCH")
+        )
 }
 
-fn run(binary: &Path, validator: &Path, out: &Path, fixture: &Value, record: &mut Value) -> Result<i32> {
-    let signature = fixture["signature"].as_str().ok_or("missing fixture signature")?;
+fn run(
+    binary: &Path,
+    validator: &Path,
+    out: &Path,
+    fixture: &Value,
+    record: &mut Value,
+) -> Result<i32> {
+    let signature = fixture["signature"]
+        .as_str()
+        .ok_or("missing fixture signature")?;
     let fetch = (|| {
         let genesis = rpc("getGenesisHash", json!([]))?;
-        let provider = rpc("getTransaction", json!([signature, {
-            "encoding":"base64","commitment":"finalized","maxSupportedTransactionVersion":1
-        }]))?;
+        let provider = rpc(
+            "getTransaction",
+            json!([signature, {
+                "encoding":"base64","commitment":"finalized","maxSupportedTransactionVersion":1
+            }]),
+        )?;
         Ok::<_, RpcError>((genesis, provider))
     })();
     let (genesis, provider) = match fetch {
@@ -200,7 +273,10 @@ fn run(binary: &Path, validator: &Path, out: &Path, fixture: &Value, record: &mu
         }
         Err(RpcError::Invalid(reason)) => return Err(reason.into()),
     };
-    require(genesis.as_str().is_some_and(|s| !s.is_empty()), "invalid genesis")?;
+    require(
+        genesis.as_str().is_some_and(|s| !s.is_empty()),
+        "invalid genesis",
+    )?;
     record["provider_genesis"] = genesis.clone();
     if provider.is_null() {
         record["acceptance"] = json!("UNAVAILABLE");
@@ -212,7 +288,14 @@ fn run(binary: &Path, validator: &Path, out: &Path, fixture: &Value, record: &mu
     let output = Command::new("timeout")
         .args(["--kill-after=2s", "60s"])
         .arg(binary)
-        .args(["audit", signature, "--network", "devnet", "--rpc-url", ENDPOINT])
+        .args([
+            "audit",
+            signature,
+            "--network",
+            "devnet",
+            "--rpc-url",
+            ENDPOINT,
+        ])
         .stdin(Stdio::null())
         .output()?;
     let code = output.status.code().ok_or("CLI terminated")?;
@@ -230,7 +313,9 @@ fn run(binary: &Path, validator: &Path, out: &Path, fixture: &Value, record: &mu
     require(checked.status.success(), "audit schema validation failed")?;
     if unavailable_cli(code, &report) {
         record["acceptance"] = json!("UNAVAILABLE");
-        record["reason"] = json!(report["rpc_error"].as_str().or_else(|| report["status"].as_str()));
+        record["reason"] = json!(report["rpc_error"]
+            .as_str()
+            .or_else(|| report["status"].as_str()));
         return Ok(2);
     }
     require(code == 0, format!("unexpected CLI exit {code}"))?;
@@ -285,7 +370,10 @@ mod tests {
         let mut record = json!({});
         validate_fixture(&fixture, &fixture["result"], &mut record)?;
         assert_eq!(record["sdk_and_published_example"], "PASS");
-        assert_eq!(deltas(&fixture["result"])?, BTreeMap::from([(0, -1_000_005_000), (1, 1_000_000_000)]));
+        assert_eq!(
+            deltas(&fixture["result"])?,
+            BTreeMap::from([(0, -1_000_005_000), (1, 1_000_000_000)])
+        );
         let mut changed = fixture["result"].clone();
         changed["meta"]["preBalances"][0] = json!(13_086_426_097_436_980u64);
         assert!(validate_fixture(&fixture, &changed, &mut record).is_err());
@@ -299,7 +387,11 @@ mod tests {
 
     #[test]
     fn bad_rpc_and_mismatch_never_count_as_unavailable() {
-        assert!(decode_response(br#"{"jsonrpc":"2.0","id":1,"result":null}"#).unwrap().is_null());
+        assert!(
+            decode_response(br#"{"jsonrpc":"2.0","id":1,"result":null}"#)
+                .unwrap()
+                .is_null()
+        );
         for body in [
             br#"{"jsonrpc":"2.0","id":2,"result":null}"#.as_slice(),
             br#"{"jsonrpc":"2.0","id":1,"error":{},"result":null}"#,
@@ -307,8 +399,17 @@ mod tests {
         ] {
             assert!(matches!(decode_response(body), Err(RpcError::Invalid(_))));
         }
-        assert!(matches!(rpc("sendTransaction", json!([])), Err(RpcError::Invalid(_))));
-        assert!(!unavailable_cli(30, &json!({"status":"RPC_UNAVAILABLE","rpc_error":"RPC_GENESIS_MISMATCH"})));
-        assert!(unavailable_cli(30, &json!({"status":"RPC_UNAVAILABLE","rpc_error":"TIMEOUT"})));
+        assert!(matches!(
+            rpc("sendTransaction", json!([])),
+            Err(RpcError::Invalid(_))
+        ));
+        assert!(!unavailable_cli(
+            30,
+            &json!({"status":"RPC_UNAVAILABLE","rpc_error":"RPC_GENESIS_MISMATCH"})
+        ));
+        assert!(unavailable_cli(
+            30,
+            &json!({"status":"RPC_UNAVAILABLE","rpc_error":"TIMEOUT"})
+        ));
     }
 }
