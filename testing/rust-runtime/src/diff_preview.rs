@@ -71,7 +71,10 @@ impl Fixture {
             }],
             self.block,
         )?;
-        require(message.address_table_lookups.len() == 1, "wrong lookup count")?;
+        require(
+            message.address_table_lookups.len() == 1,
+            "wrong lookup count",
+        )?;
         Self::raw(VersionedMessage::V0(message), &self.payer)
     }
 
@@ -84,18 +87,27 @@ impl Fixture {
         validate_preview(validator, "diff", &report)?;
         eq(&report, "/signing_authorization", json!("NOT_AUTHORIZED"))?;
         eq(&report, "/semantic_equivalence_proven", json!(false))?;
-        for change in report["instruction_changes"].as_array().ok_or("missing changes")? {
+        for change in report["instruction_changes"]
+            .as_array()
+            .ok_or("missing changes")?
+        {
             for side in ["before", "after"] {
                 let index = change.get(format!("{side}_index")).ok_or("missing index")?;
-                let reference = change.get(format!("{side}_ref")).ok_or("missing reference")?;
+                let reference = change
+                    .get(format!("{side}_ref"))
+                    .ok_or("missing reference")?;
                 if let Some(i) = index.as_u64() {
                     let pointer = format!("/{side}/instructions/{i}");
                     require(
-                        reference == &json!(pointer) && report.pointer(&pointer).is_some_and(Value::is_object),
+                        reference == &json!(pointer)
+                            && report.pointer(&pointer).is_some_and(Value::is_object),
                         "invalid change evidence link",
                     )?;
                 } else {
-                    require(index.is_null() && reference.is_null(), "invalid absent reference")?;
+                    require(
+                        index.is_null() && reference.is_null(),
+                        "invalid absent reference",
+                    )?;
                 }
             }
         }
@@ -105,7 +117,10 @@ impl Fixture {
 
 fn contains(report: &Value, pointer: &str, value: &str) -> Result<()> {
     require(
-        report.pointer(pointer).and_then(Value::as_array).is_some_and(|a| a.contains(&json!(value))),
+        report
+            .pointer(pointer)
+            .and_then(Value::as_array)
+            .is_some_and(|a| a.contains(&json!(value))),
         format!("missing {value} at {pointer}"),
     )
 }
@@ -131,9 +146,21 @@ fn run_case(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
         "economic_amount_change" => {
             let report = compare(&original, &f.tx(&[f.sol(1000)])?)?;
             eq(&report, "/relation", json!("MESSAGE_CHANGED"))?;
-            contains(&report, "/instruction_changes/0/changed_fields", "asset_movement")?;
-            eq(&report, "/before/instructions/0/asset_movement/amount_raw", json!("100"))?;
-            eq(&report, "/after/instructions/0/asset_movement/amount_raw", json!("1000"))?;
+            contains(
+                &report,
+                "/instruction_changes/0/changed_fields",
+                "asset_movement",
+            )?;
+            eq(
+                &report,
+                "/before/instructions/0/asset_movement/amount_raw",
+                json!("100"),
+            )?;
+            eq(
+                &report,
+                "/after/instructions/0/asset_movement/amount_raw",
+                json!("1000"),
+            )?;
         }
         "added_authority_change" => {
             let approval = Instruction {
@@ -146,9 +173,16 @@ fn run_case(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
                 data: [vec![4], 99u64.to_le_bytes().to_vec()].concat(),
             };
             let report = compare(&original, &f.tx(&[f.sol(100), approval])?)?;
-            let last = report["instruction_changes"].as_array().and_then(|a| a.last()).ok_or("missing added instruction")?;
+            let last = report["instruction_changes"]
+                .as_array()
+                .and_then(|a| a.last())
+                .ok_or("missing added instruction")?;
             eq(last, "/status", json!("ADDED_AT_POSITION"))?;
-            eq(&report, "/after/instructions/1/authority_change/action", json!("set_delegate"))?;
+            eq(
+                &report,
+                "/after/instructions/1/authority_change/action",
+                json!("set_delegate"),
+            )?;
         }
         "order_and_duplicate_multiplicity" => {
             let report = compare(
@@ -156,7 +190,11 @@ fn run_case(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
                 &f.tx(&[f.sol(100), f.sol(100), f.sol(200)])?,
             )?;
             eq(&report, "/instruction_multiset_equal", json!(true))?;
-            eq(&report, "/ordered_instruction_fingerprints_equal", json!(false))?;
+            eq(
+                &report,
+                "/ordered_instruction_fingerprints_equal",
+                json!(false),
+            )?;
             let report = compare(&f.tx(&[f.sol(100), f.sol(100)])?, &original)?;
             eq(&report, "/instruction_multiset_equal", json!(false))?;
         }
@@ -168,36 +206,70 @@ fn run_case(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
                 data: data.to_vec(),
             };
             let report = compare(&f.tx(&[ix(memo, b"memo1")])?, &f.tx(&[ix(memo, b"memo2")])?)?;
-            eq(&report, "/instruction_changes/0/changed_fields", json!(["instruction_data"]))?;
+            eq(
+                &report,
+                "/instruction_changes/0/changed_fields",
+                json!(["instruction_data"]),
+            )?;
             let text = serde_json::to_string(&report)?;
-            require(!text.contains("memo1") && !text.contains("memo2"), "memo payload leaked")?;
+            require(
+                !text.contains("memo1") && !text.contains("memo2"),
+                "memo payload leaked",
+            )?;
             let report = compare(&f.tx(&[ix(f.opaque, b"x")])?, &f.tx(&[ix(f.opaque, b"y")])?)?;
             eq(&report, "/before/coverage_gap_indices", json!([0]))?;
-            eq(&report, "/instruction_changes/0/changed_fields", json!(["instruction_data"]))?;
+            eq(
+                &report,
+                "/instruction_changes/0/changed_fields",
+                json!(["instruction_data"]),
+            )?;
         }
         "message_context_and_privileges" => {
             let report = compare(
                 &original,
                 &f.legacy(&[f.sol(100)], &f.payer, Hash::new_from_array([18; 32]))?,
             )?;
-            eq(&report, "/message_fields_changed", json!(["recent_blockhash"]))?;
+            eq(
+                &report,
+                "/message_fields_changed",
+                json!(["recent_blockhash"]),
+            )?;
             let report = compare(&f.tx(&[])?, &f.legacy(&[], &f.other, f.block)?)?;
             contains(&report, "/message_fields_changed", "fee_payer")?;
             contains(&report, "/message_fields_changed", "required_signers")?;
             let key = Address::new_unique();
             let ix = |writable| Instruction {
                 program_id: f.opaque,
-                accounts: vec![if writable { AccountMeta::new(key, false) } else { AccountMeta::new_readonly(key, false) }],
+                accounts: vec![if writable {
+                    AccountMeta::new(key, false)
+                } else {
+                    AccountMeta::new_readonly(key, false)
+                }],
                 data: vec![b'x'],
             };
             let report = compare(&f.tx(&[ix(false)])?, &f.tx(&[ix(true)])?)?;
-            contains(&report, "/instruction_changes/0/changed_fields", "accounts_or_privileges")?;
+            contains(
+                &report,
+                "/instruction_changes/0/changed_fields",
+                "accounts_or_privileges",
+            )?;
         }
         "unresolved_lookup_identity" => {
-            let report = compare(&f.lookup(Address::new_unique())?, &f.lookup(Address::new_unique())?)?;
+            let report = compare(
+                &f.lookup(Address::new_unique())?,
+                &f.lookup(Address::new_unique())?,
+            )?;
             eq(&report, "/before/coverage_gap_indices", json!([0]))?;
-            eq(&report, "/before/instructions/0/identity/accounts/1/address", Value::Null)?;
-            contains(&report, "/instruction_changes/0/changed_fields", "accounts_or_privileges")?;
+            eq(
+                &report,
+                "/before/instructions/0/identity/accounts/1/address",
+                Value::Null,
+            )?;
+            contains(
+                &report,
+                "/instruction_changes/0/changed_fields",
+                "accounts_or_privileges",
+            )?;
             contains(&report, "/message_fields_changed", "address_table_lookups")?;
         }
         "v1_inline_resource_change" => {
@@ -221,10 +293,26 @@ fn run_case(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
             let report = compare(&Fixture::raw(a, &f.payer)?, &Fixture::raw(b, &f.payer)?)?;
             eq(&report, "/before/message_sha256", json!(sha_a))?;
             eq(&report, "/after/message_sha256", json!(sha_b))?;
-            eq(&report, "/message_fields_changed", json!(["resource_config"]))?;
-            eq(&report, "/after/resource_config/priority_fee_lamports", json!(1000))?;
-            eq(&report, "/before/recent_blockhash_sha256", json!(digest(f.block.as_ref())))?;
-            eq(&report, "/ordered_instruction_fingerprints_equal", json!(true))?;
+            eq(
+                &report,
+                "/message_fields_changed",
+                json!(["resource_config"]),
+            )?;
+            eq(
+                &report,
+                "/after/resource_config/priority_fee_lamports",
+                json!(1000),
+            )?;
+            eq(
+                &report,
+                "/before/recent_blockhash_sha256",
+                json!(digest(f.block.as_ref())),
+            )?;
+            eq(
+                &report,
+                "/ordered_instruction_fingerprints_equal",
+                json!(true),
+            )?;
         }
         "bounded_input_errors" => {
             let report = invoke(binary, &["diff", "-", "-", "--offline"], &original, 40)?;
@@ -233,12 +321,30 @@ fn run_case(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
         }
         "historical_audit_invalid_configuration" => {
             let tx: VersionedTransaction = wincode::deserialize(&original)?;
-            let signature = tx.signatures.first().ok_or("missing signature")?.to_string();
+            let signature = tx
+                .signatures
+                .first()
+                .ok_or("missing signature")?
+                .to_string();
             for options in [
-                vec!["audit", "invalid", "--network", "devnet", "--rpc-url", "https://rpc.example"],
+                vec![
+                    "audit",
+                    "invalid",
+                    "--network",
+                    "devnet",
+                    "--rpc-url",
+                    "https://rpc.example",
+                ],
                 vec!["audit", signature.as_str()],
                 vec!["audit", signature.as_str(), "--network", "devnet"],
-                vec!["audit", signature.as_str(), "--network", "devnet", "--rpc-url", "http://rpc.example"],
+                vec![
+                    "audit",
+                    signature.as_str(),
+                    "--network",
+                    "devnet",
+                    "--rpc-url",
+                    "http://rpc.example",
+                ],
             ] {
                 let report = invoke(binary, &options, &[], 40)?;
                 validate_preview(validator, "audit", &report)?;
