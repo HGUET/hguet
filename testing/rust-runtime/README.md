@@ -1,27 +1,22 @@
 # Independent native Rust runtime migration
 
-> **Transition status:** this workspace is not full release qualification. See the [engineering baseline](../../docs/release/community-0.1.0/ALPHA_CANDIDATE.md) for the observed formatting and dependency-audit failures. Keep the existing driver until retained cases pass.
+Development-only workspace, independent from product and fuzz dependency graphs. LiteSVM 0.15.2 and Solana SDK support legacy, v0 and v1; Wincode 0.5.5 handles wire roundtrips. The pinned Agave 4.1.2 graph avoids the known 4.2.2 ExecutionRecord incompatibility. No shipping dependency on signing or runtime packages. Test keys are ephemeral or deterministic test-only, never used against a live cluster.
 
-Development-only workspace, independent from the product and fuzz dependency graphs. LiteSVM 0.15.2 matches the backend family of Solders 0.29.0; Solana message/transaction 4.x supports legacy, v0 and v1. Wincode is required for v1 wire roundtrips. No shipping dependency on signing or runtime packages.
+All regular runs require the committed Cargo lockfile, strict formatting, Clippy, tests and independent network-isolated execution. Missing, duplicate, unexpected, incomplete or failed cases cannot pass. The original signed bytes are sent to the real CLI and executed where required; the CLI is not its own runtime oracle. The separate native JSON Schema validator resolves only local resources.
 
-The exact Cargo-generated lockfile is committed. All regular runs require --locked. Bootstrap results are not locked-source acceptance. Audit the separate graph, and verify exact case identities and semantic outcomes against the existing independent Python driver before replacing it. The native suite includes 120 deterministic SDK cases (40 valid, 80 malformed) and 15 local execution cases. It is not the complete former runtime matrix; keep the existing legacy driver active until all required properties are replaced. Test keys are ephemeral or deterministic test-only, never used against a live cluster. Network namespace isolation is mandatory.
+## Active native inventory
 
-Use cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml and the native-runtime workflow. The suite validates actual CLI responses; INCOMPLETE/FAIL never qualifies as PASS. SDK cases preserve wire evidence for comparison, including the seed and original bytes.
+| Suite | Case groups | Status |
+| --- | ---: | --- |
+| SDK Differential | 120 | Native execution passed; legacy comparison remains pending parity review |
+| Core Runtime and rollback | 15 | Native execution passed; legacy comparison remains pending parity review |
+| Authority Preview | 7 | Native-only |
+| Token-2022 Extensions | 4 | Native-only |
+| ALT Lifecycle | 2 | Native-only |
+| Flow Preview | 8 | Native-only |
+| Programs Preview | 10 | Native-only |
+| Diff Preview | 10 | Port implemented; execution qualification pending |
 
-The initial resolver selected Agave 4.2.2, whose ExecutionRecord is incompatible with LiteSVM 0.15.2. Both upstream lockfiles (Solders tag 0.29.0, LiteSVM tag v0.15.2) use Agave 4.1.2. The internal runtime crates are explicitly constrained to that version; no patch or fork of LiteSVM and no relaxation of the test oracle. Wincode is pinned to 0.5.5. The production graph is unaffected.
+The five native-only suites passed together in the independent SDK/LiteSVM execution step at [2d050d7](https://github.com/HGUET/hguet/actions/runs/47509850290), after locked graph verification, build and Clippy. Their redundant Python drivers are retired. Native workflow now runs on every main push and pull request. This is a functional migration, not release qualification or a dependency audit pass.
 
-The native matrix now includes all 13 mandatory core runtime case IDs plus both atomic rollback case IDs. SPL Token account state uses official SDK Pack/Unpack; Token-2022 fee setup executes real initialization and checks withheld fee and rollback. ALT execution checks actual recipient delta separately from offline unresolved addresses. These ports are unqualified until compile, execution, exact evidence comparison and dependency review pass. Extension, ALT lifecycle and preview suites remain separate.
-
-The separate `authority-runtime` command now covers all seven original case IDs: four actual state transitions (delegate/revoke, freeze/thaw, mint authority removal, close empty account), two declaration comparisons (unknown control scope and ordered approvals), and versioned error responses. Each actual CLI response uses stdin and is checked against the original authority/programs JSON Schemas by the separate native validator. The execution cases inspect and execute the same SDK-signed bytes. Both binaries are required in the isolated network namespace; their hashes are recorded. The source port is complete, but qualification of all seven cases and the independent dependency graph remains open. Do not remove the Python authority driver until the native results are confirmed.
-
-See [dependency findings](DEPENDENCIES.md) for the actual isolated graph blockers.
-
-The `token2022-extensions` suite ports all four original groups: permanent delegate, transfer-hook configuration (not hook CPI), fee harvest/withdraw/update lifecycle, and nontransferable rejection. It compares actual local state before/after rejection and actual offline `report` declarations using the same SDK-signed bytes. Source parity is not execution qualification; retain the Python oracle until confirmed.
-
-Authority Preview passed all seven cases with independent schema checks at 87d49c8 ([run](https://github.com/HGUET/hguet/actions/runs/47455352776)); its dependency audit remains failed. The new `alt-lifecycle` command ports both original groups, using SDK constructors, controlled SlotHashes and actual account state. Its exact locked compilation and execution remain unqualified. Four SDK crates already present in the lock are now direct runtime dependencies; Cargo must verify the minimal lock-edge update. No production graph change.
-
-Token-2022 Extensions passed all four groups at a5ea223 ([run](https://github.com/HGUET/hguet/actions/runs/47459777565)). The new `flow-preview` suite ports all eight original asset-flow cases, including exact u128 sums, separate token-program identities, unknown mint/decimals, self-transfer, versioned errors and four rejected RPC configurations. Two cases independently execute local transactions. Every response is schema-validated by the isolated native validator. Qualification of the new suite remains pending; no dependency changes.
-
-The `programs-preview` suite ports all ten original program-inventory cases, including Compute Budget, Memo privacy, ATA roles and runtime creation, SPL/Token-2022 inventory, oversized decoder isolation, unresolved v0 account isolation, ALT mutations and versioned errors. Three cases execute in LiteSVM. All reports use the same local-only native schema validator. Exact-source qualification remains required.
-
-The `diff-preview` suite ports all ten original case IDs: nine offline semantic comparisons and one historical audit configuration group. It covers byte/message identity, economic and authority changes, ordering and duplicates, memo/opaque hashes, signer/context/privileges, unresolved lookup identity, v1 resource configuration, invalid input and rejected audit RPC configuration. Native local schema validation covers both diff and audit. Source parity is not execution qualification.
+Run cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml. The native-runtime workflow specifies isolated suite commands and records fresh evidence. See [dependency findings](DEPENDENCIES.md) for the unresolved strict audit gate. No advisory exemptions or production dependency changes.

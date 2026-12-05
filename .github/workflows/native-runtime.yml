@@ -3,18 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'testing/rust-runtime/**'
-      - 'tools/validation/**'
-      - 'protocol/authority/**'
-      - 'protocol/programs/**'
-      - 'protocol/flow/**'
-      - 'protocol/flow-rpc/**'
-      - 'protocol/diff/**'
-      - 'protocol/audit/**'
-      - 'crates/**'
-      - 'Cargo.lock'
-      - '.github/workflows/native-runtime.yml'
+  pull_request:
 permissions:
   contents: read
 jobs:

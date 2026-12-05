@@ -8,12 +8,12 @@ The [signer retirement](../../architecture/signer-scope.md) removed the standalo
 
 ## Current inventory
 
-The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) now lists 30 Python sources and two requirements files after standalone process retirement (43 Python sources at the review baseline). Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
+The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) now lists 25 Python sources and two requirements files after standalone process retirement and five validated runtime driver replacements (43 Python sources at the review baseline). Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
 
 ## Work packages
 
 1. Native foundation: dev_tools, seed materialization, version/boundary checks, catalogue, performance runner and local distribution checks exist in source. Preserve actual behavior, raw samples and watchdog/failure semantics.
-2. Independent runtime: separate locked SDK/LiteSVM workspace, 120 differential and 15 core case IDs. All seven authority cases and independent schema checks are ported in source and wired into the native workflow; exact-source qualification remains required. All four Token-2022 extension groups are also ported in source. Both ALT lifecycle groups are also ported in source. All eight Flow Preview cases are now ported in source. All ten Programs Preview cases are now ported in source. All ten Diff Preview cases are ported in source. Finish runtime errors and report/lab/HTML previews; verify exact IDs and independent properties before switching callers.
+2. Independent runtime: 120 differential and 15 core case IDs pass in native execution; parity review remains before retiring their legacy callers. Authority, Token-2022 Extensions, ALT Lifecycle, Flow and Programs Preview (31 case groups) are native-only after locked build, Clippy and isolated execution passed. Diff (10 groups) is ported in source. Finish runtime errors and report/lab/HTML previews; verify exact IDs and independent properties before switching callers. The strict dependency audit remains a separate unresolved release gate.
 3. Historical/Agave: port public read-only smoke and local validator without weakening production HTTPS/genesis boundaries. Keep exact numeric values, independent expectations and explicit unavailable results.
 4. Contracts/benchmark: separate native validation workspace is present; finish scenario generator, mocks, scorer and framework. Preserve property denominators and retained negative cases.
 5. Release tooling: migrate retained packaging, binary dependency and supply-chain scripts; preserve exact hashes, pinned local schemas, licensing, provenance and reproducibility.

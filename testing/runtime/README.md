@@ -1,7 +1,7 @@
-# Legacy runtime acceptance — transitional
+# Remaining legacy runtime acceptance — transitional
 
-Existing Python/Solders driver remains mandatory until native replacements are compiled, executed and compared against exact required case IDs and semantic properties. It is not the target architecture. Do not add new Python cases; extend the independent Rust harness and preserve equivalent verification.
+The independent Rust workflow owns Authority Preview, Token-2022 Extensions, ALT Lifecycle, Flow Preview and Programs Preview. Their Python drivers were removed after all corresponding native case groups passed the locked build, strict Clippy and isolated execution step at 2d050d7. The separate native dependency audit remains mandatory and unresolved.
 
-Pinned requirements and [runtime-ci workflow](../../.github/workflows/runtime-ci.yml) define the current executable procedure. It covers actual LiteSVM, SDK differential, rollback, Token-2022, ALT, report and demo comparisons. Run inside an isolated Linux network namespace. Acceptance fails on missing, duplicate or unexpected cases; an incomplete run never qualifies. Public read-only historical checks are separate.
+The remaining Python/Solders workflow covers core runtime, SDK differential, rollback, Diff, HTML and Lab comparisons until their retained properties are fully switched. Do not add new Python cases. Both workflows run on main pushes and pull requests; neither a skipped case nor an incomplete report is acceptable. Public read-only historical checks are separate.
 
 [Native Rust harness](../rust-runtime/README.md) · [Migration plan](../../docs/release/community-0.1.0/RUST_ONLY.md) · [Release gates](../../docs/release/community-0.1.0/RELEASE_GATES.md)
