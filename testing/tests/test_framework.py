@@ -101,18 +101,16 @@ class Metrics(unittest.TestCase):
 
     def test_property_evidence_distinguishes_missing_inapplicable_and_failure(self):
         rows = [self.row("GOOD", "UNKNOWN") for _ in range(4)]
-        rows[0]["invariants"]["signer_preflight_blocks"] = True
-        rows[0]["preflight_applicable"] = True
+        rows[0]["checks"]["builder_agrees_with_parser"] = True
         rows[1]["invariants"] = {"gate_blocks": None}
-        rows[1]["preflight_applicable"] = False
-        rows[2]["invariants"] = {"gate_blocks": True, "signer_preflight_blocks": False}
-        rows[2]["preflight_applicable"] = True
+        rows[1]["independent_hash_applicable"] = False
+        rows[2]["invariants"] = {"gate_blocks": False}
+        rows[2]["checks"]["builder_agrees_with_parser"] = False
         rows[3]["invariants"] = {}
-        rows[3]["preflight_applicable"] = True
         properties = rb.property_coverage(rows)["properties"]
-        preflight = properties["signer_preflight_blocks"]
-        self.assertEqual([preflight[k] for k in rb.PROPERTY_STATES], [1, 1, 1, 1])
-        self.assertEqual((preflight["tested"], preflight["applicable"]), (2, 3))
+        hashes = properties["builder_agrees_with_parser"]
+        self.assertEqual([hashes[k] for k in rb.PROPERTY_STATES], [1, 1, 1, 1])
+        self.assertEqual((hashes["tested"], hashes["applicable"]), (2, 3))
         combined = properties["signing_boundary_confirmation"]
         self.assertEqual([combined[k] for k in rb.PROPERTY_STATES], [1, 1, 2, 0])
         self.assertEqual(rb.metrics(rows)["summary"]["signing_blocked_all_scenarios"]["num"], 1)
@@ -126,20 +124,20 @@ class Metrics(unittest.TestCase):
         scenario = next(x for x in SCENARIOS if x["id"] == "G-001")
         out = {"verdict": {"decision": "UNKNOWN", "findings": []},
                "signing_boundary": {"signing_gate": "block", "automated_signing_permitted": True}}
-        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": out, "stderr": ""}, None)
+        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": out, "stderr": ""})
         self.assertFalse(result["invariants"]["gate_blocks"])
         self.assertEqual(result["failure_type"], "invariant_violation")
         out["signing_boundary"]["automated_signing_permitted"] = False
         out["verdict"]["total_spending_proven"] = True
         out["x"] = {"total_native_sol_spending_proven": True}
-        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": out, "stderr": ""}, None)
+        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": out, "stderr": ""})
         self.assertFalse(result["invariants"]["no_spending_proof_claimed"])
         result = rb.evaluate(scenario, {"rc": 0, "stdout_json": {"verdict": {"decision": "UNKNOWN", "findings": []}},
-                                        "stderr": ""}, None)
+                                        "stderr": ""})
         self.assertFalse(result["invariants"]["exit_code_nonzero"])
 
     def test_error_is_not_a_decision(self):
-        result = rb.evaluate(SCENARIOS[0], {"rc": -1, "stdout_json": None, "stderr": "boom"}, None)
+        result = rb.evaluate(SCENARIOS[0], {"rc": -1, "stdout_json": None, "stderr": "boom"})
         self.assertEqual((result["decision"], result["failure_type"]), ("ERROR", "error"))
 
 
@@ -217,14 +215,7 @@ class RunnerIsNotVacuous(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             stub = make_stub(
-                tmp, "if 'signer-preflight' in sys.argv:\n"
-                     "    print(json.dumps({'signer_refusal':{'version':1,'signing_gate':'block','signing_permitted':False,"
-                     "'signature_created':False,'transaction_broadcast':False,'signer_backend_invoked':False,"
-                     "'original_transaction_sha256':None,'original_message_sha256':None,"
-                     "'independent_intent_signature_verified':False,'reason_code':'SIGNED_INTENT_VERIFICATION_FAILED',"
-                     "'signing_boundary':None,'limitation':'Test stub refuses every signing request.'}}))\n"
-                     "    sys.exit(20)\n"
-                     "from pathlib import Path\n"
+                tmp,                      "from pathlib import Path\n"
                      "hashes=" + repr({x["id"]: x["input"]["message_sha256_independent"] for x in SCENARIOS}) + "\n"
                      "import base64,hashlib\n"
                      "digest=hashes[Path(sys.argv[2]).parent.name]\n"
@@ -357,7 +348,7 @@ class SchemaAndContract(unittest.TestCase):
         scenario["input"]["message_sha256_independent"] = None
         for value in (None, 1, "bad", [None], [{"code": []}]):
             result = rb.evaluate(scenario, {"rc": 30, "stdout_json": {
-                "verdict": dict(self.GOOD, findings=value)}, "stderr": ""}, None)
+                "verdict": dict(self.GOOD, findings=value)}, "stderr": ""})
             self.assertEqual(result["failure_type"], "public_schema_violation")
 
     def test_every_status_the_cli_source_emits_is_published(self):
@@ -375,11 +366,11 @@ class SchemaAndContract(unittest.TestCase):
         scenario = json.loads(json.dumps(next(x for x in SCENARIOS if x["id"] == "U-004")))
         scenario["input"]["message_sha256_independent"] = None
         verdict = dict(self.GOOD, intent_status="invented_status")
-        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": {"verdict": verdict}, "stderr": ""}, None)
+        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": {"verdict": verdict}, "stderr": ""})
         self.assertEqual(result["failure_type"], "public_schema_violation")
-        result = rb.evaluate(scenario, {"rc": 20, "stdout_json": {"verdict": dict(self.GOOD)}, "stderr": ""}, None)
+        result = rb.evaluate(scenario, {"rc": 20, "stdout_json": {"verdict": dict(self.GOOD)}, "stderr": ""})
         self.assertEqual(result["failure_type"], "exit_code_contract_violation")
-        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": {"verdict": dict(self.GOOD)}, "stderr": ""}, None)
+        result = rb.evaluate(scenario, {"rc": 30, "stdout_json": {"verdict": dict(self.GOOD)}, "stderr": ""})
         self.assertIsNone(result["failure_type"])
 
     def test_input_file_is_written_in_the_declared_encoding(self):
@@ -405,20 +396,21 @@ class AuditRegressions(unittest.TestCase):
         for decision, rc, failure in (("WARN", 10, "unacceptable_decision"),
                                       ("UNKNOWN", 30, "scenario_builder_error")):
             result = rb.evaluate(scenario, {"rc": rc, "stdout_json": {
-                "verdict": dict(SchemaAndContract.GOOD, decision=decision)}, "stderr": ""}, None)
+                "verdict": dict(SchemaAndContract.GOOD, decision=decision)}, "stderr": ""})
             self.assertEqual(result["failure_type"], failure)
             self.assertIsNone(result["invariants"]["gate_blocks"])
 
-    def test_bad_wrapper_objects_and_refusal_do_not_crash(self):
+    def test_bad_wrapper_objects_do_not_crash(self):
         scenario = SCENARIOS[0]
         for field in ("inspection", "signing_boundary"):
             for value in ([1], True, "bad", 5):
                 result = rb.evaluate(scenario, {"rc": 30, "stdout_json": {
-                    "verdict": SchemaAndContract.GOOD, field: value}, "stderr": ""}, None)
+                    "verdict": SchemaAndContract.GOOD, field: value}, "stderr": ""})
                 self.assertEqual(result["failure_type"], "public_schema_violation")
         result = rb.evaluate(scenario, {"rc": 30, "stdout_json": {
-            "verdict": SchemaAndContract.GOOD}, "stderr": ""}, {"rc": 20, "stdout_json": [1]})
-        self.assertFalse(result["invariants"]["signer_preflight_blocks"])
+            "verdict": SchemaAndContract.GOOD}, "stderr": ""})
+        self.assertIsNone(result["invariants"]["gate_blocks"])
+        self.assertEqual(rb.property_states(result)["signing_boundary_confirmation"], "NOT_TESTED")
 
     def test_malformed_inspection_produces_a_failed_report(self):
         import tempfile

@@ -27,6 +27,6 @@ Run workspace-specific fmt/Clippy as well. Rust-only migration is incomplete: re
 
 ## Infrastructure and retirement
 
-Scope review precedes porting obsolete signer tools. Do not delete tests protecting retained behavior or weaken audit/acceptance rules. Test-only SDK, runtime and signing fixtures must not become production dependencies. No hidden network or remote service.
+Do not reintroduce the retired standalone signer or its tooling. Do not delete tests protecting retained behavior or weaken audit/acceptance rules. Test-only SDK, runtime and signing fixtures must not become production dependencies. No hidden network or remote service.
 
 Record exact source SHA, toolchain, lockfiles, failures, skips and artifact hashes. A commit is not release qualification. [Release gates](docs/release/community-0.1.0/RELEASE_GATES.md).

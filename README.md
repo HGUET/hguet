@@ -43,7 +43,7 @@ HGUET preserves these distinctions. The planned Evidence Engine will make proven
 
 ## Direction
 
-Review and retire obsolete signer-specific complexity, complete Rust-only tooling, extract a reusable intelligence API and validate it against a representative public mainnet corpus. Advanced asset reconciliation, authority graphs, structured diff and deployment intelligence are planned, not shipped.
+With the standalone signer subsystem retired from source, complete Rust-only tooling, extract a reusable intelligence API and validate it against a representative public mainnet corpus. Advanced asset reconciliation, authority graphs, structured diff and deployment intelligence are planned, not shipped.
 
 Community Edition remains the full free analytical engine. Future HGUET Professional is a separate local desktop product for visual investigation, workspaces, batch analysis and reporting. It will consume the same engine without requiring a HGUET backend. It is not available today.
 

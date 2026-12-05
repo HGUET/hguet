@@ -14,6 +14,6 @@ Observed baseline (2026-12-05 UTC+01):
 
 The new four-case authority-runtime command is not wired into the workflow or qualified. Native dependency failure needs the actual audit artifact; a logged yanked-package warning alone is not a diagnosis of the lockfile. No prior result qualifies a new commit.
 
-Immediate work: fix fmt/build, wire authority subset, inspect audit evidence and resolve actual findings, then complete signer scope review before further migrations. No release tag, binary publication or certification.
+Immediate work: qualify signer retirement and benchmark v3; resolve the independent native-runtime audit findings before further migration. The authority execution subset passed at 167b869; that run's dependency audit failed. No release tag, binary publication or certification.
 
 See [release gates](RELEASE_GATES.md).

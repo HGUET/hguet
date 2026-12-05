@@ -4,7 +4,7 @@ Goal: a strong free Rust analytical engine for Solana, with evidence-aware outpu
 
 | Phase | Deliverable | Exit criteria |
 | --- | --- | --- |
-| 0 — Scope and baseline | Fix native fmt/build, run authority subset, diagnose dependency audit; review refusal-only signer | Actual failures explained; retained/retired scope decided with caller/test inventory; no security regression |
+| 0 — Scope and baseline | Native authority subset passed; signer removed from source; resolve independent test-graph advisories and qualify retained checks | Actual failures explained; retained/retired scope decided with caller/test inventory; no security regression |
 | 1 — Rust-only | Port retained Python test/runtime/benchmark/release tooling; remove obsolete paths | Zero project-owned Python and pip invocations; locked independent test graphs; parity and explicit failure semantics |
 | 2 — Intelligence API | Extract reusable library, typed report models, thin CLI, isolate RPC transport | Independent consumer, CLI/contract parity, deterministic offline analysis, no duplicated semantics |
 | 3 — Evidence Engine | Typed source/claim links, unknowns, provenance, origin and conflict handling | Reference integrity, exact amounts, bounded replay, explicit gaps and disagreement |
@@ -15,7 +15,7 @@ Goal: a strong free Rust analytical engine for Solana, with evidence-aware outpu
 
 ## Sequencing
 
-Scope review precedes mechanically porting signer-specific infrastructure. Preserve independent checks for every retained feature. Use behavior-preserving extraction commits before introducing new semantics. Corpus design can begin early; expectations must not be generated from the implementation under test. Prefer substantive analysis over new release machinery where both are not needed.
+The standalone signer is retired in source; do not port its former tooling. Preserve independent checks for every retained feature. Use behavior-preserving extraction commits before introducing new semantics. Corpus design can begin early; expectations must not be generated from the implementation under test. Prefer substantive analysis over new release machinery where both are not needed.
 
 ## Future Professional Desktop
 

@@ -66,7 +66,7 @@ The second command is expected to return DENY/20. Its synthetic declared native 
 hguet check transaction.bin --mode local --network devnet --intent signed-intent.json --trusted-key PINNED_KEY --policy trusted-policy.toml --report-v2
 ```
 
-Replace placeholders with independently obtained configuration and input. Offline network labels are operator supplied. The existing `signer-preflight` is transitional, refusal-only and never signs; it is not required for normal transaction analysis.
+Replace placeholders with independently obtained configuration and input. Offline network labels are operator supplied. Use `check` for local signed-intent and policy analysis. No signing command exists.
 
 ## 6. Opt in to RPC only when appropriate
 

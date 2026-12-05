@@ -14,7 +14,7 @@
 
 ## Roadmap and release
 
-[Roadmap](release/community-0.1.0/ROADMAP.md) · [Rust-only migration](release/community-0.1.0/RUST_ONLY.md) · [Signer scope review](architecture/signer-scope.md) · [Release gates](release/community-0.1.0/RELEASE_GATES.md) · [Engineering baseline](release/community-0.1.0/ALPHA_CANDIDATE.md) · [Internal candidate installation](release/community-0.1.0/INSTALL.md) · [Draft release notes](release/community-0.1.0/ALPHA_RELEASE_NOTES.md)
+[Roadmap](release/community-0.1.0/ROADMAP.md) · [Rust-only migration](release/community-0.1.0/RUST_ONLY.md) · [Retired signer scope](architecture/signer-scope.md) · [Release gates](release/community-0.1.0/RELEASE_GATES.md) · [Engineering baseline](release/community-0.1.0/ALPHA_CANDIDATE.md) · [Internal candidate installation](release/community-0.1.0/INSTALL.md) · [Draft release notes](release/community-0.1.0/ALPHA_RELEASE_NOTES.md)
 
 ## Machine-readable contracts
 
@@ -22,7 +22,7 @@ Implemented contracts, not the proposed unified API. Default inspect/check outpu
 
 | Contract | Reference |
 | --- | --- |
-| Signed intent, verdict, refusal | [v1](../protocol/v1/README.md) |
+| Signed intent, verdict, analytical boundary | [v1](../protocol/v1/README.md) |
 | Analysis | [v2](../protocol/v2/README.md) |
 | Program inventory | [programs](../protocol/programs/v1/README.md) |
 | Asset flow | [flow](../protocol/flow/v1/README.md) |

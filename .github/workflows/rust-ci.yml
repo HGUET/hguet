@@ -159,32 +159,6 @@ jobs:
           if-no-files-found: warn
       - name: Verify no-signing source tripwire
         run: cargo run --locked --manifest-path tools/validation/Cargo.toml -- no-signing
-      - name: Assert signer-preflight is offline, cryptographic and permanently blocked
+      - name: Verify actual intent checks and retired command
         run: |
-          # Public synthetic unsigned transaction and public test-only intent key.
-          # Neither path may call a wallet, RPC or broadcasting service.
-          set +e
-          cargo run -p hguet -- signer-preflight tests/fixtures/legacy-spl-transfer-checked-authority-signer.base64 \
-            --encoding base64 --network devnet --offline \
-            --intent tests/fixtures/signed-direct-token-source-cap-equal.json \
-            --trusted-key 2iXtA8oeZqUU5pofxK971TCEvFGfems2AcDRaZHKD2pQ \
-            --json > /tmp/hguet-signer-valid.json
-          valid_status=$?
-          cargo run -p hguet -- signer-preflight tests/fixtures/legacy-spl-transfer-checked-authority-signer.base64 \
-            --encoding base64 --network devnet --offline \
-            --intent tests/fixtures/signed-direct-token-source-cap-equal.json \
-            --trusted-key 11111111111111111111111111111111 \
-            --json > /tmp/hguet-signer-untrusted.json
-          untrusted_status=$?
-          cargo run -p hguet -- signer-preflight tests/fixtures/legacy-spl-transfer-checked-authority-signer.base64 \
-            --encoding base64 --network devnet --offline \
-            --intent tests/fixtures/signed-direct-token-source-cap-equal.json \
-            --trusted-key 2iXtA8oeZqUU5pofxK971TCEvFGfems2AcDRaZHKD2pQ \
-            --rpc-url https://never-connect.invalid --json > /tmp/hguet-signer-rpc.out 2>&1
-          forbidden_rpc_status=$?
-          set -e
-          test "$valid_status" -eq 20
-          test "$untrusted_status" -eq 20
-          test "$forbidden_rpc_status" -eq 40
-          grep -q 'signer-preflight never sends transaction bytes to RPC' /tmp/hguet-signer-rpc.out
-          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- signer-preflight /tmp/hguet-signer-valid.json /tmp/hguet-signer-untrusted.json
+          cargo run --locked --manifest-path tools/validation/Cargo.toml -- cli-fixtures target/debug/hguet "$RUNNER_TEMP/cli-fixtures"

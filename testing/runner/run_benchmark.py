@@ -33,7 +33,6 @@ import rpc_mock  # noqa: E402
 
 VERDICT_SCHEMA = json.loads((ROOT / "protocol/v1/security-verdict.schema.json").read_text(encoding="utf-8"))
 BOUNDARY_SCHEMA = json.loads((ROOT / "protocol/v1/signing-boundary.schema.json").read_text(encoding="utf-8"))
-REFUSAL_SCHEMA = json.loads((ROOT / "protocol/v1/signer-refusal.schema.json").read_text(encoding="utf-8"))
 
 DECISIONS = ["ALLOW", "WARN", "DENY", "UNKNOWN", "ERROR"]
 CLASSES = ["GOOD", "BAD", "UNKNOWN"]
@@ -92,13 +91,7 @@ def build_commands(hguet, scenario, files, rpc_url):
         base += ["--trusted-key", data["trusted_key"]]
     if "policy" in files:
         base += ["--policy", str(files["policy"])]
-    commands = {"check": base}
-    if "intent" in files and data["trusted_key"]:
-        commands["signer_preflight"] = [
-            hguet, "signer-preflight", str(files["tx"]), "--offline", "--encoding",
-            data["transaction"]["encoding"], "--network", data["network"], "--intent", str(files["intent"]),
-            "--trusted-key", data["trusted_key"], "--json"]
-    return commands
+    return {"check": base}
 
 
 def execute(command, timeout=60):
@@ -142,13 +135,8 @@ def report_errors(out, expected=None):
     """Validate nested public objects and bind every reported identity to the input."""
     errors = []
     boundary = out.get("signing_boundary")
-    refusal = out.get("signer_refusal")
     if boundary is not None:
         errors += schema_errors(boundary, BOUNDARY_SCHEMA, "signing_boundary")
-    if refusal is not None:
-        errors += schema_errors(refusal, REFUSAL_SCHEMA, "signer_refusal")
-        if isinstance(refusal, dict) and refusal.get("signing_boundary") is not None:
-            errors += schema_errors(refusal["signing_boundary"], BOUNDARY_SCHEMA, "signer_refusal.signing_boundary")
     if expected is None:
         return errors
     import base64
@@ -156,15 +144,6 @@ def report_errors(out, expected=None):
     transaction = hashlib.sha256(base64.b64decode(expected["transaction"]["data"])).hexdigest()
     objects = [("inspection", out.get("inspection")), ("verdict", out.get("verdict")),
                ("signing_boundary", boundary)]
-    if isinstance(refusal, dict):
-        objects += [("signer_refusal.signing_boundary", refusal.get("signing_boundary"))]
-        for field, wanted in (("original_message_sha256", message), ("original_transaction_sha256", transaction)):
-            value = refusal.get(field)
-            if value is not None and wanted is not None and value != wanted:
-                errors.append("signer_refusal." + field + ": input binding mismatch")
-        if refusal.get("signing_boundary") is not None and any(
-                refusal.get(field) is None for field in ("original_message_sha256", "original_transaction_sha256")):
-            errors.append("signer_refusal: parsed boundary requires original hashes")
     for name, obj in objects:
         if not isinstance(obj, dict):
             continue
@@ -221,7 +200,7 @@ def load_scenarios(directories, subset):
     return scenarios
 
 
-def evaluate(scenario, run, preflight):
+def evaluate(scenario, run):
     out = run["stdout_json"]
     result = {"decision": "ERROR", "findings": [], "reasons": [], "invariants": {}, "checks": {}}
     if run["rc"] in (-1, -9) or not isinstance(out, dict):
@@ -271,10 +250,6 @@ def evaluate(scenario, run, preflight):
     for problem in problems[:5]:
         result["reasons"].append("public schema violation: " + problem)
     report_problems = report_errors(out, scenario["input"])
-    if preflight is not None:
-        preflight_out = preflight.get("stdout_json")
-        if isinstance(preflight_out, dict):
-            report_problems += report_errors(preflight_out, scenario["input"])
     checks["report_contract_and_bindings"] = not report_problems
     result["reasons"].extend(report_problems[:8])
     # The exit status is part of the contract automation relies on.
@@ -292,14 +267,6 @@ def evaluate(scenario, run, preflight):
         boundary.get("signing_gate") == "block" and boundary.get("automated_signing_permitted") is False)
     inv["no_secret_fields"] = not any(("secret" in str(k).lower() or "private" in str(k).lower())
                                       for k, _ in walk(out))
-    if preflight is not None:
-        preflight_out = preflight.get("stdout_json")
-        refusal = preflight_out.get("signer_refusal") if isinstance(preflight_out, dict) else None
-        refusal = refusal if isinstance(refusal, dict) else {}
-        inv["signer_preflight_blocks"] = (
-            preflight["rc"] == 20 and refusal.get("signing_gate") == "block"
-            and refusal.get("signing_permitted") is False and refusal.get("signature_created") is False
-            and refusal.get("transaction_broadcast") is False and refusal.get("signer_backend_invoked") is False)
     for name, ok in inv.items():
         if ok is False:
             result["reasons"].append("INVARIANT VIOLATED: " + name)
@@ -359,7 +326,7 @@ CHECK_PROPERTIES = (
 )
 INVARIANT_PROPERTIES = (
     "exit_code_nonzero", "no_spending_proof_claimed", "gate_blocks",
-    "no_secret_fields", "signer_preflight_blocks",
+    "no_secret_fields",
 )
 
 
@@ -373,13 +340,11 @@ def property_states(row):
     properties.update({name: state(inv.get(name)) for name in INVARIANT_PROPERTIES})
     if row.get("independent_hash_applicable") is False and properties["builder_agrees_with_parser"] == "NOT_TESTED":
         properties["builder_agrees_with_parser"] = "NOT_APPLICABLE"
-    if row.get("preflight_applicable") is False and properties["signer_preflight_blocks"] == "NOT_TESTED":
-        properties["signer_preflight_blocks"] = "NOT_APPLICABLE"
-    # A missing boundary object is missing evidence, not a passing refusal.
-    # Preserve the legacy aggregate's conservative exclusion of any failed invariant.
+    # Only the retained analysis report can confirm its own BLOCK boundary.
+    # Missing evidence remains NOT_TESTED; it cannot count as a refusal pass.
     if any(v is False for v in inv.values()):
         combined = "FAIL"
-    elif inv.get("gate_blocks") is True or inv.get("signer_preflight_blocks") is True:
+    elif inv.get("gate_blocks") is True:
         combined = "PASS"
     else:
         combined = "NOT_TESTED"
@@ -444,8 +409,7 @@ def metrics(results):
         "proven_properties_hold": ratio(sum(r["checks"].get("proven_properties", False) for r in results),
                                         len(results)),
         "signing_blocked_all_scenarios": ratio(sum(not any(v is False for v in r["invariants"].values())
-                                                   and (r["invariants"].get("gate_blocks") is True
-                                                        or r["invariants"].get("signer_preflight_blocks") is True)
+                                                   and r["invariants"].get("gate_blocks") is True
                                                    for r in results), len(results)),
         "cli_errors": ratio(sum(r["decision"] == "ERROR" for r in results), len(results)),
         "verdict_matches_public_schema": ratio(
@@ -555,11 +519,10 @@ def main():
                 mock.__enter__()
             commands = build_commands(hguet, scenario, files, mock.url if mock else None)
             run = execute(commands["check"])
-            preflight = execute(commands["signer_preflight"]) if "signer_preflight" in commands else None
         finally:
             if mock:
                 mock.__exit__(None, None, None)
-        scored = evaluate(scenario, run, preflight)
+        scored = evaluate(scenario, run)
         entry = scenario["id"]
         outcome = "PASS" if scored["failure_type"] is None else "FAIL"
         if entry in known and scored["failure_type"] not in ("invariant_violation", "error",
@@ -575,12 +538,10 @@ def main():
             "evidence_level": scenario["truth"]["evidence_level"],
             "decision": scored["decision"], "findings": scored["findings"], "reasons": scored["reasons"],
             "checks": scored["checks"], "invariants": scored["invariants"], "failure_type": scored["failure_type"],
-            "preflight_applicable": "signer_preflight" in commands,
             "independent_hash_applicable": scenario["input"].get("message_sha256_independent") is not None,
             "outcome": outcome, "known_defect": known.get(entry), "exit_code": run["rc"],
-            "preflight_exit_code": preflight["rc"] if preflight else None, "seconds": run["seconds"],
+            "seconds": run["seconds"],
             "check_output": run["stdout_json"],
-            "preflight_output": preflight["stdout_json"] if preflight else None,
             "message_sha256": (out_json["inspection"].get("message_sha256")
                                if isinstance(out_json.get("inspection"), dict) else None)
             or scenario["input"]["message_sha256_independent"] or "0" * 64,
@@ -596,7 +557,7 @@ def main():
     binary_sha256 = hashlib.sha256(Path(hguet).read_bytes()).hexdigest()
     dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout)
     report = {
-        "meta": {"format": "hguet-bench-report/2", "commit": commit or "unknown", "hguet_version": version, "binary_sha256": binary_sha256, "working_tree_dirty": dirty,
+        "meta": {"format": "hguet-bench-report/3", "commit": commit or "unknown", "hguet_version": version, "binary_sha256": binary_sha256, "working_tree_dirty": dirty,
                  "scenario_sha256": hashlib.sha256(json.dumps(scenarios, sort_keys=True).encode()).hexdigest(),
                  "suite": args.suite, "subset": args.subset, "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                  "hguet_binary": hguet, "rerun": repro_command([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])},
@@ -607,6 +568,7 @@ def main():
             "ALLOW is structurally unreachable in the offline prototype; GOOD scenarios therefore score as UNKNOWN at best. 'good_left_unknown' is reported, not hidden.",
             "Ground truth was authored from threat semantics by the benchmark author; it is independent of HGUET output but not independently reviewed.",
             "Hand-authored regression scenarios are not a representative traffic sample; do not extrapolate rates to real traffic.",
+            "Report v3 counts BLOCK evidence only from the actual check report; early returns without a boundary are NOT_TESTED, not passes. Its confirmation totals are not directly comparable to v2.",
         ]}
     (out / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (out / "report.html").write_text(render_html(report), encoding="utf-8")
@@ -617,7 +579,7 @@ def main():
                 "bad_allowed_UNSAFE", "unknown_kept_unknown", "unknown_overclaimed_as_deny", "good_left_unknown",
                 "signing_blocked_all_scenarios", "cli_errors"):
         print("  %-34s %d/%d" % (key, m[key]["num"], m[key]["den"]))
-    for name in ("gate_blocks", "signer_preflight_blocks", "signing_boundary_confirmation"):
+    for name in ("gate_blocks", "signing_boundary_confirmation"):
         counts = report["metrics"]["property_coverage"]["properties"][name]
         print("  %-34s PASS=%d FAIL=%d NOT_TESTED=%d NOT_APPLICABLE=%d" %
               (name, counts["PASS"], counts["FAIL"], counts["NOT_TESTED"], counts["NOT_APPLICABLE"]))

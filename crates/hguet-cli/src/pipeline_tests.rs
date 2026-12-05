@@ -1010,3 +1010,114 @@ fn typed_rpc_errors_preserve_their_finding_codes_and_refusal() {
         assert!(!codes(&normal).contains(&code.to_owned()));
     }
 }
+
+#[test]
+fn intent_trust_and_original_wire_are_checked_without_signing_subsystem() {
+    const PIN: &str = "2iXtA8oeZqUU5pofxK971TCEvFGfems2AcDRaZHKD2pQ";
+    const WIRE: &str =
+        include_str!("../../../tests/fixtures/legacy-spl-transfer-checked-authority-signer.base64");
+    const INTENT: &str =
+        include_str!("../../../tests/fixtures/signed-direct-token-source-cap-equal.json");
+
+    let wire = STANDARD.decode(WIRE.trim()).unwrap();
+    let envelope: Value = serde_json::from_str(INTENT).unwrap();
+    let analyze = |transaction: Vec<u8>,
+                   signed: Option<Value>,
+                   pin: Option<&str>,
+                   network: &str,
+                   now: u64| {
+        hguet::analyze(
+            hguet::AnalysisInput {
+                transaction,
+                signed_intent: signed.map(|value| Ok(serde_json::to_vec(&value).unwrap())),
+            },
+            hguet::TrustedConfig {
+                network: network.into(),
+                trusted_key: pin.map(str::to_owned),
+                policy: None,
+                rpc_url: None,
+                operation: hguet::Operation::Check,
+            },
+            &Unreachable,
+            || Ok(now),
+        )
+    };
+    let (verified, exit) = analyze(
+        wire.clone(),
+        Some(envelope.clone()),
+        Some(PIN),
+        "devnet",
+        1_700_000_000,
+    );
+    assert_never_permits(&verified, exit);
+    assert_eq!(exit, 30);
+    assert_eq!(verified["verdict"]["intent_status"], "signature_verified");
+    let boundary = &verified["signing_boundary"];
+    assert_eq!(boundary["direct_mint_declaration_bound_checked"], true);
+    assert_eq!(boundary["direct_source_declaration_bound_checked"], true);
+    assert_eq!(boundary["transaction_signature_status"], "unsigned");
+    assert_eq!(boundary["independent_intent_verified_by_caller"], true);
+    assert_eq!(boundary["automated_signing_permitted"], false);
+
+    let (unpinned, exit) = analyze(
+        wire.clone(),
+        Some(envelope.clone()),
+        None,
+        "devnet",
+        1_700_000_000,
+    );
+    assert_never_permits(&unpinned, exit);
+    assert_eq!(
+        unpinned["verdict"]["intent_status"],
+        "unverified_no_independent_trust_key"
+    );
+    assert_eq!(
+        unpinned["signing_boundary"]["independent_intent_verified_by_caller"],
+        false
+    );
+
+    let mut tampered_intent = envelope.clone();
+    tampered_intent["signature_b58"] =
+        json!("1111111111111111111111111111111111111111111111111111111111111111");
+    let mut changed_wire = wire.clone();
+    changed_wire[90] ^= 1;
+    for (bytes, intent, key, network, now) in [
+        (
+            wire.clone(),
+            envelope.clone(),
+            "11111111111111111111111111111111",
+            "devnet",
+            1_700_000_000,
+        ),
+        (wire.clone(), tampered_intent, PIN, "devnet", 1_700_000_000),
+        (
+            changed_wire,
+            envelope.clone(),
+            PIN,
+            "devnet",
+            1_700_000_000,
+        ),
+        (wire.clone(), envelope.clone(), PIN, "mainnet", 1_700_000_000),
+        (wire.clone(), envelope.clone(), PIN, "devnet", 4_102_444_800),
+    ] {
+        let (report, exit) = analyze(bytes, Some(intent), Some(key), network, now);
+        assert_never_permits(&report, exit);
+        assert_eq!(exit, 20);
+        assert_eq!(report["verdict"]["intent_status"], "rejected");
+        assert!(codes(&report).contains(&"INTENT_REJECTED".into()));
+        assert!(report.get("signing_boundary").is_none());
+    }
+
+    let mut invalid_signature = wire.clone();
+    invalid_signature[1..65].fill(1);
+    let (report, exit) = analyze(
+        invalid_signature,
+        Some(envelope),
+        Some(PIN),
+        "devnet",
+        1_700_000_000,
+    );
+    assert_eq!(exit, 20);
+    assert!(codes(&report).contains(&"INVALID_TRANSACTION_SIGNATURE".into()));
+    assert_never_permits(&report, exit);
+}

@@ -18,7 +18,6 @@ fn read(path: &Path) -> Result<Value> {
 struct Schemas {
     verdict: Validator,
     boundary: Validator,
-    refusal: Validator,
 }
 
 impl Schemas {
@@ -31,7 +30,6 @@ impl Schemas {
         Ok(Self {
             verdict: schema("security-verdict")?,
             boundary: schema("signing-boundary")?,
-            refusal: schema("signer-refusal")?,
         })
     }
 }
@@ -381,97 +379,6 @@ fn cli(schemas: &Schemas, reports: &[Value]) -> Result<()> {
     Ok(())
 }
 
-fn refusal<'a>(
-    schemas: &Schemas,
-    report: &'a Value,
-    reason: &str,
-    pinned: bool,
-) -> Result<&'a Value> {
-    require(
-        report
-            .as_object()
-            .is_some_and(|o| o.len() == 1 && o.contains_key("signer_refusal")),
-        "unexpected refusal envelope",
-    )?;
-    let row = &report["signer_refusal"];
-    valid(&schemas.refusal, row)?;
-    valid(&schemas.boundary, &row["signing_boundary"])?;
-    fields(
-        row,
-        &[
-            ("/signing_gate", json!("block")),
-            ("/signing_permitted", json!(false)),
-            ("/signer_backend_invoked", json!(false)),
-            ("/signature_created", json!(false)),
-            ("/transaction_broadcast", json!(false)),
-            ("/reason_code", json!(reason)),
-            ("/independent_intent_signature_verified", json!(pinned)),
-            ("/signing_boundary/signing_gate", json!("block")),
-            (
-                "/signing_boundary/automated_signing_permitted",
-                json!(false),
-            ),
-            (
-                "/signing_boundary/message_sha256",
-                row["original_message_sha256"].clone(),
-            ),
-            (
-                "/signing_boundary/independent_intent_verified_by_caller",
-                json!(pinned),
-            ),
-        ],
-    )?;
-    require(
-        !row["original_message_sha256"].is_null(),
-        "missing original message identity",
-    )?;
-    Ok(row)
-}
-
-fn signer(schemas: &Schemas, valid_report: &Value, wrong_report: &Value) -> Result<()> {
-    let accepted = refusal(
-        schemas,
-        valid_report,
-        "SIGNER_SIDE_ENFORCEMENT_NOT_IMPLEMENTED",
-        true,
-    )?;
-    let wrong = refusal(
-        schemas,
-        wrong_report,
-        "SIGNED_INTENT_VERIFICATION_FAILED",
-        false,
-    )?;
-    for field in [
-        "/signing_boundary/direct_mint_declaration_bound_checked",
-        "/signing_boundary/direct_source_declaration_bound_checked",
-    ] {
-        eq(accepted, field, json!(true))?;
-        eq(wrong, field, json!(false))?;
-    }
-    includes(
-        accepted,
-        "/signing_boundary/block_reasons",
-        "SIGNER_SIDE_ENFORCEMENT_NOT_INTEGRATED",
-        true,
-    )?;
-    for (name, value) in [
-        ("signing_gate", json!("allow")),
-        ("signing_permitted", json!(true)),
-        ("signer_backend_invoked", json!(true)),
-        ("signature_created", json!(true)),
-        ("transaction_broadcast", json!(true)),
-    ] {
-        let mut forged = accepted.clone();
-        forged[name] = value;
-        require(
-            !schemas.refusal.is_valid(&forged),
-            format!("forged {name} accepted"),
-        )?;
-    }
-    println!("PASS: actual signer-preflight valid and untrusted intents refuse; forged approval rejected");
-    Ok(())
-}
-
 pub(super) fn cli_files(root: &Path, files: &[String]) -> Result<()> {
     require(files.len() == 7, "exactly seven CLI report files required")?;
     let values = files
@@ -479,10 +386,6 @@ pub(super) fn cli_files(root: &Path, files: &[String]) -> Result<()> {
         .map(|p| read(Path::new(p)))
         .collect::<Result<Vec<_>>>()?;
     cli(&Schemas::load(root)?, &values)
-}
-
-pub(super) fn signer_files(root: &Path, valid: &Path, untrusted: &Path) -> Result<()> {
-    signer(&Schemas::load(root)?, &read(valid)?, &read(untrusted)?)
 }
 
 pub(super) fn fixtures(root: &Path, binary: &Path, evidence: &Path) -> Result<()> {
@@ -572,66 +475,88 @@ pub(super) fn fixtures(root: &Path, binary: &Path, evidence: &Path) -> Result<()
     }
     let schemas = Schemas::load(&root)?;
     cli(&schemas, &reports)?;
-    let preflight = |name, pin| -> Result<Value> {
-        Ok(serde_json::from_slice(&run(
-            name,
-            &[
-                "signer-preflight",
-                SOURCE,
-                "--encoding",
-                "base64",
-                "--network",
-                "devnet",
-                "--offline",
-                "--intent",
-                "tests/fixtures/signed-direct-token-source-cap-equal.json",
-                "--trusted-key",
-                pin,
-                "--json",
-            ],
-            20,
-        )?)?)
-    };
-    signer(
-        &schemas,
-        &preflight("signer-valid", PIN)?,
-        &preflight("signer-untrusted", WRONG_PIN)?,
-    )?;
-    // Separate refusal of the forbidden RPC combination. This harness is
-    // invoked in a distinct network namespace by CI.
-    run(
-        "signer-forbidden-rpc",
+    // The verified control is the actual source-equal check above.
+    // A wrong independent issuer pin must fail even without the old refusal command.
+    let wrong: Value = serde_json::from_slice(&run(
+        "wrong-intent-pin",
         &[
-            "signer-preflight",
+            "check",
             SOURCE,
             "--encoding",
             "base64",
+            "--mode",
+            "local",
             "--network",
             "devnet",
             "--offline",
             "--intent",
             "tests/fixtures/signed-direct-token-source-cap-equal.json",
             "--trusted-key",
-            PIN,
+            WRONG_PIN,
+            "--json",
+        ],
+        20,
+    )?)?;
+    valid(&schemas.verdict, &wrong["verdict"])?;
+    fields(
+        &wrong,
+        &[
+            ("/verdict/decision", json!("DENY")),
+            ("/verdict/intent_status", json!("rejected")),
+            ("/verdict/simulation_status", json!("not_performed")),
+            (
+                "/inspection/message_sha256",
+                reports[5]["inspection"]["message_sha256"].clone(),
+            ),
+        ],
+    )?;
+    finding(&wrong, "INTENT_REJECTED", None, true)?;
+    require(
+        wrong.get("signing_boundary").is_none_or(Value::is_null),
+        "rejected intent must not manufacture a boundary",
+    )?;
+    // Mutate the real verified control, not a schema-generated default.
+    for (field, value) in [
+        ("signing_gate", json!("allow")),
+        ("automated_signing_permitted", json!(true)),
+        ("signer_side_enforcement_integrated", json!(true)),
+        ("execution_bank_authenticated", json!(true)),
+        ("total_native_sol_spending_proven", json!(true)),
+        ("total_gross_token_spending_proven", json!(true)),
+    ] {
+        let mut forged = reports[5]["signing_boundary"].clone();
+        forged[field] = value;
+        require(
+            !schemas.boundary.is_valid(&forged),
+            format!("forged {field} accepted"),
+        )?;
+    }
+    run(
+        "forbidden-offline-rpc",
+        &[
+            "check",
+            SOURCE,
+            "--offline",
+            "--network",
+            "devnet",
             "--rpc-url",
             "https://never-connect.invalid",
             "--json",
         ],
         40,
     )?;
-    let errors = [
-        fs::read_to_string(evidence.join("signer-forbidden-rpc.out"))?,
-        fs::read_to_string(evidence.join("signer-forbidden-rpc.stderr"))?,
-    ]
-    .join("\n");
+    let errors = fs::read_to_string(evidence.join("forbidden-offline-rpc.stderr"))?;
     require(
-        errors.contains("signer-preflight never sends transaction bytes to RPC"),
+        errors.contains("--rpc-url requires check command without --offline"),
         "wrong forbidden RPC error",
     )?;
+    run("retired-command", &["signer-preflight", SOURCE], 40)?;
+    let errors = fs::read_to_string(evidence.join("retired-command.stderr"))?;
+    require(errors.contains("unknown command"), "retired command accepted")?;
     fs::write(
         evidence.join("status.json"),
         serde_json::to_vec_pretty(
-            &json!({"status":"PASS","actual_processes":10,"cli_reports":7,"signer_refusals":2,"forbidden_rpc":true}),
+            &json!({"status":"PASS","actual_processes":10,"cli_reports":8,"wrong_pin_rejected":true,"forged_boundary_rejected":true,"forbidden_rpc":true,"retired_command_rejected":true}),
         )?,
     )?;
     Ok(())

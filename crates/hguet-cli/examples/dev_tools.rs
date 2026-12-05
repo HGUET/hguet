@@ -160,7 +160,7 @@ fn lock_packages(raw: &[u8]) -> Result<Vec<(String, String, bool)>> {
 }
 
 fn retired_dependency(name: &str) -> bool {
-    ["hguet-cloud", "prost", "protoc-bin-vendored"]
+    ["hguet-cloud", "hguet-signer", "prost", "protoc-bin-vendored"]
         .iter()
         .any(|prefix| name.starts_with(prefix))
 }
@@ -169,13 +169,7 @@ fn version_check(root: &Path) -> Result<()> {
     let version = env!("CARGO_PKG_VERSION");
     for manifest in ["Cargo.toml", "fuzz/Cargo.toml"] {
         let mut expected = BTreeMap::new();
-        for name in [
-            "hguet",
-            "hguet-core",
-            "hguet-policy",
-            "hguet-rpc",
-            "hguet-signer",
-        ] {
+        for name in ["hguet", "hguet-core", "hguet-policy", "hguet-rpc"] {
             expected.insert(name.to_owned(), version.to_owned());
         }
         if manifest.starts_with("fuzz/") {
@@ -316,7 +310,7 @@ fn local_only(root: &Path, binary: &Path) -> Result<()> {
     };
     let help = String::from_utf8(run(&["--help"], 0)?)?;
     require(
-        !help.to_lowercase().contains("hguet cloud"),
+        !help.to_lowercase().contains("hguet cloud") && !help.contains("signer-preflight"),
         "retired command advertised",
     )?;
     let config: Value = serde_json::from_slice(&run(&["config", "show", "--json"], 0)?)?;
@@ -330,6 +324,7 @@ fn local_only(root: &Path, binary: &Path) -> Result<()> {
     for command in ["hello", "quote", "status", "submit"] {
         run(&["cloud", command], 40)?;
     }
+    run(&["signer-preflight"], 40)?;
     let doctor: Value = serde_json::from_slice(&run(&["doctor", "--json"], 0)?)?;
     require(
         doctor["network_access"] == false && doctor["signing_authorization"] == "NOT_AUTHORIZED",

@@ -15,13 +15,7 @@ const SCHEMAS: [&str; 3] = [
     "jsf-0.82.schema.json",
 ];
 const TARGETS: [&str; 2] = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"];
-const CRATES: [&str; 5] = [
-    "hguet",
-    "hguet-core",
-    "hguet-policy",
-    "hguet-rpc",
-    "hguet-signer",
-];
+const CRATES: [&str; 4] = ["hguet", "hguet-core", "hguet-policy", "hguet-rpc"];
 
 fn digest(raw: &[u8]) -> String {
     format!("{:x}", Sha256::digest(raw))
@@ -145,7 +139,7 @@ mod tests {
 
     #[test]
     fn expected_exact_inventory() {
-        assert_eq!(expected().len(), 11);
+        assert_eq!(expected().len(), 9);
         assert!(expected().contains("fuzz/x86_64-unknown-linux-gnu/hguet-fuzz.cdx.json"));
     }
 

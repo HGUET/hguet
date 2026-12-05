@@ -280,7 +280,6 @@ dependencies = [
  "hguet-core",
  "hguet-policy",
  "hguet-rpc",
- "hguet-signer",
  "serde",
  "serde_json",
  "tempfile",
@@ -320,18 +319,6 @@ dependencies = [
  "serde_json",
  "ureq",
  "url",
-]
-
-[[package]]
-name = "hguet-signer"
-version = "0.1.0-alpha.1"
-dependencies = [
- "base64",
- "bs58",
- "hguet-core",
- "hguet-rpc",
- "serde",
- "serde_json",
 ]
 
 [[package]]

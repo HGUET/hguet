@@ -4,7 +4,7 @@
 
 ## Phase 0 prerequisite
 
-The [signer scope review](../../architecture/signer-scope.md) retired the standalone launcher, sandbox, admission and journal scripts in source; do not port them. Keep tests for all retained analytical and refusal properties. Remove only tests uniquely tied to an explicitly retired feature; update inventory, contracts, documentation, package manifests and workflows consistently.
+The [signer retirement](../../architecture/signer-scope.md) removed the standalone launcher, sandbox, admission, journal scripts, refusal command and crate in source; do not port them. Keep tests for all retained analytical and no-authorization properties. Remove only tests uniquely tied to an explicitly retired feature; update inventory, contracts, documentation, package manifests and workflows consistently.
 
 ## Current inventory
 
@@ -17,7 +17,7 @@ The committed [remaining inventory](../../../testing/rust-migration-remaining.tx
 3. Historical/Agave: port public read-only smoke and local validator without weakening production HTTPS/genesis boundaries. Keep exact numeric values, independent expectations and explicit unavailable results.
 4. Contracts/benchmark: separate native validation workspace is present; finish scenario generator, mocks, scorer and framework. Preserve property denominators and retained negative cases.
 5. Release tooling: migrate retained packaging, binary dependency and supply-chain scripts; preserve exact hashes, pinned local schemas, licensing, provenance and reproducibility.
-6. Finish signer retirement: standalone process is removed; migrate transitional CLI preflight consumers and preserve analytical checks before removing its library and refusal schema.
+6. Qualify signer retirement: CLI and crate removed; benchmark report v3 and native contract checks replace the obsolete refusal subprocess. Confirm locked builds and current tests.
 7. Final acceptance: all retained callers switched, inventories reconciled, no Python/pip active, strict gate and locked independent suites pass.
 
 ## Current blockers

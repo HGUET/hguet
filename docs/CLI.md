@@ -6,7 +6,6 @@ Commands below are implemented in the developer-preview source, not a released p
 | --- | --- | --- |
 | inspect | FILE --offline; --encoding, --report-v2, --text, --json | Offline for this invocation |
 | check | FILE --mode local --network NETWORK; optional --intent FILE --trusted-key BASE58, --policy FILE, --rpc-url HTTPS_URL, --report-v2, --text | Offline without RPC URL; otherwise explicit simulation |
-| signer-preflight | FILE --offline --network NETWORK --intent FILE --trusted-key BASE58 | Offline refusal only (transitional) |
 | policy validate | FILE [--json] | None |
 | config show / doctor | [--json] | None |
 | programs / flow / authority / report | FILE --offline [--encoding ENCODING] [--json\|--html] | None |

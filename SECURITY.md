@@ -12,7 +12,7 @@ Include exact commit, platform, synthetic reproduction, expected/actual behavior
 
 Offline commands must not contact the network. Explicit simulation sends original bytes to the chosen provider; historical audit sends a public identifier and verifies returned signatures, not ledger inclusion. Provider metadata and later state are untrusted. Independently configure policy, issuer trust anchors, network and endpoint. Unknown evidence is not zero or safety.
 
-No HGUET backend, remote license enforcement, telemetry, key custody, signing or broadcasting. Current experimental signer is refusal-only pending [scope review](docs/architecture/signer-scope.md).
+No HGUET backend, remote license enforcement, telemetry, key custody, signing or broadcasting. The former standalone signer and refusal-only command are removed from source. Signed intent and signature verification remain analytical checks, not authorization.
 
 HTML is passive and escaped with a restrictive CSP but can contain sensitive data. Digests do not authenticate a publisher by themselves. Verify exact package provenance and checksums; no public package approved. Demo fixtures are synthetic and unsigned; never broadcast.
 

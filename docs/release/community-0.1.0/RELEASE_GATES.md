@@ -4,7 +4,7 @@
 
 | Gate | Required evidence |
 | --- | --- |
-| Scope / architecture | No proprietary service dependency; decision on legacy signer; retained properties mapped to tests |
+| Scope / architecture | No proprietary service or standalone signer; retained analytical properties mapped to tests |
 | Rust-only | Zero project-owned Python sources, requirements and Python/pip invocations; strict no-python gate; independent replacements validated |
 | Build quality | Locked builds, tests, fmt and strict Clippy for applicable workspaces; unchanged locks |
 | Contracts | Versioned schemas, local references, actual CLI success/error/exit-code parity, negative tests, no authorization |
@@ -18,6 +18,6 @@
 | Independent review | External review status and unresolved findings explicitly recorded and accepted by owner; no invented certification |
 | Publication | Owner approves exact scope, SHA and artifacts |
 
-Standalone signer process and OS launcher were retired from source; OS isolation and replay-journal acceptance are no longer product gates for that removed process. The transitional in-process refusal, no-signing guard, retained analysis contracts and benchmark properties remain mandatory until their reviewed migration. Qualify the exact new source and single-binary distribution.
+Standalone signer process, OS launcher, refusal command and crate are retired from source. OS isolation and replay-journal acceptance are no longer product gates for removed code. The no-signing guard, retained analysis contracts, pipeline regressions and benchmark v3 properties remain mandatory. Qualify exact new source and single-binary distribution, including both updated locks.
 
 [Engineering baseline](ALPHA_CANDIDATE.md) records the observed starting point, not current qualification. [Roadmap](ROADMAP.md) defines intended deliverables.

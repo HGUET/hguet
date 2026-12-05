@@ -6,12 +6,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-const NAMES: [&str; 5] = [
+const NAMES: [&str; 4] = [
     "payment-intent",
     "signed-payment-intent",
     "security-verdict",
     "signing-boundary",
-    "signer-refusal",
 ];
 
 fn read(path: &Path) -> Result<Value> {
@@ -215,32 +214,6 @@ fn validate(root: &Path) -> Result<usize> {
     ] {
         bad(boundary_validator, &change(&boundary, field, value), field)?;
     }
-    let refusal = json!({
-        "version":1,"signing_gate":"block","signing_permitted":false,
-        "signer_backend_invoked":false,"signature_created":false,"transaction_broadcast":false,
-        "original_transaction_sha256":"cd".repeat(32),"original_message_sha256":"ab".repeat(32),
-        "independent_intent_signature_verified":true,
-        "reason_code":"SIGNER_SIDE_ENFORCEMENT_NOT_IMPLEMENTED",
-        "signing_boundary":boundary,"limitation":"No wallet signing or broadcast exists."
-    });
-    good(&schemas["signer-refusal"], &refusal, "refusal")?;
-    good(
-        boundary_validator,
-        &refusal["signing_boundary"],
-        "nested boundary",
-    )?;
-    for field in [
-        "signing_permitted",
-        "signer_backend_invoked",
-        "signature_created",
-        "transaction_broadcast",
-    ] {
-        bad(
-            &schemas["signer-refusal"],
-            &change(&refusal, field, json!(true)),
-            field,
-        )?;
-    }
     let signed = read(&root.join("tests/fixtures/signed-direct-token-source-cap-equal.json"))?;
     good(
         &schemas["signed-payment-intent"],
@@ -274,7 +247,7 @@ mod tests {
 
     #[test]
     fn actual_contracts_and_negative_controls() -> Result<()> {
-        assert_eq!(validate(&crate::root())?, 5);
+        assert_eq!(validate(&crate::root())?, 4);
         Ok(())
     }
 

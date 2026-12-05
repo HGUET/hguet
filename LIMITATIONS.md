@@ -16,6 +16,6 @@ The implemented source is an analytical toolkit, not a production security or si
 | Policy / intent | Exact message binding and limited direct restrictions do not establish general purpose authorization or total spending bounds. |
 | Reports | Passive HTML may contain sensitive transaction data. Not authenticated reports, comprehensive browser/accessibility audit or DOT export. |
 | Verification | Tests scoped to exact source and fixtures; synthetic benchmark is not independent audit or real-traffic accuracy study. |
-| SDK / release | No stable released intelligence SDK, public binary, production signer or Professional Desktop. |
+| SDK / release | No stable released intelligence SDK, public binary or Professional Desktop. No signer functionality is provided. |
 
 See [program coverage](SUPPORTED-PROGRAMS.md), [evidence model](docs/architecture/evidence.md), [security](SECURITY.md) and [release gates](docs/release/community-0.1.0/RELEASE_GATES.md).

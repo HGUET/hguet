@@ -29,15 +29,12 @@ fn main() -> Result<()> {
         [cmd] if cmd == "workflows" => workflows::run(&root()),
         [cmd] if cmd == "no-signing" => signing_guard::run(&root()),
         [cmd, files @ ..] if cmd == "cli-smoke" => reports::cli_files(&root(), files),
-        [cmd, valid, untrusted] if cmd == "signer-preflight" => {
-            reports::signer_files(&root(), Path::new(valid), Path::new(untrusted))
-        }
         [cmd, binary, evidence] if cmd == "cli-fixtures" => {
             reports::fixtures(&root(), Path::new(binary), Path::new(evidence))
         }
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation contracts | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | signer-preflight VALID UNTRUSTED | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation contracts | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

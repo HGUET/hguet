@@ -1,6 +1,6 @@
 mod demo;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use hguet_core::{unix_now, SignedPaymentIntent};
+use hguet_core::unix_now;
 use hguet_policy::LocalPolicy;
 use hguet_rpc::{validate_endpoint, HttpsTransport, JsonRpcTransport};
 use serde_json::json;
@@ -13,7 +13,6 @@ Usage:\n\
   inspect/check accept --text for a human-readable report\n\
   hguet inspect FILE --offline [--encoding binary|base64|base58] [--json]\n\
   hguet check FILE --mode local --network mainnet|devnet|testnet [--intent FILE --trusted-key BASE58] [--policy TRUSTED.toml] [--rpc-url HTTPS_URL] [--encoding binary|base64|base58] [--json]\n\
-  hguet signer-preflight FILE --offline --network mainnet|devnet|testnet --intent FILE --trusted-key BASE58 [--encoding binary|base64|base58] [--json]
   hguet policy validate FILE [--json]\n\
   hguet config show [--json]\n\
   hguet report FILE --offline [--encoding binary|base64|base58] [--json|--html]\n\
@@ -145,15 +144,12 @@ fn parse_args() -> Result<Args, String> {
             offline: true,
         });
     }
-    if cmd != "inspect" && cmd != "check" && cmd != "signer-preflight" {
+    if cmd != "inspect" && cmd != "check" {
         return Err("unknown command".into());
     }
     let file = a.next().ok_or("missing transaction path")?;
     if file.starts_with('-') && file != "-" {
         return Err("invalid transaction path".into());
-    }
-    if file == "-" && cmd == "signer-preflight" {
-        return Err("signer-preflight requires a bounded file".into());
     }
     let mut v = Args {
         command: cmd,
@@ -196,29 +192,7 @@ fn parse_args() -> Result<Args, String> {
     if v.command == "inspect" && v.policy.is_some() {
         return Err("--policy requires check command".into());
     }
-    // `check` works without an intent (policy-only or inspection-grade checks);
-    // the verdict then says the intent is unverified. The signer seam needs one.
-    if v.command == "signer-preflight" && v.intent.is_none() {
-        return Err("--intent FILE required".into());
-    }
-    if v.command == "signer-preflight" {
-        if !v.offline {
-            return Err("signer-preflight requires explicit --offline".into());
-        }
-        if v.trusted_key.is_none() {
-            return Err(
-                "signer-preflight requires an independently configured --trusted-key".into(),
-            );
-        }
-        if v.policy.is_some() {
-            return Err(
-                "signer-preflight cannot substitute a policy for signer authorization".into(),
-            );
-        }
-        if v.rpc_url.is_some() {
-            return Err("signer-preflight never sends transaction bytes to RPC".into());
-        }
-    }
+    // `check` accepts missing intent for policy-only or inspection-grade checks.
     if v.rpc_url.is_some() && (v.command != "check" || v.offline) {
         return Err("--rpc-url requires check command without --offline".into());
     }
@@ -327,43 +301,6 @@ fn execute_version<T: JsonRpcTransport>(
     } else {
         hguet::analyze(input, config, transport, unix_now)
     }
-}
-// No signer backend exists in the public API or this CLI.
-fn execute_signer_preflight(v: Args) -> (serde_json::Value, i32) {
-    let raw = match read_transaction(&v.file, &v.encoding) {
-        Ok(raw) => raw,
-        Err(e) => return (json!({"code":"BAD_INPUT","error":e}), 40),
-    };
-    let envelope = match v
-        .intent
-        .as_deref()
-        .ok_or_else(|| "signed intent required".to_string())
-        .and_then(|path| limited_file(path, 16_384))
-        .and_then(|bytes| {
-            serde_json::from_slice::<SignedPaymentIntent>(&bytes)
-                .map_err(|_| "signed intent envelope malformed".to_string())
-        }) {
-        Ok(env) => env,
-        Err(e) => return (json!({"code":"BAD_SIGNED_INTENT","error":e}), 40),
-    };
-    let now = match unix_now() {
-        Ok(now) => now,
-        Err(e) => return (json!({"code":"CLOCK_UNAVAILABLE","error":e}), 40),
-    };
-    let request = hguet_signer::SignerRequest {
-        original_transaction: &raw,
-        signed_intent: Some(&envelope),
-        independently_pinned_intent_signer: v.trusted_key.as_deref(),
-        network: &v.network,
-        now_unix: now,
-    };
-    // The success type is Infallible; the port is never invoked, even for
-    // syntactically valid messages and independently signed intents.
-    let refusal = match hguet_signer::guarded_sign(request) {
-        Err(refusal) => refusal,
-        Ok(never) => match never {},
-    };
-    (json!({"signer_refusal":refusal}), 20)
 }
 fn format_inventory<T: serde::Serialize>(report: &T, html: bool) -> Result<String, String> {
     if html {
@@ -649,14 +586,6 @@ fn main() {
         Ok(v) if v.command == "--help" || v.command == "-h" => {
             println!("{}", usage());
             process::exit(0)
-        }
-        Ok(v) if v.command == "signer-preflight" => {
-            let (output, code) = execute_signer_preflight(v);
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&output).expect("JSON serialization")
-            );
-            process::exit(code);
         }
         Ok(v) if v.command == "policy-validate" => {
             let result = limited_file(&v.file, 65_536)
