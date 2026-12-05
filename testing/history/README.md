@@ -12,6 +12,6 @@ cargo build --locked --manifest-path testing/rust-runtime/Cargo.toml --bin publi
 testing/rust-runtime/target/debug/public-history target/debug/hguet tools/validation/target/debug/hguet-validation public-history-evidence
 ```
 
-The native live comparison and both unit tests passed at [52f0b7d](https://github.com/HGUET/hguet/actions/runs/47518365339). The legacy Python driver is removed. Remaining pinned Solders requirements in this directory are used only by the transitional local Agave driver.
+The native live comparison and both unit tests passed at [52f0b7d](https://github.com/HGUET/hguet/actions/runs/47518365339). The legacy Python driver is removed. The remaining Solders requirements were also removed after native Agave acceptance.
 
 This explicitly network-enabled check is separate from network-isolated acceptance. Public RPC may rate-limit or prune data: exit 2 records unavailable evidence, never PASS. Invalid envelopes, signatures, genesis mismatch and metadata mismatch fail. A single provider match is not independent consensus verification or representative mainnet coverage. See the [mainnet corpus plan](../../docs/MAINNET_CORPUS.md). Never broadcast historical bytes.

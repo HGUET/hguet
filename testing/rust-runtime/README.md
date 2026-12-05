@@ -24,4 +24,4 @@ Run cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml. The nat
 
 The separate `public-history` binary reuses this locked SDK graph for the fixed, explicitly network-enabled Devnet smoke. It does not relax the isolated runtime executable's namespace guard. The native live comparison passed at [52f0b7d](https://github.com/HGUET/hguet/actions/runs/47518365339); the historical workflow is now Rust-only. The native binary is not shipped.
 
-The separate `local-validator` binary implements the three real Agave comparisons. Its fixed HTTP loopback transport is test-only and guarded by a fresh network namespace before startup and each RPC call. Native execution is pending; both old and new drivers remain active until qualification.
+The separate `local-validator` binary implements the three real Agave comparisons. Its fixed HTTP loopback transport is test-only and guarded by a fresh network namespace before startup and each RPC call. All three native real-validator cases passed at [83d999d](https://github.com/HGUET/hguet/actions/runs/47518600245); the Python driver and Solders requirements are retired.

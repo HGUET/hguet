@@ -18,9 +18,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Prepare evidence and pinned toolchain
         shell: bash
         run: |
@@ -46,17 +43,7 @@ jobs:
         run: |
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 build --locked -p hguet --bin hguet --example validator_history
-          python -m pip install -r testing/history/requirements.txt
           sha256sum target/debug/hguet target/debug/examples/validator_history > "$HGUET_EVIDENCE/binaries.sha256"
-      - name: Execute on loopback-only validator
-        shell: bash
-        run: |
-          python_path="$(command -v python)"
-          parent_netns="$(readlink /proc/self/ns/net)"
-          sudo unshare --net -- bash -c 'ip link set lo up; exec "$@"' _ "$python_path" testing/validator/run.py \
-            --parent-netns "$parent_netns" \
-            --validator "$HGUET_VALIDATOR" --hguet "$PWD/target/debug/hguet" \
-            --replay "$PWD/target/debug/examples/validator_history" --out "$HGUET_EVIDENCE"
       - name: Build native isolated validator driver
         shell: bash
         run: |
@@ -67,13 +54,12 @@ jobs:
         run: |
           parent_netns="$(readlink /proc/self/ns/net)"
           sudo unshare --net -- bash -c 'ip link set lo up; exec "$@"' _ "$PWD/testing/rust-runtime/target/debug/local-validator" \
-            "$HGUET_VALIDATOR" "$PWD/target/debug/hguet" "$PWD/target/debug/examples/validator_history" "$HGUET_EVIDENCE/native" "$parent_netns"
+            "$HGUET_VALIDATOR" "$PWD/target/debug/hguet" "$PWD/target/debug/examples/validator_history" "$HGUET_EVIDENCE" "$parent_netns"
       - name: Preserve evidence excluding ephemeral ledger and keys
         if: always()
         shell: bash
         run: |
           cd "$RUNNER_TEMP/hguet-validator"
-          sudo rm -rf temporary-home
           find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: always()

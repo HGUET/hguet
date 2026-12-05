@@ -2,7 +2,6 @@ scripts/build_release.py
 scripts/check_binary_dependencies.py
 scripts/package_candidate.py
 scripts/supply_chain.py
-testing/history/requirements.txt
 testing/lib/crypto_tx.py
 testing/mocks/rpc_mock.py
 testing/requirements.txt
@@ -10,4 +9,3 @@ testing/runner/run_benchmark.py
 testing/tests/test_audit_regressions.py
 testing/tests/test_framework.py
 testing/tools/build_scenarios.py
-testing/validator/run.py

@@ -1,32 +1,11 @@
 # Local Agave validator comparison
 
-> Transitional Python harness; preserve the independent isolated validator comparison when porting to Rust. This is not a public-chain or v1 runtime verification.
+Native Rust test-only executable: `testing/rust-runtime/src/bin/local-validator.rs`. Pinned Agave v2.3.13, official asset SHA-256 verified before extraction. It covers legacy/v0, not v1 or live public chain execution.
 
-Pinned Agave v2.3.13 single-node test-validator binary, with the official
-GitHub release asset SHA-256 checked before unpacking. This older release
-is intentionally a legacy/v0 comparison baseline, not a v1 compatibility
-claim. Dedicated CI downloads dependencies before entering a fresh Linux
-network namespace with only loopback enabled. Python refuses non-loopback
-interfaces, disables proxies/redirects and uses a fixed local RPC URL.
+The workflow starts a fresh Linux network namespace with only loopback enabled. The native driver refuses other interfaces and checks namespace identity before startup and each RPC call. Only fixed loopback HTTP RPC is supported; redirects and proxies are disabled. Disposable SDK keys and a temporary validator home/ledger remain outside the evidence directory. No keys or ledger are published.
 
-The test harness (not HGUET) generates disposable test keys, airdrops local
-test lamports and submits SDK transactions to that isolated node. It checks
-three finalized historical cases: native transfer, atomic rollback after
-a late insufficient-funds instruction, and v0 ALT transfer. Original wire,
-SDK signatures, actual recipient balance, reported fee and each pre/post
-balance row are compared with the HGUET offline report and historical decoder.
-No public transaction is submitted and no keys or ledger are archived.
+Three finalized comparisons: legacy transfer (500 lamports), atomic rollback (0), v0 ALT transfer (501). Original wire, independent SDK signatures, actual recipient balance, fee and exact pre/post rows are compared with the offline report and historical decoder. ALT data and warmup are checked before use.
 
-The production CLI only supports HTTPS and named public networks with pinned
-genesis. The local validator uses HTTP and a fresh genesis. Rather than
-weakening these checks or relabeling localnet as Devnet, a test-only Rust
-example replays a bounded captured getTransaction result through the same
-historical decoder. It explicitly asserts source authentication and execution
-proof are absent. This validates decoding actual validator metadata, not
-production HTTPS transport or public cluster finality.
+The production CLI retains HTTPS and pinned public genesis requirements. A separate test-only replay adapter decodes bounded captured getTransaction metadata, explicitly without source authentication or independent execution proof. This does not claim public consensus verification.
 
-See the [workflow](../../.github/workflows/validator-local.yml) for exact
-commands and environment. Current exact-source qualification is required. No broader validator,
-v1, token/CPI, or real ALT cooldown timing claim.
-
-The native `local-validator` binary now implements the three original comparisons with a separate loopback-only RPC type, namespace checks on every RPC call, bounded curl requests, temporary validator home/ledger and SDK-built legacy/v0 transactions. It preserves exact historical metadata/replay parity, finalized ALT state and warmup, and fail-closed incremental evidence. CI executes both drivers in separate namespaces until native real-validator execution is confirmed. No new dependencies or production changes.
+The Rust driver passed all three real cases plus its two unit tests at [83d999d](https://github.com/HGUET/hguet/actions/runs/47518600245). The Python driver and final Solders requirements are retired. See [workflow](../../.github/workflows/validator-local.yml) for exact commands. Qualify current source separately.
