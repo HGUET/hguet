@@ -14,6 +14,6 @@ HGUET is a non-custodial analytical engine, not a signing enforcement point. No 
 
 Trusted configuration is an operator assumption, not hardware attestation. TLS and expected genesis equality do not prove consensus or ledger inclusion. A valid signature does not establish signer purpose. A missing observation is not zero.
 
-Offline commands must not call network services. No keys, signing, broadcasting, HGUET backend or telemetry. Experimental signer remains refusal-only pending [scope review](signer-scope.md).
+Offline commands must not call network services. No keys, signing, broadcasting, HGUET backend or telemetry. Standalone signer isolation is retired; the transitional in-process refusal path remains blocked pending [final scope migration](signer-scope.md).
 
 [Security policy](../../SECURITY.md) · [Limitations](../../LIMITATIONS.md) · [Evidence model](evidence.md)

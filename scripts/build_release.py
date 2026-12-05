@@ -31,8 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ".exe" if os.name == "nt" else ""
-# The signer isolate binary is only meaningful with the Linux sandbox launcher.
-BINARIES = ["hguet"] + (["hguet-signer-isolate"] if sys.platform.startswith("linux") else [])
+BINARIES = ["hguet"]
 
 
 def run(cmd, cwd, env=None, capture=False):
@@ -82,7 +81,7 @@ def build(source, target_dir):
         native_flags = ["-ffile-prefix-map=%s=%s" % (p, dest) for p, dest in
                         ((source, "/hguet"), (target_dir, "/target"), (cargo_home, "/cargo"))]
         env["CFLAGS"] = " ".join(filter(None, [env.get("CFLAGS", ""), shlex.join(native_flags)]))
-    run(["cargo", "build", "--release", "--locked", "-p", "hguet", "-p", "hguet-signer"],
+    run(["cargo", "build", "--release", "--locked", "-p", "hguet"],
         source, env)
     return {name + EXE: sha256(target_dir / "release" / (name + EXE)) for name in BINARIES}
 

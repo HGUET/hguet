@@ -2,6 +2,8 @@
 
 ## Unreleased — 0.1.0-alpha.1 development
 
+- Retired standalone signer isolation process, launcher/sandbox/admission/replay machinery and 13 obsolete Python scripts. The CLI refusal library remains transitional.
+
 - Local-first MIT transaction intelligence: original-wire report, program inventory, asset flow, authority, positional diff, restrictive policy, signed intent and opt-in RPC.
 - Combined report identity distinguishes original message from complete transaction and signature status.
 - Offline Loader-v3 account-data parser foundation; not deployed-program verification.

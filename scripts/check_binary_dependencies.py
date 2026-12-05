@@ -14,7 +14,7 @@ def main():
     args = parser.parse_args()
     rows = []
     if args.target == "x86_64-unknown-linux-gnu":
-        for name in ("hguet", "hguet-signer-isolate"):
+        for name in ("hguet",):
             p = args.dist / name
             version = subprocess.check_output(["readelf", "--version-info", str(p)], text=True)
             dynamic = subprocess.check_output(["readelf", "-d", str(p)], text=True)

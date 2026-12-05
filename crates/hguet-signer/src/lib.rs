@@ -111,6 +111,5 @@ pub fn guarded_sign(input: SignerRequest<'_>) -> Result<Infallible, SignerRefusa
     Err(inspect_signer_request(input))
 }
 
-pub mod isolation;
 #[cfg(test)]
 mod tests;

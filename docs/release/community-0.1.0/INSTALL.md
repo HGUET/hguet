@@ -21,8 +21,6 @@ unzip hguet-x86_64-unknown-linux-gnu-candidate.zip -d hguet-candidate
 cd hguet-candidate
 sha256sum -c SHA256SUMS
 chmod u+x hguet
-# If included in this accepted candidate, the transitional refusal-only binary:
-# chmod u+x hguet-signer-isolate
 ./hguet --version
 ./hguet --help
 ./hguet demo --json

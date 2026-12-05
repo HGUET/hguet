@@ -18,6 +18,6 @@
 | Independent review | External review status and unresolved findings explicitly recorded and accepted by owner; no invented certification |
 | Publication | Owner approves exact scope, SHA and artifacts |
 
-For the current signer implementation, existing OS isolation and refusal-specific acceptance remains applicable until an explicit reviewed removal. If removed, document why those gates no longer apply and retain equivalent checks for analysis properties.
+Standalone signer process and OS launcher were retired from source; OS isolation and replay-journal acceptance are no longer product gates for that removed process. The transitional in-process refusal, no-signing guard, retained analysis contracts and benchmark properties remain mandatory until their reviewed migration. Qualify the exact new source and single-binary distribution.
 
 [Engineering baseline](ALPHA_CANDIDATE.md) records the observed starting point, not current qualification. [Roadmap](ROADMAP.md) defines intended deliverables.

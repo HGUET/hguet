@@ -6,13 +6,12 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-const NAMES: [&str; 6] = [
+const NAMES: [&str; 5] = [
     "payment-intent",
     "signed-payment-intent",
     "security-verdict",
     "signing-boundary",
     "signer-refusal",
-    "signer-agent-request",
 ];
 
 fn read(path: &Path) -> Result<Value> {
@@ -248,40 +247,24 @@ fn validate(root: &Path) -> Result<usize> {
         &signed,
         "signed envelope",
     )?;
-    let request = json!({
-        "schema_version":1,"kind":"hguet_signer_preflight",
-        "original_transaction_b64":fs::read_to_string(root.join("tests/fixtures/legacy-spl-transfer-checked-authority-signer.base64"))?.trim(),
-        "signed_intent":signed
-    });
-    let agent = &schemas["signer-agent-request"];
-    good(agent, &request, "agent request")?;
+    // Reject approval or device commands in the retained signed-intent envelope.
     for (field, value) in [
-        ("network", json!("mainnet")),
-        ("trusted_key", json!("untrusted")),
-        ("now_unix", json!(1)),
         ("allow", json!(true)),
         ("rpc_result", json!({"status":"rpc_succeeded"})),
-        ("signing_gate", json!("allow")),
         ("device_command", json!("sign_transaction")),
-        ("schema_version", json!(2)),
     ] {
-        bad(agent, &change(&request, field, value), field)?;
+        bad(
+            &schemas["signed-payment-intent"],
+            &change(&signed, field, value),
+            field,
+        )?;
     }
-    bad(
-        agent,
-        &change(
-            &request,
-            "signed_intent",
-            change(&signed, "allow", json!(true)),
-        ),
-        "nested approval",
-    )?;
     Ok(schemas.len())
 }
 
 pub(super) fn run(root: &Path) -> Result<()> {
     let count = validate(root)?;
-    println!("PASS: {count} Draft 2020-12 schemas; trust, RPC approval, device commands and signing grants remain rejected");
+    println!("PASS: {count} Draft 2020-12 schemas; invalid intent, RPC approval fields, device commands and signing grants remain rejected");
     Ok(())
 }
 
@@ -291,7 +274,7 @@ mod tests {
 
     #[test]
     fn actual_contracts_and_negative_controls() -> Result<()> {
-        assert_eq!(validate(&crate::root())?, 6);
+        assert_eq!(validate(&crate::root())?, 5);
         Ok(())
     }
 

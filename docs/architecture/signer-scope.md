@@ -6,6 +6,10 @@ Community is transaction intelligence, not a wallet or signing gateway. Retire t
 
 The term "signer" also describes Solana transaction required signers and token authority. These are essential analytical concepts and must not be deleted mechanically.
 
+## Stage A — standalone process retired in source
+
+The isolation executable and module, process-specific schema, 13 launcher/test Python scripts, forced-live probe, OS-specific CI steps and obsolete isolation design documents are removed. Distribution builds and binary compatibility checks now target the CLI alone. The migration inventory contains 30 Python files and two requirements manifests. Production and fuzz Cargo graphs are unchanged because the temporary in-process refusal library remains. Existing CLI refusal schema, preflight command, benchmark properties and analytical checks remain active. Exact-source build, contract, benchmark and packaging qualification is required; source removal is not a test result.
+
 ## Reviewed dependency map
 
 | Area | Retire / preserve |
@@ -45,6 +49,6 @@ The pure signing-boundary model is used directly by the main analysis pipeline, 
 4. Verify locked build, fmt, Clippy, workspace tests, contract validator, no-signing guard, benchmark, local-only tests, independent runtime, supply chain and package consumers. Do not waive failed or missing checks.
 5. Update current architecture and release gates to reflect actual verified removal.
 
-Expected simplification: four-crate production workspace and one fewer shipped Linux binary; 13 of the 43 remaining Python sources are retirement candidates, not yet removed. Measure exact lock graph, code size and counts after implementation.
+The standalone process removal reduces the intended shipped Linux binary set to one and removes 13 of 43 Python sources. Four-crate production workspace remains a target for Stage B. Measure and qualify the exact lock graph and retained properties after implementation.
 
 [Current architecture](current.md) · [Target architecture](target.md) · [Roadmap](../release/community-0.1.0/ROADMAP.md)

@@ -5,19 +5,10 @@ permissions:
   contents: read
 jobs:
   rust:
-    # Two distinct GitHub-hosted Ubuntu VMs (different kernels and AppArmor
-    # userns policy) so live isolation is not validated on one image only.
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Bubblewrap >= 0.8.0 is REQUIRED (--disable-userns). Ubuntu 22.04 ships 0.6.1, which
-          # cannot enforce the sandbox, so live isolation is verified on 24.04 and 22.04 is
-          # checked to FAIL CLOSED instead (no weakened sandbox, no silent pass).
-          - os: ubuntu-22.04
-            live_sandbox: false
-          - os: ubuntu-24.04
-            live_sandbox: true
+        os: [ubuntu-22.04, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -26,19 +17,6 @@ jobs:
         with:
           toolchain: 1.100.0   # must match rust-toolchain.toml
           components: clippy, rustfmt
-      - name: Allow unprivileged user namespaces (runner prerequisite for Bubblewrap on Ubuntu 24.04+)
-        if: ${{ matrix.live_sandbox }}
-        run: |
-          # Bubblewrap needs an unprivileged user namespace. Ubuntu 24.04 restricts them via
-          # AppArmor by default; the kernel of the hosted image can leave bwrap without
-          # CAP_NET_ADMIN ("loopback: Failed RTM_NEWADDR"). This only enables the platform
-          # feature on the ephemeral runner; the sandbox flags themselves are unchanged.
-          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ]; then
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          fi
-      - name: Report runner kernel and sandbox policy (visible as annotations)
-        run: |
-          echo "::notice title=runner ${{ matrix.os }}::kernel=$(uname -r) bwrap=$(bwrap --version 2>&1 | head -1) apparmor_restrict_userns=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo n/a) python=$(python3 -V)"
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Build workspace (no prebuilt artifacts)
@@ -179,86 +157,8 @@ jobs:
             testing/reports/ci-smoke/report.*
             testing/reports/ci-regression/report.*
           if-no-files-found: warn
-      - name: Assert isolated signer process cannot accept agent trust, clock, RPC or signing commands
-        run: |
-          cargo build -p hguet-signer --bin hguet-signer-isolate
-          python scripts/check_isolated_signer.py target/debug/hguet-signer-isolate
-      - name: Verify Linux Bubblewrap signer sandbox and mandatory fail-closed behavior
-        env:
-          HGUET_REQUIRE_LIVE: ${{ matrix.live_sandbox && '1' || '0' }}   # a skipped live test fails wherever live isolation is supported
-        run: |
-          python scripts/check_signer_sandbox.py
-          # Namespace capability varies by runner/AppArmor policy. Never
-          # downgrade: the runtime test requires a sandboxed BLOCK or proves
-          # launcher exit 40 with no result or unsandboxed fallback.
-          if ! command -v bwrap >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq bubblewrap
-          fi
-          probe="$(bwrap --unshare-all --unshare-user --disable-userns --assert-userns-disabled --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true 2>&1 || true)"
-          echo "::notice title=bwrap probe ${{ matrix.os }}::$(bwrap --version) probe=[${probe:-ok}]"
-          python scripts/check_signer_sandbox_runtime.py > /tmp/sandbox-runtime.out 2>&1 || {
-            echo "::error title=sandbox runtime ${{ matrix.os }}::$(tail -c 700 /tmp/sandbox-runtime.out | tr -s '[:space:]' ' ')"
-            cat /tmp/sandbox-runtime.out
-            exit 1
-          }
-          cat /tmp/sandbox-runtime.out
-      - name: Unsupported Bubblewrap (< 0.8.0) must fail closed, never run a weaker sandbox
-        if: ${{ !matrix.live_sandbox }}
-        run: python scripts/check_signer_sandbox_unsupported.py
-      - name: Verify Unix peer admission rejects unauthorized local callers before replay reservation
-        run: |
-          python scripts/check_signer_admission.py
-      - name: Offline split gateway/backend identity checks and no-signing static guard
-        run: |
-          python scripts/check_signer_backend.py
-          cargo run --locked --manifest-path tools/validation/Cargo.toml -- no-signing
-      - name: Prove HGUET_REQUIRE_LIVE turns skipped live tests into failures
-        run: cargo run --locked -p hguet --example dev_tools -- require-live
-      - name: Live multi-UID admission test (single and split identity topologies)
-        env:
-          HGUET_REQUIRE_LIVE: ${{ matrix.live_sandbox && '1' || '0' }}   # SKIP is not acceptable where live isolation is supported
-        run: |
-          # Creates and removes throw-away accounts. Prints SKIP, never a
-          # fake PASS, if the runner cannot provide the needed namespaces.
-          sudo env HGUET_REQUIRE_LIVE=${{ matrix.live_sandbox && 1 || 0 }} python3 scripts/check_signer_admission_users.py target/debug/hguet-signer-isolate
-      - name: Assert protected launcher is fail-closed and prevents persistent intent replay
-        run: |
-          # Host-independent adversarial tests exercise an actual fsync'ed
-          # O_EXCL journal with 8 concurrent reservations. The privileged
-          # installed root-owned service path is NOT faked as live validated.
-          python scripts/check_protected_signer.py
-      - name: Exercise administrator-installed protected launcher under separate service UID
-        env:
-          HGUET_REQUIRE_LIVE: ${{ matrix.live_sandbox && '1' || '0' }}
-        run: |
-          set -euo pipefail
-          # Synthetic only. Root-owned source, policy and ELF, journal owned by
-          # another unprivileged UID. No wallet or network connection.
-          sudo install -d -m 755 /usr/lib/hguet-ci-protected /usr/lib/hguet-ci-protected/scripts /usr/lib/hguet-ci-protected/bin
-          sudo install -d -m 755 /etc/hguet-ci-protected /var/lib/hguet-ci-protected
-          sudo install -m 644 scripts/run_signer_protected.py /usr/lib/hguet-ci-protected/scripts/run_signer_protected.py
-          sudo install -m 644 scripts/run_signer_sandbox.py /usr/lib/hguet-ci-protected/scripts/run_signer_sandbox.py
-          sudo install -m 755 target/debug/hguet-signer-isolate /usr/lib/hguet-ci-protected/bin/hguet-signer-isolate
-          sudo install -d -m 700 -o "$(id -u nobody)" -g "$(id -g nobody)" /var/lib/hguet-ci-protected/replay
-          digest="$(sha256sum /usr/lib/hguet-ci-protected/bin/hguet-signer-isolate | cut -d' ' -f1)"
-          HGUET_TEST_HASH="$digest" python - <<'PY' > /tmp/hguet-ci-protected-policy.json
-          import json,os
-          print(json.dumps({
-              "schema_version":1,"kind":"hguet_protected_signer_policy",
-              "binary":"/usr/lib/hguet-ci-protected/bin/hguet-signer-isolate",
-              "binary_sha256":os.environ["HGUET_TEST_HASH"],
-              "network":"devnet",
-              "trusted_key":"2iXtA8oeZqUU5pofxK971TCEvFGfems2AcDRaZHKD2pQ",
-              "replay_directory":"/var/lib/hguet-ci-protected/replay"
-          },sort_keys=True))
-          PY
-          sudo install -m 644 /tmp/hguet-ci-protected-policy.json /etc/hguet-ci-protected/policy.json
-          trap 'sudo rm -rf /usr/lib/hguet-ci-protected /etc/hguet-ci-protected /var/lib/hguet-ci-protected; rm -f /tmp/hguet-ci-protected-policy.json' EXIT
-          python scripts/check_protected_signer_installed.py \
-            /usr/lib/hguet-ci-protected/scripts/run_signer_protected.py \
-            /etc/hguet-ci-protected/policy.json \
-            /var/lib/hguet-ci-protected/replay
+      - name: Verify no-signing source tripwire
+        run: cargo run --locked --manifest-path tools/validation/Cargo.toml -- no-signing
       - name: Assert signer-preflight is offline, cryptographic and permanently blocked
         run: |
           # Public synthetic unsigned transaction and public test-only intent key.

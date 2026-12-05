@@ -32,7 +32,7 @@ def create(args):
             or info.get("release_status") != "unreleased-candidate"
             or not info.get("package_version")):
         raise ValueError("not a verified same-source build")
-    names = ["hguet.exe"] if args.target.endswith("msvc") else ["hguet", "hguet-signer-isolate"]
+    names = ["hguet.exe"] if args.target.endswith("msvc") else ["hguet"]
     hashes = dict(line.split("  ", 1)[::-1] for line in (dist / "SHA256SUMS").read_text().splitlines())
     if set(hashes) != set(names):
         raise ValueError("unexpected binary set")
@@ -65,7 +65,7 @@ def create(args):
         for name in ("INSTALL.md", "ALPHA_RELEASE_NOTES.md"):
             shutil.copyfile(ROOT / "docs" / "release" / "community-0.1.0" / name, stage / name)
         (stage / "sbom").mkdir()
-        for crate in ("hguet", "hguet-signer") if len(names) == 2 else ("hguet",):
+        for crate in ("hguet",):
             path = args.sbom / "workspace" / args.target / (crate + ".cdx.json")
             shutil.copyfile(path, stage / "sbom" / path.name)
         shutil.copyfile(args.sbom / "schema-validation.json", stage / "sbom" / "schema-validation.json")
@@ -137,7 +137,7 @@ def extract(args):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
             if os.name != "nt":
-                path.chmod(0o755 if name in ("hguet", "hguet-signer-isolate") else 0o644)
+                path.chmod(0o755 if name == "hguet" else 0o644)
     if json.loads((args.out / "BUILD-INFO.json").read_text())["commit"] != args.source:
         raise ValueError("wrong source")
     print("PACKAGE VERIFIED", len(expected), "manifest entries")

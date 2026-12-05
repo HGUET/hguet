@@ -16,8 +16,6 @@ mod catalogue;
 mod distribution_smoke;
 #[path = "dev_tools/phase_checks.rs"]
 mod phase_checks;
-#[path = "dev_tools/require_live.rs"]
-mod require_live;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -386,7 +384,6 @@ fn main() -> Result<()> {
         }
         [cmd] if cmd == "version-check" => version_check(&root)?,
         [cmd] if cmd == "catalogue" => catalogue::run(&root)?,
-        [cmd] if cmd == "require-live" => require_live::run(&root)?,
         [cmd, binary, evidence] if cmd == "phase-checks" => {
             phase_checks::run(&root, Path::new(binary), Path::new(evidence))?;
         }
@@ -399,7 +396,7 @@ fn main() -> Result<()> {
         [cmd, binary] if cmd == "local-only" => local_only(&root, Path::new(binary))?,
         [cmd] if cmd == "migration-guard" => migration_guard(&root, false)?,
         [cmd] if cmd == "no-python" => migration_guard(&root, true)?,
-        _ => return Err("usage: dev_tools seeds OUT | version-check | catalogue | require-live | phase-checks BINARY EVIDENCE | distribution-smoke PACKAGE FIXTURE [PARENT_NETNS] | local-only BINARY | migration-guard | no-python".into()),
+        _ => return Err("usage: dev_tools seeds OUT | version-check | catalogue | phase-checks BINARY EVIDENCE | distribution-smoke PACKAGE FIXTURE [PARENT_NETNS] | local-only BINARY | migration-guard | no-python".into()),
     }
     Ok(())
 }

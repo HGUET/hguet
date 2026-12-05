@@ -7,7 +7,7 @@ Status: unreleased 0.1.0-alpha.1, before the intelligence API extraction.
 | hguet-core | Bounded wire parsing, signature verification, intent/scope checks, Loader-v3 account-data parsing | Separate raw evidence from policy-specific interpretation |
 | hguet-policy | Restrictive local rules | Match is not approval |
 | hguet-rpc | Explicit HTTPS transport, simulation, historical decoding, ALT/account/authority/effect analysis | Transport and interpretation coupled |
-| hguet-signer | Experimental refusal-only boundary, Linux isolation prototype | Legacy scope under review |
+| hguet-signer | Transitional in-process refusal library; standalone process retired | CLI and benchmark migration pending |
 | hguet (crates/hguet-cli) | Library pipeline, program inventory, flow, authority, diff, audit, reports, HTML, CLI and lab | Reusable intelligence lives inside CLI crate |
 
 Development-only workspaces: fuzz, testing/rust-runtime and tools/validation. Their dependencies must not enter the installed product merely to support tests.

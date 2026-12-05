@@ -1,6 +1,6 @@
 # Independent Rust validation workspace
 
-> Preserve independent local schema and CLI contract verification. Signer-specific checks remain transitional until the [scope review](../../docs/architecture/signer-scope.md) is implemented.
+> Preserve independent local schema and CLI contract verification. The standalone agent-process schema is retired; in-process refusal checks remain transitional until the [scope review](../../docs/architecture/signer-scope.md) is implemented.
 
 This is a non-shipping workspace. It does not modify the product or fuzz Cargo graph. JSON Schema is validated with the pinned Rust jsonschema crate, default features disabled (no HTTP/file retrieval). YAML uses yaml-rust2; the workflow check is syntax/shape validation, not a complete GitHub Actions semantic validator. Official CycloneDX schema resources must be supplied locally from the pinned revision.
 

@@ -4,11 +4,11 @@
 
 ## Phase 0 prerequisite
 
-Review [signer scope](../../architecture/signer-scope.md) before porting launcher, sandbox, admission and journal scripts. Keep tests for all retained analytical and refusal properties. Remove only tests uniquely tied to an explicitly retired feature; update inventory, contracts, documentation, package manifests and workflows consistently.
+The [signer scope review](../../architecture/signer-scope.md) retired the standalone launcher, sandbox, admission and journal scripts in source; do not port them. Keep tests for all retained analytical and refusal properties. Remove only tests uniquely tied to an explicitly retired feature; update inventory, contracts, documentation, package manifests and workflows consistently.
 
 ## Current inventory
 
-The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) lists 43 Python sources and two requirements files at the review baseline. Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
+The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) now lists 30 Python sources and two requirements files after standalone process retirement (43 Python sources at the review baseline). Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
 
 ## Work packages
 
@@ -17,7 +17,7 @@ The committed [remaining inventory](../../../testing/rust-migration-remaining.tx
 3. Historical/Agave: port public read-only smoke and local validator without weakening production HTTPS/genesis boundaries. Keep exact numeric values, independent expectations and explicit unavailable results.
 4. Contracts/benchmark: separate native validation workspace is present; finish scenario generator, mocks, scorer and framework. Preserve property denominators and retained negative cases.
 5. Release tooling: migrate retained packaging, binary dependency and supply-chain scripts; preserve exact hashes, pinned local schemas, licensing, provenance and reproducibility.
-6. Retired signer-specific paths: decide scope and implement removal or retained equivalent checks. Do not blindly port the old infrastructure.
+6. Finish signer retirement: standalone process is removed; migrate transitional CLI preflight consumers and preserve analytical checks before removing its library and refusal schema.
 7. Final acceptance: all retained callers switched, inventories reconciled, no Python/pip active, strict gate and locked independent suites pass.
 
 ## Current blockers
