@@ -44,6 +44,13 @@ pub(super) fn run(root: &Path, report: &Path) -> Result<()> {
 
 // Explicit local-only schema selection; no path or reference supplied by input.
 fn compile_preview(root: &Path, kind: &str) -> Result<Validator> {
+    if kind == "diff" {
+        let diff = read(&root.join("protocol/diff/v1/report.schema.json"))?;
+        jsonschema::meta::validate(&diff).map_err(|e| e.to_string())?;
+        return Ok(jsonschema::draft202012::options()
+            .build(&diff)
+            .map_err(|e| e.to_string())?);
+    }
     let program = read(&root.join("protocol/programs/v1/report.schema.json"))?;
     jsonschema::meta::validate(&program).map_err(|e| e.to_string())?;
     if kind == "programs" {
@@ -68,6 +75,23 @@ fn compile_preview(root: &Path, kind: &str) -> Result<Validator> {
                     Resource::from_contents(flow).map_err(|e| e.to_string())?,
                 )
                 .build(&rpc)
+                .map_err(|e| e.to_string())?)
+        }
+        "audit" => {
+            let authority = read(&root.join("protocol/authority/v1/report.schema.json"))?;
+            let audit = read(&root.join("protocol/audit/v1/report.schema.json"))?;
+            jsonschema::meta::validate(&authority).map_err(|e| e.to_string())?;
+            jsonschema::meta::validate(&audit).map_err(|e| e.to_string())?;
+            Ok(options
+                .with_resource(
+                    "urn:hguet:flow:v1",
+                    Resource::from_contents(flow).map_err(|e| e.to_string())?,
+                )
+                .with_resource(
+                    "urn:hguet:authority:v1",
+                    Resource::from_contents(authority).map_err(|e| e.to_string())?,
+                )
+                .build(&audit)
                 .map_err(|e| e.to_string())?)
         }
         _ => Err("unsupported preview schema".into()),
@@ -95,7 +119,7 @@ mod tests {
 
     #[test]
     fn preview_schemas_compile_and_reject_empty_reports() -> Result<()> {
-        for kind in ["programs", "flow", "flow-rpc"] {
+        for kind in ["programs", "flow", "flow-rpc", "diff", "audit"] {
             let validator = compile_preview(&crate::root(), kind)?;
             assert!(!validator.is_valid(&json!({})));
         }

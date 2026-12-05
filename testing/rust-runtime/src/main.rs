@@ -1,6 +1,7 @@
 //! Independent, offline SDK and local runtime comparisons. Not a shipping crate.
 mod acceptance;
 mod alt_lifecycle;
+mod diff_preview;
 mod differential;
 mod native;
 mod native_alt;
@@ -93,7 +94,7 @@ fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let [suite, binary, output, parent_netns, extra @ ..] = args.as_slice() else {
         return Err(
-            "usage: hguet-runtime-tests differential|native|authority-runtime|token2022-extensions|alt-lifecycle|flow-preview|programs-preview BINARY EVIDENCE PARENT_NETNS [VALIDATOR]".into(),
+            "usage: hguet-runtime-tests differential|native|authority-runtime|token2022-extensions|alt-lifecycle|flow-preview|programs-preview|diff-preview BINARY EVIDENCE PARENT_NETNS [VALIDATOR]".into(),
         );
     };
     let current = fs::read_link("/proc/self/ns/net")?;
@@ -124,6 +125,10 @@ fn main() -> Result<()> {
         "programs-preview" if extra.len() == 1 => {
             let validator = Path::new(&extra[0]).canonicalize()?;
             native_token::programs_preview::run(&binary, output, &validator)
+        }
+        "diff-preview" if extra.len() == 1 => {
+            let validator = Path::new(&extra[0]).canonicalize()?;
+            diff_preview::run(&binary, output, &validator)
         }
         "flow-preview" if extra.len() == 1 => {
             let validator = Path::new(&extra[0]).canonicalize()?;
