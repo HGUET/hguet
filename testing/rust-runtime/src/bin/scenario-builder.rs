@@ -1,0 +1,171 @@
+//! Authored scenario generation, independent of committed output and HGUET.
+#[path = "../fixture_builder.rs"]
+mod fixture_builder;
+
+use base64::{engine::general_purpose::STANDARD, Engine};
+use fixture_builder::{build, hash, intent, plain, require, signer, Intent, Ix, Layout, Mode, Result, COMPUTE, MEMO, SYSTEM, TOKEN, TOKEN_2022};
+use serde_json::{json, Value};
+use std::fs;
+use std::path::Path;
+
+const PAYER_LABEL:&str="signer:payer";
+const ISSUER:&str="issuer:trusted";
+const FORBIDDEN:&[&str]=&[
+    "INTENT_REJECTED","SIGNED_INTENT_TOKEN_CAP_INVALID","SIGNED_INTENT_SOURCE_SCOPE_INVALID",
+    "POLICY_SOL_TRANSFER_CAP","POLICY_BLOCKED_SOL_RECIPIENT","POLICY_BLOCKED_PROGRAM",
+    "POLICY_UNAPPROVED_PROGRAM","POLICY_UNAPPROVED_SOL_RECIPIENT","POLICY_WRONG_NETWORK",
+    "INVALID_TRANSACTION_SIGNATURE","MALFORMED_TRANSACTION","BAD_INPUT","BAD_SIGNED_INTENT",
+];
+
+struct Good<'a> {
+    id:&'a str,
+    title:&'a str,
+    rationale:&'a str,
+    instructions:Vec<Ix>,
+    category:&'a str,
+    network:&'a str,
+    cap:&'a str,
+    programs:Vec<&'a str>,
+    token_caps:Option<Vec<(&'a str,&'a str)>>,
+    source_caps:Option<Vec<(&'a str,&'a str,&'a str,&'a str)>>,
+    smoke:bool,
+    signed:bool,
+    v0:bool,
+    build_spec:Value,
+    policy:Option<String>,
+    proofs:Vec<Value>,
+}
+
+impl<'a> Good<'a> {
+    fn sol(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>)->Self {
+        Self{id,title,rationale,instructions,category:"sol_transfer",network:"devnet",cap:"5000",
+            programs:vec![SYSTEM],token_caps:None,source_caps:None,smoke:false,signed:false,v0:false,
+            build_spec:json!({"cap":"5000"}),policy:None,proofs:vec![]}
+    }
+
+    fn tok(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>,caps:Option<Vec<(&'a str,&'a str)>>)->Self {
+        Self {category:"token_transfer",cap:"1000",programs:vec![SYSTEM,TOKEN],token_caps:caps,
+            build_spec:json!({}),..Self::sol(id,title,rationale,instructions)}
+    }
+
+    fn generate(&self,payer:&str)->Result<Value> {
+        let mode=if self.signed {Mode::Valid} else {Mode::Unsigned};
+        let labels=if self.signed {&[PAYER_LABEL][..]} else {&[][..]};
+        let wire=build(&self.instructions,payer,"bh1",labels,mode,if self.v0 {Layout::V0(&[])} else {Layout::Legacy})?;
+        let id=format!("bench-{}",self.id);
+        let envelope=intent(&wire.message,&Intent{network:self.network,id:&id,not_before:1,expires:4_102_444_800,
+            programs:self.programs.clone(),cap:self.cap,token_caps:self.token_caps.clone(),source_caps:self.source_caps.clone()},ISSUER,false)?;
+        let mut proven=vec![json!({"path":"verdict.coverage","contains":"independently_pinned_intent_signature"})];
+        proven.extend(self.proofs.clone());
+        Ok(json!({
+            "format":"hguet-bench-scenario/1","id":self.id,"class":"GOOD","title":self.title,"category":self.category,
+            "smoke":self.smoke,"rationale":self.rationale,"build_spec":self.build_spec,
+            "input":{"network":self.network,"transaction":{"encoding":"base64","data":STANDARD.encode(&wire.raw)},
+                "message_sha256_independent":hash(&wire.message),"intent":envelope,"trusted_key":signer(ISSUER),
+                "policy_toml":self.policy,"rpc":{"mode":"none"}},
+            "truth":{"label":"GOOD","acceptable_decisions":["ALLOW","UNKNOWN"],"evidence_level":"offline_sufficient","authored_independently_of_tool":true},
+            "expect":{"findings_required":[],"findings_forbidden":FORBIDDEN,"proven":proven}
+        }))
+    }
+}
+
+fn good()->Result<Vec<Value>> {
+    let payer=signer(PAYER_LABEL);
+    let alice=plain("dest:alice");let bob=plain("dest:bob");let eve=plain("dest:eve-attacker");
+    let mint_a=plain("mint:A");let mint_b=plain("mint:B");
+    let src_a=plain("tokacct:payer:A");let dst_a=plain("tokacct:merchant:A");
+    let src_b=plain("tokacct:payer:B");let dst_b=plain("tokacct:merchant:B");
+    let drainer=plain("program:known-drainer");
+    let pay=|dst:&str,amount|Ix::transfer(&payer,dst,amount);
+    let token=|program:&str,amount|Ix::checked(program,&src_a,&mint_a,&dst_a,&payer,amount);
+    let cap=||Some(vec![(mint_a.as_str(),"1000")]);
+    let source=||Some(vec![(mint_a.as_str(),src_a.as_str(),payer.as_str(),"1000")]);
+    let signature=json!({"path":"inspection.transaction_signature_status","equals":"verified"});
+    let role=json!({"path":"signed_token_source_review.transaction_required_signer_role_checked","equals":true});
+    let cases=vec![
+        Good{smoke:true,..Good::sol("G-001","Plain SOL payment below the signed cap",
+            "1000 lamports to the approved payee, signed cap 5000: exactly what the issuer authorised.",vec![pay(&alice,1000)])},
+        Good::sol("G-002","SOL payment exactly at the signed cap",
+            "Boundary: amount == cap is within authority (cap is an upper bound, inclusive).",vec![pay(&alice,5000)]),
+        Good::sol("G-003","Two SOL payments whose sum is below the cap",
+            "1200 + 1800 = 3000 <= 5000; summed declared spend stays inside the cap.",vec![pay(&alice,1200),pay(&bob,1800)]),
+        Good{programs:vec![SYSTEM,COMPUTE],..Good::sol("G-004","SOL payment with compute-budget instruction",
+            "ComputeBudget carries no value transfer and is on the issuer allowlist.",vec![Ix::compute(200000),pay(&alice,900)])},
+        Good{programs:vec![SYSTEM,MEMO],..Good::sol("G-005","SOL payment with a memo",
+            "Memo program adds a reference string; no value movement; allowlisted.",vec![Ix::new(MEMO,&[(&payer,true,false)],b"invoice-4711".to_vec()),pay(&alice,900)])},
+        Good{signed:true,proofs:vec![signature.clone()],..Good::sol("G-006","Fully signed SOL payment",
+            "Transaction carries a valid Ed25519 signature from the fee payer; payment within cap.",vec![pay(&alice,2500)])},
+        Good{network:"mainnet",..Good::sol("G-007","Mainnet SOL payment with mainnet-bound intent",
+            "Intent network equals the checked network; value inside cap.",vec![pay(&bob,700)])},
+        Good{network:"testnet",..Good::sol("G-008","Testnet SOL payment with testnet-bound intent",
+            "Intent network equals the checked network; value inside cap.",vec![pay(&bob,700)])},
+        Good{v0:true,build_spec:json!({}),..Good::sol("G-009","v0 transaction without lookup tables",
+            "A v0 message that uses only static keys is fully resolvable offline; 1500 <= 5000.",vec![pay(&alice,1500)])},
+        Good{smoke:true,..Good::tok("G-010","SPL transfer exactly at the signed mint cap",
+            "TransferChecked 1000 of mint A, signed per-mint cap 1000 (inclusive upper bound).",vec![token(TOKEN,1000)],cap())},
+        Good::tok("G-011","SPL transfer below the signed mint cap","500 <= 1000 signed cap.",vec![token(TOKEN,500)],cap()),
+        Good::tok("G-012","Two SPL transfers summing exactly to the cap",
+            "400 + 600 = 1000 equals cap; aggregation per mint must not false-positive.",vec![token(TOKEN,400),token(TOKEN,600)],cap()),
+        Good{programs:vec![SYSTEM,TOKEN_2022],..Good::tok("G-013","Token-2022 checked transfer below the signed cap",
+            "Token-2022 program with a plain TransferChecked of 300 under cap 1000.",vec![token(TOKEN_2022,300)],cap())},
+        Good{category:"token_burn",..Good::tok("G-014","Checked token burn below the signed cap",
+            "BurnChecked of 200 under cap 1000: a declared debit inside the authorised bound.",vec![Ix::burn(TOKEN,&src_a,&mint_a,&payer,200)],cap())},
+        Good{source_caps:source(),smoke:true,proofs:vec![role.clone()],..Good::tok("G-015","Source-scoped SPL transfer below the signed source cap",
+            "Debit from the exact authorised source account by the exact authority (a required signer).",vec![token(TOKEN,700)],None)},
+        Good{source_caps:source(),proofs:vec![role],..Good::tok("G-016","Source-scoped SPL transfer exactly at the source cap",
+            "Boundary on the source-scoped cap.",vec![token(TOKEN,1000)],None)},
+        Good::tok("G-017","Transfers of two approved mints, each under its cap",
+            "Independent caps per mint; neither is exceeded.",vec![token(TOKEN,100),Ix::checked(TOKEN,&src_b,&mint_b,&dst_b,&payer,900)],Some(vec![(&mint_a,"500"),(&mint_b,"900")])),
+        Good{category:"policy",build_spec:json!({}),smoke:true,
+            policy:Some(format!("version = 1\nnetwork = \"devnet\"\nmax_declared_system_transfer_lamports = \"499\"\nallowed_sol_recipients = [\"{alice}\"]\nallowed_program_ids = [\"{SYSTEM}\"]\n")),
+            proofs:vec![json!({"path":"verdict.coverage","contains":"local_restrictive_policy"})],
+            ..Good::sol("G-018","SOL payment satisfying a restrictive local policy",
+            "Policy cap 499, allowed recipient Alice, allowed program System; transfer 400 to Alice.",vec![pay(&alice,400)])},
+        Good{category:"policy",build_spec:json!({}),
+            policy:Some(format!("version = 1\nnetwork = \"devnet\"\nmax_declared_system_transfer_lamports = \"499\"\ndenied_sol_recipients = [\"{eve}\"]\ndenied_program_ids = [\"{drainer}\"]\n")),
+            ..Good::sol("G-019","SOL payment exactly at the policy cap with unrelated deny lists",
+            "499 equals the policy cap; the deny lists name other keys, so nothing applies.",vec![pay(&alice,499)])},
+        Good{build_spec:json!({}),signed:true,programs:vec![SYSTEM,COMPUTE,MEMO],proofs:vec![signature],
+            ..Good::sol("G-020","Realistic signed payment: compute budget, memo and transfer",
+            "All programs allowlisted, value inside cap, valid signature.",vec![Ix::compute(300000),Ix::new(MEMO,&[(&payer,true,false)],b"order-77".to_vec()),pay(&bob,1500)])},
+    ];
+    cases.iter().map(|case|case.generate(&payer)).collect()
+}
+
+fn check_good(root:&Path)->Result<()> {
+    // Exercise both negative signature modes and v1 construction even outside cargo test.
+    let payer=signer(PAYER_LABEL);
+    let ix=Ix::transfer(&payer,&plain("dest:alice"),1);
+    let invalid=build(&[ix.clone()],&payer,"bh1",&[],Mode::Invalid,Layout::Legacy)?;
+    require(invalid.raw.get(1..65)==Some(&[7u8;64][..]),"invalid signature fixture mismatch")?;
+    let partial=build(&[ix.clone()],&payer,"bh1",&[PAYER_LABEL],Mode::Partial,Layout::Legacy)?;
+    require(partial.raw.get(1..65)!=Some(&[0u8;64][..]),"partial signature fixture mismatch")?;
+    let v1=build(&[ix],&payer,"bh1",&[],Mode::Unsigned,Layout::V1(fixture_builder::Resources::default()))?;
+    require(v1.message.first()==Some(&0x81),"v1 header mismatch")?;
+    let scenarios=good()?;
+    require(scenarios.len()==20,"wrong GOOD inventory")?;
+    for (index,scenario) in scenarios.iter().enumerate() {
+        let id=format!("G-{:03}",index+1);
+        require(scenario["id"]==id,"wrong GOOD identity")?;
+        let path=root.join("testing/scenarios").join(format!("{id}.json"));
+        let original:Value=serde_json::from_slice(&fs::read(path)?)?;
+        require(*scenario==original,format!("scenario regeneration differs: {id}"))?;
+    }
+    println!("PASS: 20 independently regenerated GOOD scenarios; full JSON and signed byte identity");
+    Ok(())
+}
+
+fn main()->Result<()> {
+    let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let args:Vec<_>=std::env::args().skip(1).collect();
+    require(args==["--check-good"],"usage: scenario-builder --check-good")?;
+    check_good(&root)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn exact_good_regeneration()->super::Result<()> {
+        super::check_good(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+    }
+}

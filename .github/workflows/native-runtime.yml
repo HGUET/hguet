@@ -42,6 +42,9 @@ jobs:
           cargo +1.100.0 build --locked -p hguet
           cargo +1.100.0 build --locked --manifest-path tools/validation/Cargo.toml
           cmp testing/rust-runtime/Cargo.lock "$RUNNER_TEMP/native-runtime/Cargo.lock"
+      - name: Check native authored scenario regeneration
+        shell: bash
+        run: testing/rust-runtime/target/debug/scenario-builder --check-good
       - name: Independent SDK and actual isolated LiteSVM
         shell: bash
         run: |
