@@ -82,7 +82,10 @@ fn validate_preview(validator: &Path, kind: &str, report: &Value) -> Result<()> 
         .output()?;
     require(
         output.status.success(),
-        format!("preview schema validation failed: {}", String::from_utf8_lossy(&output.stderr)),
+        format!(
+            "preview schema validation failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ),
     )
 }
 

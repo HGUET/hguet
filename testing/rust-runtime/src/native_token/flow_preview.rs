@@ -1,5 +1,8 @@
 //! Independent original-wire asset-flow cases and local runtime comparisons.
-use super::{amount_data, authority, data, execute, instruction, r, state, transaction, w, TokenFixture, TOKEN_2022};
+use super::{
+    amount_data, authority, data, execute, instruction, r, state, transaction, w, TokenFixture,
+    TOKEN_2022,
+};
 use crate::{digest, eq, invoke, require, validate_preview, Result};
 use litesvm::LiteSVM;
 use serde_json::{json, Value};
@@ -18,7 +21,10 @@ fn inspect(binary: &Path, validator: &Path, tx: &VersionedTransaction) -> Result
     let report = invoke(binary, &["flow", "-", "--offline"], &wire, 0)?;
     validate_preview(validator, "flow", &report)?;
     for (p, value) in [
-        ("/message_sha256", json!(digest(&wincode::serialize(&tx.message)?))),
+        (
+            "/message_sha256",
+            json!(digest(&wincode::serialize(&tx.message)?)),
+        ),
         ("/execution_status", json!("NOT_PERFORMED")),
         ("/signing_authorization", json!("NOT_AUTHORIZED")),
         ("/observed_net_changes", Value::Null),
@@ -47,13 +53,18 @@ fn repeated_sol(binary: &Path, validator: &Path) -> Result<Value> {
     let payer = Keypair::new();
     let receiver = Address::new_unique();
     for (address, amount) in [(payer.pubkey(), 10_000_000), (receiver, 1_000_000)] {
-        svm.airdrop(&address, amount).map_err(|e| format!("{e:?}"))?;
+        svm.airdrop(&address, amount)
+            .map_err(|e| format!("{e:?}"))?;
     }
     let instructions = [300, 201].map(|n| transfer(&payer.pubkey(), &receiver, n));
     let tx = transaction(&svm, &payer, &[&payer], &instructions)?;
     let report = inspect(binary, validator, &tx)?;
-    let amounts: Vec<_> = report["flows"].as_array().ok_or("missing flows")?
-        .iter().map(|edge| &edge["amount_raw"]).collect();
+    let amounts: Vec<_> = report["flows"]
+        .as_array()
+        .ok_or("missing flows")?
+        .iter()
+        .map(|edge| &edge["amount_raw"])
+        .collect();
     require(json!(amounts) == json!(["300", "201"]), "wrong SOL edges")?;
     eq(&report, "/asset_totals/0/declared_debit_raw", json!("501"))?;
     let before = svm.get_balance(&receiver).ok_or("missing receiver")?;
@@ -69,7 +80,12 @@ fn checked(f: &TokenFixture, amount: u64, decimals: u8) -> Instruction {
     instruction(
         f.program,
         bytes,
-        vec![w(f.source), r(f.mint), w(f.destination), authority(f.owner.pubkey())],
+        vec![
+            w(f.source),
+            r(f.mint),
+            w(f.destination),
+            authority(f.owner.pubkey()),
+        ],
     )
 }
 
@@ -84,28 +100,49 @@ fn token_cases(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
     let instructions = match case {
         "token_transfer_mint_burn" => vec![
             checked(&f, 123, 6),
-            instruction(f.program, amount_data(7, 20), vec![w(f.mint), w(f.destination), auth.clone()]),
-            instruction(f.program, amount_data(8, 7), vec![w(f.source), w(f.mint), auth]),
+            instruction(
+                f.program,
+                amount_data(7, 20),
+                vec![w(f.mint), w(f.destination), auth.clone()],
+            ),
+            instruction(
+                f.program,
+                amount_data(8, 7),
+                vec![w(f.source), w(f.mint), auth],
+            ),
         ],
         "unknown_mint_and_decimals_conflict" => vec![
             checked(&f, 1, 6),
             checked(&f, 2, 9),
-            instruction(f.program, amount_data(3, 3), vec![w(f.source), w(f.destination), auth.clone()]),
-            instruction(f.program, amount_data(4, 99), vec![w(f.source), w(f.destination), auth]),
+            instruction(
+                f.program,
+                amount_data(3, 3),
+                vec![w(f.source), w(f.destination), auth.clone()],
+            ),
+            instruction(
+                f.program,
+                amount_data(4, 99),
+                vec![w(f.source), w(f.destination), auth],
+            ),
             instruction(Address::new_unique(), vec![0], vec![]),
         ],
         "fee_not_double_counted_and_programs_separate" => vec![
             checked(&f, 10, 6),
             instruction(
                 token2022,
-                [vec![26, 1], 123u64.to_le_bytes().to_vec(), vec![6], 2u64.to_le_bytes().to_vec()].concat(),
+                [
+                    vec![26, 1],
+                    123u64.to_le_bytes().to_vec(),
+                    vec![6],
+                    2u64.to_le_bytes().to_vec(),
+                ]
+                .concat(),
                 vec![w(f.source), r(f.mint), w(f.destination), auth],
             ),
         ],
-        "u128_totals_preserve_u64_inputs" => vec![
-            checked(&f, u64::MAX, 6),
-            checked(&f, u64::MAX, 6),
-        ],
+        "u128_totals_preserve_u64_inputs" => {
+            vec![checked(&f, u64::MAX, 6), checked(&f, u64::MAX, 6)]
+        }
         "self_transfer_not_netted" => vec![transfer(&f.owner.pubkey(), &f.owner.pubkey(), 500)],
         _ => return Err("unknown flow case".into()),
     };
@@ -130,10 +167,15 @@ fn token_cases(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
                     && Mint::unpack(&data(&f.svm, &f.mint)?)?.supply == 1013,
                 "wrong transfer/mint/burn runtime state",
             )?;
-            return Ok(json!({"comparison":"PASS","runtime":"EXECUTED","source":870,"destination":143,"supply":1013}));
+            return Ok(
+                json!({"comparison":"PASS","runtime":"EXECUTED","source":870,"destination":143,"supply":1013}),
+            );
         }
         "unknown_mint_and_decimals_conflict" => {
-            require(report["flows"].as_array().is_some_and(|a| a.len() == 3), "wrong flow count")?;
+            require(
+                report["flows"].as_array().is_some_and(|a| a.len() == 3),
+                "wrong flow count",
+            )?;
             for (p, value) in [
                 ("/unknown_asset_instruction_indices", json!([2])),
                 ("/unquantified_instruction_indices", json!([3, 4])),
@@ -147,7 +189,9 @@ fn token_cases(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
         "fee_not_double_counted_and_programs_separate" => {
             let totals = report["asset_totals"].as_array().ok_or("missing totals")?;
             require(totals.len() == 2, "token programs conflated")?;
-            let fee = totals.iter().find(|t| t["asset"]["token_program"] == TOKEN_2022)
+            let fee = totals
+                .iter()
+                .find(|t| t["asset"]["token_program"] == TOKEN_2022)
                 .ok_or("missing Token-2022 total")?;
             for (p, value) in [
                 ("/declared_debit_raw", json!("123")),
@@ -158,7 +202,11 @@ fn token_cases(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
             }
         }
         "u128_totals_preserve_u64_inputs" => {
-            eq(&report, "/asset_totals/0/declared_debit_raw", json!((2 * u128::from(u64::MAX)).to_string()))?;
+            eq(
+                &report,
+                "/asset_totals/0/declared_debit_raw",
+                json!((2 * u128::from(u64::MAX)).to_string()),
+            )?;
         }
         "self_transfer_not_netted" => {
             require(
@@ -186,8 +234,23 @@ fn errors(binary: &Path, validator: &Path, case: &str) -> Result<Value> {
         for args in [
             &["flow-rpc", "-"][..],
             &["flow-rpc", "-", "--rpc-url", "https://rpc.example"][..],
-            &["flow-rpc", "-", "--network", "devnet", "--rpc-url", "http://rpc.example"][..],
-            &["flow-rpc", "-", "--network", "devnet", "--rpc-url", "https://rpc.example", "--offline"][..],
+            &[
+                "flow-rpc",
+                "-",
+                "--network",
+                "devnet",
+                "--rpc-url",
+                "http://rpc.example",
+            ][..],
+            &[
+                "flow-rpc",
+                "-",
+                "--network",
+                "devnet",
+                "--rpc-url",
+                "https://rpc.example",
+                "--offline",
+            ][..],
         ] {
             let report = invoke(binary, args, &raw, 40)?;
             validate_preview(validator, "flow-rpc", &report)?;

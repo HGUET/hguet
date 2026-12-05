@@ -88,10 +88,12 @@ impl<'a> Runtime<'a> {
         } else {
             None
         };
-        let addresses = raw[56..]
-            .chunks_exact(32)
-            .map(key)
-            .collect::<Result<Vec<_>>>()?;
+        let (addresses, remainder) = raw[56..].as_chunks::<32>();
+        require(remainder.is_empty(), "invalid ALT address tail")?;
+        let addresses: Vec<_> = addresses
+            .iter()
+            .map(|bytes| Address::new_from_array(*bytes).to_string())
+            .collect();
         Ok(json!({
             "lamports":account.lamports,
             "deactivation_slot":u64::from_le_bytes(raw[4..12].try_into()?),
