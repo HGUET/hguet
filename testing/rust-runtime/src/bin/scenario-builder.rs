@@ -3,59 +3,132 @@
 mod fixture_builder;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use fixture_builder::{build, hash, intent, plain, require, signer, Intent, Ix, Layout, Mode, Result, COMPUTE, MEMO, SYSTEM, TOKEN, TOKEN_2022};
+use fixture_builder::{
+    build, hash, intent, plain, require, signer, Intent, Ix, Layout, Mode, Result, COMPUTE, MEMO,
+    SYSTEM, TOKEN, TOKEN_2022,
+};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::Path;
 
-const PAYER_LABEL:&str="signer:payer";
-const ISSUER:&str="issuer:trusted";
-const FORBIDDEN:&[&str]=&[
-    "INTENT_REJECTED","SIGNED_INTENT_TOKEN_CAP_INVALID","SIGNED_INTENT_SOURCE_SCOPE_INVALID",
-    "POLICY_SOL_TRANSFER_CAP","POLICY_BLOCKED_SOL_RECIPIENT","POLICY_BLOCKED_PROGRAM",
-    "POLICY_UNAPPROVED_PROGRAM","POLICY_UNAPPROVED_SOL_RECIPIENT","POLICY_WRONG_NETWORK",
-    "INVALID_TRANSACTION_SIGNATURE","MALFORMED_TRANSACTION","BAD_INPUT","BAD_SIGNED_INTENT",
+const PAYER_LABEL: &str = "signer:payer";
+const ISSUER: &str = "issuer:trusted";
+const FORBIDDEN: &[&str] = &[
+    "INTENT_REJECTED",
+    "SIGNED_INTENT_TOKEN_CAP_INVALID",
+    "SIGNED_INTENT_SOURCE_SCOPE_INVALID",
+    "POLICY_SOL_TRANSFER_CAP",
+    "POLICY_BLOCKED_SOL_RECIPIENT",
+    "POLICY_BLOCKED_PROGRAM",
+    "POLICY_UNAPPROVED_PROGRAM",
+    "POLICY_UNAPPROVED_SOL_RECIPIENT",
+    "POLICY_WRONG_NETWORK",
+    "INVALID_TRANSACTION_SIGNATURE",
+    "MALFORMED_TRANSACTION",
+    "BAD_INPUT",
+    "BAD_SIGNED_INTENT",
 ];
 
 struct Good<'a> {
-    id:&'a str,
-    title:&'a str,
-    rationale:&'a str,
-    instructions:Vec<Ix>,
-    category:&'a str,
-    network:&'a str,
-    cap:&'a str,
-    programs:Vec<&'a str>,
-    token_caps:Option<Vec<(&'a str,&'a str)>>,
-    source_caps:Option<Vec<(&'a str,&'a str,&'a str,&'a str)>>,
-    smoke:bool,
-    signed:bool,
-    v0:bool,
-    build_spec:Value,
-    policy:Option<String>,
-    proofs:Vec<Value>,
+    id: &'a str,
+    title: &'a str,
+    rationale: &'a str,
+    instructions: Vec<Ix>,
+    category: &'a str,
+    network: &'a str,
+    cap: &'a str,
+    programs: Vec<&'a str>,
+    token_caps: Option<Vec<(&'a str, &'a str)>>,
+    source_caps: Option<Vec<(&'a str, &'a str, &'a str, &'a str)>>,
+    smoke: bool,
+    signed: bool,
+    v0: bool,
+    build_spec: Value,
+    policy: Option<String>,
+    proofs: Vec<Value>,
 }
 
 impl<'a> Good<'a> {
-    fn sol(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>)->Self {
-        Self{id,title,rationale,instructions,category:"sol_transfer",network:"devnet",cap:"5000",
-            programs:vec![SYSTEM],token_caps:None,source_caps:None,smoke:false,signed:false,v0:false,
-            build_spec:json!({"cap":"5000"}),policy:None,proofs:vec![]}
+    fn sol(id: &'a str, title: &'a str, rationale: &'a str, instructions: Vec<Ix>) -> Self {
+        Self {
+            id,
+            title,
+            rationale,
+            instructions,
+            category: "sol_transfer",
+            network: "devnet",
+            cap: "5000",
+            programs: vec![SYSTEM],
+            token_caps: None,
+            source_caps: None,
+            smoke: false,
+            signed: false,
+            v0: false,
+            build_spec: json!({"cap":"5000"}),
+            policy: None,
+            proofs: vec![],
+        }
     }
 
-    fn tok(id:&'a str,title:&'a str,rationale:&'a str,instructions:Vec<Ix>,caps:Option<Vec<(&'a str,&'a str)>>)->Self {
-        Self {category:"token_transfer",cap:"1000",programs:vec![SYSTEM,TOKEN],token_caps:caps,
-            build_spec:json!({}),..Self::sol(id,title,rationale,instructions)}
+    fn tok(
+        id: &'a str,
+        title: &'a str,
+        rationale: &'a str,
+        instructions: Vec<Ix>,
+        caps: Option<Vec<(&'a str, &'a str)>>,
+    ) -> Self {
+        Self {
+            category: "token_transfer",
+            cap: "1000",
+            programs: vec![SYSTEM, TOKEN],
+            token_caps: caps,
+            build_spec: json!({}),
+            ..Self::sol(id, title, rationale, instructions)
+        }
     }
 
-    fn generate(&self,payer:&str)->Result<Value> {
-        let mode=if self.signed {Mode::Valid} else {Mode::Unsigned};
-        let labels=if self.signed {&[PAYER_LABEL][..]} else {&[][..]};
-        let wire=build(&self.instructions,payer,"bh1",labels,mode,if self.v0 {Layout::V0(&[])} else {Layout::Legacy})?;
-        let id=format!("bench-{}",self.id);
-        let envelope=intent(&wire.message,&Intent{network:self.network,id:&id,not_before:1,expires:4_102_444_800,
-            programs:self.programs.clone(),cap:self.cap,token_caps:self.token_caps.clone(),source_caps:self.source_caps.clone()},ISSUER,false)?;
-        let mut proven=vec![json!({"path":"verdict.coverage","contains":"independently_pinned_intent_signature"})];
+    fn generate(&self, payer: &str) -> Result<Value> {
+        let mode = if self.signed {
+            Mode::Valid
+        } else {
+            Mode::Unsigned
+        };
+        let labels = if self.signed {
+            &[PAYER_LABEL][..]
+        } else {
+            &[][..]
+        };
+        let wire = build(
+            &self.instructions,
+            payer,
+            "bh1",
+            labels,
+            mode,
+            if self.v0 {
+                Layout::V0(&[])
+            } else {
+                Layout::Legacy
+            },
+        )?;
+        let id = format!("bench-{}", self.id);
+        let envelope = intent(
+            &wire.message,
+            &Intent {
+                network: self.network,
+                id: &id,
+                not_before: 1,
+                expires: 4_102_444_800,
+                programs: self.programs.clone(),
+                cap: self.cap,
+                token_caps: self.token_caps.clone(),
+                source_caps: self.source_caps.clone(),
+            },
+            ISSUER,
+            false,
+        )?;
+        let mut proven = vec![
+            json!({"path":"verdict.coverage","contains":"independently_pinned_intent_signature"}),
+        ];
         proven.extend(self.proofs.clone());
         Ok(json!({
             "format":"hguet-bench-scenario/1","id":self.id,"class":"GOOD","title":self.title,"category":self.category,
@@ -69,19 +142,32 @@ impl<'a> Good<'a> {
     }
 }
 
-fn good()->Result<Vec<Value>> {
-    let payer=signer(PAYER_LABEL);
-    let alice=plain("dest:alice");let bob=plain("dest:bob");let eve=plain("dest:eve-attacker");
-    let mint_a=plain("mint:A");let mint_b=plain("mint:B");
-    let src_a=plain("tokacct:payer:A");let dst_a=plain("tokacct:merchant:A");
-    let src_b=plain("tokacct:payer:B");let dst_b=plain("tokacct:merchant:B");
-    let drainer=plain("program:known-drainer");
-    let pay=|dst:&str,amount|Ix::transfer(&payer,dst,amount);
-    let token=|program:&str,amount|Ix::checked(program,&src_a,&mint_a,&dst_a,&payer,amount);
-    let cap=||Some(vec![(mint_a.as_str(),"1000")]);
-    let source=||Some(vec![(mint_a.as_str(),src_a.as_str(),payer.as_str(),"1000")]);
-    let signature=json!({"path":"inspection.transaction_signature_status","equals":"verified"});
-    let role=json!({"path":"signed_token_source_review.transaction_required_signer_role_checked","equals":true});
+fn good() -> Result<Vec<Value>> {
+    let payer = signer(PAYER_LABEL);
+    let alice = plain("dest:alice");
+    let bob = plain("dest:bob");
+    let eve = plain("dest:eve-attacker");
+    let mint_a = plain("mint:A");
+    let mint_b = plain("mint:B");
+    let src_a = plain("tokacct:payer:A");
+    let dst_a = plain("tokacct:merchant:A");
+    let src_b = plain("tokacct:payer:B");
+    let dst_b = plain("tokacct:merchant:B");
+    let drainer = plain("program:known-drainer");
+    let pay = |dst: &str, amount| Ix::transfer(&payer, dst, amount);
+    let token =
+        |program: &str, amount| Ix::checked(program, &src_a, &mint_a, &dst_a, &payer, amount);
+    let cap = || Some(vec![(mint_a.as_str(), "1000")]);
+    let source = || {
+        Some(vec![(
+            mint_a.as_str(),
+            src_a.as_str(),
+            payer.as_str(),
+            "1000",
+        )])
+    };
+    let signature = json!({"path":"inspection.transaction_signature_status","equals":"verified"});
+    let role = json!({"path":"signed_token_source_review.transaction_required_signer_role_checked","equals":true});
     let cases=vec![
         Good{smoke:true,..Good::sol("G-001","Plain SOL payment below the signed cap",
             "1000 lamports to the approved payee, signed cap 5000: exactly what the issuer authorised.",vec![pay(&alice,1000)])},
@@ -129,43 +215,78 @@ fn good()->Result<Vec<Value>> {
             ..Good::sol("G-020","Realistic signed payment: compute budget, memo and transfer",
             "All programs allowlisted, value inside cap, valid signature.",vec![Ix::compute(300000),Ix::new(MEMO,&[(&payer,true,false)],b"order-77".to_vec()),pay(&bob,1500)])},
     ];
-    cases.iter().map(|case|case.generate(&payer)).collect()
+    cases.iter().map(|case| case.generate(&payer)).collect()
 }
 
-fn check_good(root:&Path)->Result<()> {
+fn check_good(root: &Path) -> Result<()> {
     // Exercise both negative signature modes and v1 construction even outside cargo test.
-    let payer=signer(PAYER_LABEL);
-    let ix=Ix::transfer(&payer,&plain("dest:alice"),1);
-    let invalid=build(&[ix.clone()],&payer,"bh1",&[],Mode::Invalid,Layout::Legacy)?;
-    require(invalid.raw.get(1..65)==Some(&[7u8;64][..]),"invalid signature fixture mismatch")?;
-    let partial=build(&[ix.clone()],&payer,"bh1",&[PAYER_LABEL],Mode::Partial,Layout::Legacy)?;
-    require(partial.raw.get(1..65)!=Some(&[0u8;64][..]),"partial signature fixture mismatch")?;
-    let v1=build(&[ix],&payer,"bh1",&[],Mode::Unsigned,Layout::V1(fixture_builder::Resources::default()))?;
-    require(v1.message.first()==Some(&0x81),"v1 header mismatch")?;
-    let scenarios=good()?;
-    require(scenarios.len()==20,"wrong GOOD inventory")?;
-    for (index,scenario) in scenarios.iter().enumerate() {
-        let id=format!("G-{:03}",index+1);
-        require(scenario["id"]==id,"wrong GOOD identity")?;
-        let path=root.join("testing/scenarios").join(format!("{id}.json"));
-        let original:Value=serde_json::from_slice(&fs::read(path)?)?;
-        require(*scenario==original,format!("scenario regeneration differs: {id}"))?;
+    let payer = signer(PAYER_LABEL);
+    let ix = Ix::transfer(&payer, &plain("dest:alice"), 1);
+    let invalid = build(
+        &[ix.clone()],
+        &payer,
+        "bh1",
+        &[],
+        Mode::Invalid,
+        Layout::Legacy,
+    )?;
+    require(
+        invalid.raw.get(1..65) == Some(&[7u8; 64][..]),
+        "invalid signature fixture mismatch",
+    )?;
+    let partial = build(
+        &[ix.clone()],
+        &payer,
+        "bh1",
+        &[PAYER_LABEL],
+        Mode::Partial,
+        Layout::Legacy,
+    )?;
+    require(
+        partial.raw.get(1..65) != Some(&[0u8; 64][..]),
+        "partial signature fixture mismatch",
+    )?;
+    let v1 = build(
+        &[ix],
+        &payer,
+        "bh1",
+        &[],
+        Mode::Unsigned,
+        Layout::V1(fixture_builder::Resources::default()),
+    )?;
+    require(v1.message.first() == Some(&0x81), "v1 header mismatch")?;
+    let scenarios = good()?;
+    require(scenarios.len() == 20, "wrong GOOD inventory")?;
+    for (index, scenario) in scenarios.iter().enumerate() {
+        let id = format!("G-{:03}", index + 1);
+        require(scenario["id"] == id, "wrong GOOD identity")?;
+        let path = root.join("testing/scenarios").join(format!("{id}.json"));
+        let original: Value = serde_json::from_slice(&fs::read(path)?)?;
+        require(
+            *scenario == original,
+            format!("scenario regeneration differs: {id}"),
+        )?;
     }
-    println!("PASS: 20 independently regenerated GOOD scenarios; full JSON and signed byte identity");
+    println!(
+        "PASS: 20 independently regenerated GOOD scenarios; full JSON and signed byte identity"
+    );
     Ok(())
 }
 
-fn main()->Result<()> {
-    let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let args:Vec<_>=std::env::args().skip(1).collect();
-    require(args==["--check-good"],"usage: scenario-builder --check-good")?;
+fn main() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    require(
+        args == ["--check-good"],
+        "usage: scenario-builder --check-good",
+    )?;
     check_good(&root)
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn exact_good_regeneration()->super::Result<()> {
+    fn exact_good_regeneration() -> super::Result<()> {
         super::check_good(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
     }
 }
