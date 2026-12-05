@@ -7,6 +7,7 @@ on:
       - 'Cargo.lock'
       - 'crates/hguet-core/Cargo.toml'
       - 'testing/validator/**'
+      - 'testing/rust-runtime/**'
       - 'crates/hguet-cli/examples/validator_history.rs'
       - '.github/workflows/validator-local.yml'
 permissions:
@@ -56,6 +57,17 @@ jobs:
             --parent-netns "$parent_netns" \
             --validator "$HGUET_VALIDATOR" --hguet "$PWD/target/debug/hguet" \
             --replay "$PWD/target/debug/examples/validator_history" --out "$HGUET_EVIDENCE"
+      - name: Build native isolated validator driver
+        shell: bash
+        run: |
+          cargo +1.100.0 test --locked --manifest-path testing/rust-runtime/Cargo.toml --bin local-validator
+          cargo +1.100.0 build --locked --manifest-path testing/rust-runtime/Cargo.toml --bin local-validator
+      - name: Native loopback-only validator comparison
+        shell: bash
+        run: |
+          parent_netns="$(readlink /proc/self/ns/net)"
+          sudo unshare --net -- bash -c 'ip link set lo up; exec "$@"' _ "$PWD/testing/rust-runtime/target/debug/local-validator" \
+            "$HGUET_VALIDATOR" "$PWD/target/debug/hguet" "$PWD/target/debug/examples/validator_history" "$HGUET_EVIDENCE/native" "$parent_netns"
       - name: Preserve evidence excluding ephemeral ledger and keys
         if: always()
         shell: bash
