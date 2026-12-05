@@ -22,6 +22,6 @@ All 190 groups passed locked build, Clippy and isolated execution at [03995d9](h
 
 Run cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml. The native-runtime workflow runs on every main push and pull request. The separate phase acceptance workflow retains workspace, catalogue, local-only, contracts, framework, benchmark and demo gates. See [dependency findings](DEPENDENCIES.md) for the unresolved strict audit gate. Functional acceptance is not release qualification. No advisory exemptions or production dependency changes.
 
-The separate `public-history` binary reuses this locked SDK graph for the fixed, explicitly network-enabled Devnet smoke. It does not relax the isolated runtime executable's namespace guard. The historical workflow runs both old and new drivers until live parity is demonstrated; the native binary is not shipped.
+The separate `public-history` binary reuses this locked SDK graph for the fixed, explicitly network-enabled Devnet smoke. It does not relax the isolated runtime executable's namespace guard. The native live comparison passed at [52f0b7d](https://github.com/HGUET/hguet/actions/runs/47518365339); the historical workflow is now Rust-only. The native binary is not shipped.
 
 The separate `local-validator` binary implements the three real Agave comparisons. Its fixed HTTP loopback transport is test-only and guarded by a fresh network namespace before startup and each RPC call. Native execution is pending; both old and new drivers remain active until qualification.

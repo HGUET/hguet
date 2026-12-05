@@ -8,13 +8,13 @@ The [signer retirement](../../architecture/signer-scope.md) removed the standalo
 
 ## Current inventory
 
-The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) now lists 12 Python sources and two requirements files after standalone process and complete independent runtime driver retirement (43 Python sources at the review baseline). Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
+The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) now lists 11 Python sources and two requirements files after standalone process and complete independent runtime driver retirement (43 Python sources at the review baseline). Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
 
 ## Work packages
 
 1. Native foundation: dev_tools, seed materialization, version/boundary checks, catalogue, performance runner and local distribution checks exist in source. Preserve actual behavior, raw samples and watchdog/failure semantics.
-2. Independent runtime: functional migration complete. All 190 case groups passed locked build, Clippy and isolated execution; the Python runtime directory is removed. Historical/Agave still use the shared pinned SDK requirements under testing/history. The strict native dependency audit remains an unresolved release gate.
-3. Historical/Agave: native public read-only smoke and all three local validator cases are implemented, awaiting actual execution confirmation without weakening production HTTPS/genesis boundaries. Keep exact numeric values, independent expectations and explicit unavailable results.
+2. Independent runtime: functional migration complete. All 190 case groups passed locked build, Clippy and isolated execution; the Python runtime directory is removed. Only local Agave still uses the shared pinned SDK requirements under testing/history. The strict native dependency audit remains an unresolved release gate.
+3. Historical/Agave: public read-only smoke is Rust-only after actual live confirmation; all three local validator cases are implemented, awaiting actual execution confirmation without weakening production HTTPS/genesis boundaries. Keep exact numeric values, independent expectations and explicit unavailable results.
 4. Contracts/benchmark: separate native validation workspace is present; finish scenario generator, mocks, scorer and framework. Preserve property denominators and retained negative cases.
 5. Release tooling: migrate retained packaging, binary dependency and supply-chain scripts; preserve exact hashes, pinned local schemas, licensing, provenance and reproducibility.
 6. Qualify signer retirement: CLI and crate removed; benchmark report v3 and native contract checks replace the obsolete refusal subprocess. Confirm locked builds and current tests.

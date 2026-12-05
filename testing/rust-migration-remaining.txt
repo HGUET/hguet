@@ -2,7 +2,6 @@ scripts/build_release.py
 scripts/check_binary_dependencies.py
 scripts/package_candidate.py
 scripts/supply_chain.py
-testing/history/public_smoke.py
 testing/history/requirements.txt
 testing/lib/crypto_tx.py
 testing/mocks/rpc_mock.py
