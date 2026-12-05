@@ -3,6 +3,8 @@
 mod fixture_builder;
 #[path = "../main_negative_cases.rs"]
 mod main_negative_cases;
+#[path = "../regression_matrix.rs"]
+mod regression_matrix;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use fixture_builder::{
@@ -304,6 +306,22 @@ fn check_main(root: &Path) -> Result<()> {
     Ok(())
 }
 
+fn check_matrix(root: &Path) -> Result<()> {
+    let cases = regression_matrix::cases()?;
+    let mut seen = std::collections::BTreeSet::new();
+    for scenario in &cases {
+        let id = scenario["id"].as_str().ok_or("missing matrix ID")?;
+        require(seen.insert(id), format!("duplicate matrix ID: {id}"))?;
+        let original: Value = serde_json::from_slice(&fs::read(
+            root.join("testing/scenarios-regression").join(format!("{id}.json")),
+        )?)?;
+        require(*scenario == original, format!("matrix regeneration differs: {id}"))?;
+    }
+    require(seen.len() == 103, "wrong regression matrix inventory")?;
+    println!("PASS: 103 independently regenerated parameterized regression cases");
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -311,11 +329,17 @@ fn main() -> Result<()> {
         args == ["--check-main"],
         "usage: scenario-builder --check-main",
     )?;
-    check_main(&root)
+    check_main(&root)?;
+    check_matrix(&root)
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn exact_matrix_regeneration() -> super::Result<()> {
+        super::check_matrix(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+    }
+
     #[test]
     fn exact_main_regeneration() -> super::Result<()> {
         super::check_main(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
