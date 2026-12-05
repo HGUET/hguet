@@ -20,3 +20,5 @@ The `cli-fixtures BINARY EVIDENCE` command runs the actual offline CLI, verifies
 Release CI retrieves the three official CycloneDX resources using curl with a pinned revision and expected SHA-256 digests, then validates the exact nine-document inventory with Rust. No Python schema environment remains.
 
 The authority-report command uses locally resolved authority and programs Draft 2020-12 schemas and rejects forged authorization. The native runtime invokes it for every authority CLI output, including error reports. It does not import the product or runtime graph.
+
+`benchmark-score SCENARIO RUN` and `benchmark-metrics ROWS` implement the independent Rust scoring core, public-schema and identity-binding validation, failure priority, confusion matrix, precision/recall/F1 and explicit per-property evidence states. The first Rust tests use the captured G-001 positive control, boundary and identity mutations, and block-only/unknown metric cases. Existing Python execution/generation remains authoritative until full runner parity is verified. Base64 is already in this locked graph; only the direct dependency edge is added.

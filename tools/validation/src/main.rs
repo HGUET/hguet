@@ -1,5 +1,6 @@
 //! Independent, non-shipping validation tools.
 mod authority;
+mod benchmark;
 mod contracts;
 mod reports;
 mod sbom;
@@ -26,6 +27,10 @@ fn require(condition: bool, message: impl Into<String>) -> Result<()> {
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     match args.as_slice() {
+        [cmd, scenario, run] if cmd == "benchmark-score" => {
+            benchmark::score_file(&root(), Path::new(scenario), Path::new(run))
+        }
+        [cmd, rows] if cmd == "benchmark-metrics" => benchmark::metrics_file(Path::new(rows)),
         [cmd] if cmd == "contracts" => contracts::run(&root()),
         [cmd, report] if cmd == "authority-report" => {
             authority::run(&root(), Path::new(report))
@@ -42,6 +47,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation benchmark-score SCENARIO RUN | benchmark-metrics ROWS | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }
