@@ -80,17 +80,17 @@ fn compile_preview(root: &Path, kind: &str) -> Result<Validator> {
                 .build(&rpc)
                 .map_err(|e| e.to_string())?)
         }
-        "report" | "audit" => {
+        "report" | "audit" | "lab" => {
             let authority = read(&root.join("protocol/authority/v1/report.schema.json"))?;
-            let schema_path = if kind == "report" {
-                "protocol/report/v2/report.schema.json"
-            } else {
-                "protocol/audit/v1/report.schema.json"
+            let schema_path = match kind {
+                "report" => "protocol/report/v2/report.schema.json",
+                "lab" => "protocol/lab/v1/report.schema.json",
+                _ => "protocol/audit/v1/report.schema.json",
             };
             let audit = read(&root.join(schema_path))?;
             jsonschema::meta::validate(&authority).map_err(|e| e.to_string())?;
             jsonschema::meta::validate(&audit).map_err(|e| e.to_string())?;
-            Ok(options
+            let options = options
                 .with_resource(
                     "urn:hguet:flow:v1",
                     Resource::from_contents(flow).map_err(|e| e.to_string())?,
@@ -98,9 +98,25 @@ fn compile_preview(root: &Path, kind: &str) -> Result<Validator> {
                 .with_resource(
                     "urn:hguet:authority:v1",
                     Resource::from_contents(authority).map_err(|e| e.to_string())?,
-                )
-                .build(&audit)
-                .map_err(|e| e.to_string())?)
+                );
+            let options = if kind == "lab" {
+                let report = read(&root.join("protocol/report/v2/report.schema.json"))?;
+                let diff = read(&root.join("protocol/diff/v1/report.schema.json"))?;
+                jsonschema::meta::validate(&report).map_err(|e| e.to_string())?;
+                jsonschema::meta::validate(&diff).map_err(|e| e.to_string())?;
+                options
+                    .with_resource(
+                        "urn:hguet:report:v2",
+                        Resource::from_contents(report).map_err(|e| e.to_string())?,
+                    )
+                    .with_resource(
+                        "urn:hguet:diff:v1",
+                        Resource::from_contents(diff).map_err(|e| e.to_string())?,
+                    )
+            } else {
+                options
+            };
+            Ok(options.build(&audit).map_err(|e| e.to_string())?)
         }
         _ => Err("unsupported preview schema".into()),
     }
@@ -127,7 +143,7 @@ mod tests {
 
     #[test]
     fn preview_schemas_compile_and_reject_empty_reports() -> Result<()> {
-        for kind in ["programs", "flow", "flow-rpc", "diff", "audit", "authority", "report"] {
+        for kind in ["programs", "flow", "flow-rpc", "diff", "audit", "authority", "report", "lab"] {
             let validator = compile_preview(&crate::root(), kind)?;
             assert!(!validator.is_valid(&json!({})));
         }

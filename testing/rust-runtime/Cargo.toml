@@ -10,6 +10,7 @@ publish = false
 rust-version = "1.100"
 
 [dependencies]
+base64 = "=0.22.1"
 litesvm = "=0.15.2"
 solana-address = "=2.6.1"
 solana-hash = ">=4.4.0, <4.6.0"
