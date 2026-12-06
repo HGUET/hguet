@@ -216,7 +216,10 @@ pub(crate) fn build(evidence: EvidenceReport, flow: FlowReport) -> Result<AssetG
             flow.unresolved_endpoint_instruction_indices,
             &evidence,
         )?,
-        unquantified_instructions: instruction_ids(flow.unquantified_instruction_indices, &evidence)?,
+        unquantified_instructions: instruction_ids(
+            flow.unquantified_instruction_indices,
+            &evidence,
+        )?,
         evidence,
         assets,
         accounts: accounts.into_values().collect(),
