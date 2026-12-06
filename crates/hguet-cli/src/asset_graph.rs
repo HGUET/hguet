@@ -213,14 +213,14 @@ pub(crate) fn build_view(
             edge.from,
             kind == MovementKind::Mint,
             &raw.account_indices,
-            &evidence,
+            evidence,
             &mut accounts,
         )?;
         let to = endpoint(
             edge.to,
             kind == MovementKind::Burn,
             &raw.account_indices,
-            &evidence,
+            evidence,
             &mut accounts,
         )?;
         let asset = asset_identity(edge.asset, id)?;

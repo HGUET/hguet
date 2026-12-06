@@ -71,7 +71,10 @@ fn node(nodes: &mut Vec<AddressNode>, address: Option<String>) -> Option<usize> 
     Some(index)
 }
 
-pub(crate) fn build(evidence: EvidenceReport, report: AuthorityReport) -> Result<AuthorityGraph, String> {
+pub(crate) fn build(
+    evidence: EvidenceReport,
+    report: AuthorityReport,
+) -> Result<AuthorityGraph, String> {
     let view = build_view(&evidence, report)?;
     Ok(AuthorityGraph {
         schema_version: 1,
