@@ -12,6 +12,7 @@ pub mod html;
 pub mod intelligence;
 pub mod lab;
 pub mod programs;
+pub mod reconciliation;
 pub mod report;
 pub mod report_v2;
 pub mod unified;

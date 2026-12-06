@@ -52,7 +52,12 @@ fn unified_views_match_standalone_without_duplicating_evidence() {
         let authority = serde_json::to_value(session.authority_graph().unwrap()).unwrap();
         assert_eq!(report["evidence"], asset["evidence"]);
         assert_eq!(report["evidence"], authority["evidence"]);
-        for key in ["accounts", "assets", "movements", "unquantified_instructions"] {
+        for key in [
+            "accounts",
+            "assets",
+            "movements",
+            "unquantified_instructions",
+        ] {
             assert_eq!(report["assets"][key], asset[key]);
         }
         for key in ["addresses", "transitions", "unclassified_instructions"] {

@@ -53,7 +53,6 @@ pub struct AuthorityView {
     pub limitations: Vec<&'static str>,
 }
 
-
 impl AuthorityGraph {
     /// Resolve a local node index. A missing role never resolves to an address.
     pub fn address(&self, index: usize) -> Option<&AddressNode> {

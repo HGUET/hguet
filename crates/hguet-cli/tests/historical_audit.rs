@@ -316,3 +316,80 @@ fn published_devnet_example_has_valid_signature_and_historical_balance_rows() {
         vec!["getGenesisHash", "getTransaction"]
     );
 }
+
+#[test]
+fn historical_reconciliation_separates_declared_amount_and_reported_fee() {
+    let (signature, wire) = signed_wire(false);
+    let result = response(
+        &wire,
+        json!("legacy"),
+        json!({"err":null,"fee":5000,"preBalances":[10000,1000,1],
+               "postBalances":[4500,1500,1],"innerInstructions":[]}),
+    );
+    let report = hguet::reconciliation::replay(&signature, result.clone())
+        .unwrap()
+        .unwrap();
+    let source = &report.native_comparisons[0];
+    let destination = &report.native_comparisons[1];
+    assert_eq!(source.declared_net_lamports, "-500");
+    assert_eq!(source.observed_delta_lamports.as_deref(), Some("-5500"));
+    assert_eq!(
+        source.difference_after_reported_fee_lamports.as_deref(),
+        Some("0")
+    );
+    assert_eq!(destination.declared_net_lamports, "500");
+    assert_eq!(
+        destination.difference_after_reported_fee_lamports.as_deref(),
+        Some("0")
+    );
+    for row in &report.native_comparisons {
+        assert!(report.wire.evidence.resolve(row.declarations[0]).is_some());
+        assert!(row.observation_index.is_some());
+    }
+    assert!(!report.execution_proven);
+    assert_eq!(
+        serde_json::to_value(report).unwrap(),
+        serde_json::to_value(hguet::reconciliation::replay(&signature, result).unwrap()).unwrap()
+    );
+}
+
+#[test]
+fn failed_history_and_missing_rows_do_not_create_remainders() {
+    let (signature, wire) = signed_wire(false);
+    let result = response(
+        &wire,
+        json!("legacy"),
+        json!({"err":{"InstructionError":[0,1]},"fee":5000,
+               "preBalances":[10000,1000,1],"postBalances":[5000,1000,1]}),
+    );
+    let report = hguet::reconciliation::replay(&signature, result)
+        .unwrap()
+        .unwrap();
+    assert_eq!(report.native_comparisons[0].declared_net_lamports, "-500");
+    assert!(report.native_comparisons[0]
+        .difference_after_reported_fee_lamports
+        .is_none());
+    assert!(report.native_comparisons[1].observed_delta_lamports.is_none());
+    assert!(report.native_comparisons[1].observation_index.is_none());
+}
+
+#[test]
+fn historical_reconciliation_keeps_lookup_identity_unresolved() {
+    let (signature, wire) = signed_wire(true);
+    let recipient = bs58::encode([8; 32]).into_string();
+    let result = response(
+        &wire,
+        json!(0),
+        json!({"err":null,"preBalances":[10000,1,1000],
+               "postBalances":[9500,1,1500],
+               "loadedAddresses":{"writable":[recipient],"readonly":[]}}),
+    );
+    let report = hguet::reconciliation::replay(&signature, result)
+        .unwrap()
+        .unwrap();
+    assert_eq!(report.native_comparisons.len(), 1);
+    assert_eq!(report.unresolved_native_instructions.len(), 1);
+    assert!(report.native_comparisons[0]
+        .difference_after_reported_fee_lamports
+        .is_none());
+}

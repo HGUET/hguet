@@ -94,7 +94,6 @@ pub struct AssetView {
     pub limitations: Vec<&'static str>,
 }
 
-
 impl AssetGraph {
     pub fn account(&self, message_index: usize) -> Option<&AccountNode> {
         self.accounts
@@ -185,10 +184,7 @@ pub(crate) fn build(evidence: EvidenceReport, report: FlowReport) -> Result<Asse
     })
 }
 
-pub(crate) fn build_view(
-    evidence: &EvidenceReport,
-    flow: FlowReport,
-) -> Result<AssetView, String> {
+pub(crate) fn build_view(evidence: &EvidenceReport, flow: FlowReport) -> Result<AssetView, String> {
     if evidence.message_sha256 != flow.message_sha256 {
         return Err("asset graph message mismatch".into());
     }
