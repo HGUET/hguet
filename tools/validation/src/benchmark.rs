@@ -801,14 +801,19 @@ mod tests {
     #[test]
     fn confusion_keeps_deny_and_unknown_separate() -> Result<()> {
         let rows=[("GOOD","UNKNOWN"),("GOOD","DENY"),("BAD","DENY"),("BAD","UNKNOWN"),("UNKNOWN","UNKNOWN"),("UNKNOWN","DENY")].map(|(truth,decision)|json!({"truth":truth,"decision":decision,"checks":{"required_findings":true,"decision_acceptable":true,"proven_properties":true},"invariants":{"gate_blocks":true}}));
-        let m=metrics(&rows)?;
-        assert_eq!(m["confusion_matrix"]["BAD"]["UNKNOWN"],1);
-        assert_eq!(m["confusion_matrix"]["UNKNOWN"]["DENY"],1);
-        for key in ["false_block_rate","bad_denied","bad_not_denied_but_blocked_only","unknown_overclaimed_as_deny"] {
-            assert_eq!(m["summary"][key],ratio(1,2));
+        let m = metrics(&rows)?;
+        assert_eq!(m["confusion_matrix"]["BAD"]["UNKNOWN"], 1);
+        assert_eq!(m["confusion_matrix"]["UNKNOWN"]["DENY"], 1);
+        for key in [
+            "false_block_rate",
+            "bad_denied",
+            "bad_not_denied_but_blocked_only",
+            "unknown_overclaimed_as_deny",
+        ] {
+            assert_eq!(m["summary"][key], ratio(1, 2));
         }
         assert!(m["per_class"]["GOOD"]["precision"]["value"].is_null());
-        assert_eq!(m["per_class"]["BAD"]["precision"]["den"],3);
+        assert_eq!(m["per_class"]["BAD"]["precision"]["den"], 3);
         Ok(())
     }
 }
