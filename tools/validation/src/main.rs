@@ -65,6 +65,9 @@ fn main() -> Result<()> {
         [cmd, legacy, native] if cmd == "candidate-extract-parity" => {
             candidate::compare_dirs(Path::new(legacy), Path::new(native))
         }
+        [cmd, legacy, native] if cmd == "candidate-content-parity" => {
+            candidate::compare_contents(Path::new(legacy), Path::new(native))
+        }
         [cmd] if cmd == "contracts" => contracts::run(&root()),
         [cmd, report] if cmd == "authority-report" => {
             authority::run(&root(), Path::new(report))
@@ -81,6 +84,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation candidate-create DIST SBOM TARGET SOURCE OUTPUT | candidate-extract PACKAGE OUT SOURCE | candidate-extract-parity LEGACY NATIVE | reproducible-build OUT | reproducible-parity LEGACY_DIST NATIVE_DIST | crypto-graph EVIDENCE | binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation candidate-create DIST SBOM TARGET SOURCE OUTPUT | candidate-extract PACKAGE OUT SOURCE | candidate-extract-parity LEGACY NATIVE | candidate-content-parity LEGACY NATIVE | reproducible-build OUT | reproducible-parity LEGACY_DIST NATIVE_DIST | crypto-graph EVIDENCE | binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }
