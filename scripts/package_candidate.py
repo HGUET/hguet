@@ -98,7 +98,7 @@ def create(args):
         if local_versions != {info["package_version"]}:
             raise ValueError(f"workspace version mismatch: {local_versions}")
         subprocess.run(["cargo", "run", "--locked", "-p", "hguet", "--example", "license_notices", "--", str(stage)], cwd=ROOT, check=True, timeout=600)
-        (stage / "CANDIDATE.txt").write_text(f"INTERNAL UNRELEASED CANDIDATE {info['package_version']}\nLicense inventory is not final legal approval. Source SBOM is not binary-level inventory.\n", encoding="utf-8")
+        (stage / "CANDIDATE.txt").write_text(f"INTERNAL UNRELEASED CANDIDATE {info['package_version']}\nLicense inventory is not final legal approval. Source SBOM is not binary-level inventory.\n", encoding="utf-8", newline="\n")
         entries = sorted(p for p in stage.rglob("*") if p.is_file())
         (stage / "SHA256SUMS").write_text("".join(
             f"{digest(p)}  {p.relative_to(stage).as_posix()}\n" for p in entries), encoding="utf-8", newline="\n")
