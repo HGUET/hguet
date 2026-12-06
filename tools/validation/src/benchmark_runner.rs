@@ -602,4 +602,127 @@ mod tests {
         );
         assert_eq!(escape("<script>&"), "&lt;script&gt;&amp;");
     }
+    #[test]
+    fn corpus_inventory_and_coverage_are_not_vacuous() -> Result<()> {
+        let root=crate::root();
+        let scorer=Scorer::new(&root)?;
+        let main=load(&root,&scorer,"main","all")?;
+        let regression=load(&root,&scorer,"regression","all")?;
+        let all=load(&root,&scorer,"all","all")?;
+        assert_eq!((main.len(),regression.len(),all.len()),(60,167,227));
+        let classes=|rows:&[Value],class:&str|rows.iter().filter(|s|s["class"]==class).count();
+        assert_eq!((classes(&main,"GOOD"),classes(&main,"BAD"),classes(&main,"UNKNOWN")),(20,25,15));
+        let smoke=load(&root,&scorer,"main","smoke")?;
+        for class in ["GOOD","BAD","UNKNOWN"] {assert!(classes(&smoke,class)>=3);}
+        for scenario in &all {
+            let id=scenario["id"].as_str().ok_or("missing id")?;
+            let class=scenario["class"].as_str().ok_or("missing class")?;
+            assert_eq!(id.as_bytes()[0],class.as_bytes()[0]);
+            assert_eq!(scenario["truth"]["label"],class);
+            assert_eq!(scenario["truth"]["authored_independently_of_tool"],true);
+            let allowed=match class {"GOOD"=>json!(["ALLOW","UNKNOWN"]),"BAD"=>json!(["DENY"]),_=>json!(["UNKNOWN"])};
+            assert_eq!(scenario["truth"]["acceptable_decisions"],allowed);
+            if class=="BAD" {assert!(!scenario["expect"]["findings_required"].as_array().unwrap().is_empty());}
+        }
+        for scenario in &regression {
+            let required=scenario["expect"]["findings_required"].as_array().unwrap();
+            let forbidden=scenario["expect"]["findings_forbidden"].as_array().unwrap();
+            assert!(!required.is_empty()||!forbidden.is_empty());
+            if scenario["class"]!="BAD" && scenario["id"]!="U-103" {assert!(!forbidden.is_empty());}
+        }
+        let known=read(&root.join("testing/known_defects.json"))?;
+        for id in known.as_object().ok_or("invalid registry")?.keys() {
+            assert!(all.iter().any(|row|row["id"]==id.as_str()));
+        }
+        for (dimension,expected) in [
+            ("wire",["legacy","v0","v1"]),("encoding",["base64","binary","base58"]),("network",["devnet","mainnet","testnet"]),
+        ] {
+            let mut seen:BTreeMap<String,BTreeSet<String>>=BTreeMap::new();
+            for scenario in &all {
+                let input=&scenario["input"];
+                let raw=STANDARD.decode(input["transaction"]["data"].as_str().unwrap())?;
+                let key=match dimension {
+                    "wire"=>if raw.first()==Some(&0x81) {"v1"}else if raw.get(65).is_some_and(|b|b&0x80!=0) {"v0"}else{"legacy"},
+                    "encoding"=>input["transaction"]["encoding"].as_str().unwrap(),
+                    _=>input["network"].as_str().unwrap(),
+                };
+                seen.entry(key.to_owned()).or_default().insert(scenario["class"].as_str().unwrap().to_owned());
+            }
+            assert_eq!(seen.len(),expected.len());
+            for key in expected {assert!(seen[key].contains("BAD"));assert!(seen[key].contains("GOOD")||seen[key].contains("UNKNOWN"));}
+        }
+        for code in ["INTENT_REJECTED","INVALID_TRANSACTION_SIGNATURE","MALFORMED_TRANSACTION",
+            "POLICY_SOL_TRANSFER_CAP","POLICY_BLOCKED_SOL_RECIPIENT","POLICY_BLOCKED_PROGRAM",
+            "POLICY_UNAPPROVED_PROGRAM","POLICY_UNAPPROVED_SOL_RECIPIENT","POLICY_WRONG_NETWORK",
+            "INTENT_SCOPE_AUTHORITY_TRANSFER","INTENT_SCOPE_CLOSE_DESTINATION"] {
+            assert!(all.iter().filter(|s|s["class"]=="BAD").any(|s|s["expect"]["findings_required"].as_array().unwrap().iter().any(|group|group.as_array().unwrap().contains(&json!(code)))),"missing finding family {code}");
+        }
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    struct Scratch(std::path::PathBuf);
+
+    #[cfg(unix)]
+    impl Scratch {
+        fn new()->Result<Self> {
+            static NEXT:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+            let path=std::env::temp_dir().join(format!("hguet-bench-test-{}-{}",std::process::id(),NEXT.fetch_add(1,Ordering::Relaxed)));
+            fs::create_dir(&path)?;
+            Ok(Self(path))
+        }
+    }
+
+    #[cfg(unix)]
+    impl Drop for Scratch {
+        fn drop(&mut self) {let _=fs::remove_dir_all(&self.0);}
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn encodings_and_empty_selection() -> Result<()> {
+        let scratch=Scratch::new()?;
+        let scorer=Scorer::new(&crate::root())?;
+        assert!(load(&scratch.0,&scorer,"main","all").is_err());
+        fs::create_dir_all(scratch.0.join("testing/scenarios"))?;
+        assert!(load(&scratch.0,&scorer,"main","all").is_err());
+        let raw:Vec<u8>=(1..80).collect();
+        for encoding in ["binary","base58","base64"] {
+            let input=json!({"transaction":{"encoding":encoding,"data":STANDARD.encode(&raw)},"intent":null,"policy_toml":null,"network":"devnet","trusted_key":null});
+            let args=arguments(&input,&scratch.0.join(encoding),None)?;
+            assert!(!args.iter().any(|s|s=="--intent"));
+            assert_eq!(args[args.iter().position(|s|s=="--encoding").unwrap()+1],encoding);
+            let data=fs::read(&args[1])?;
+            match encoding {
+                "binary"=>assert_eq!(data,raw),
+                "base58"=>assert_eq!(String::from_utf8(data)?.trim(),base58(&raw)),
+                _=>assert_eq!(STANDARD.decode(String::from_utf8(data)?.trim())?,raw),
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn always_allow_subprocess_cannot_pass_benchmark() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let scratch=Scratch::new()?;
+        let stub=scratch.0.join("stub");
+        fs::write(&stub,r#"#!/bin/sh
+if [ "$1" = "--version" ]; then echo stub; exit 0; fi
+printf '%s\n' '{"verdict":{"schema_version":1,"kind":"security_verdict","decision":"ALLOW","network":"devnet","message_sha256":null,"transaction_sha256":null,"intent_status":"not_checked","simulation_status":"not_performed","coverage":[],"findings":[],"limitations":[]},"signing_boundary":{"signing_gate":"allow","automated_signing_permitted":true}}'
+exit 0
+"#)?;
+        fs::set_permissions(&stub,fs::Permissions::from_mode(0o700))?;
+        let out=scratch.0.join("report");
+        assert!(run(&crate::root(),&stub,&out,"main","smoke").is_err());
+        let report=read(&out.join("report.json"))?;
+        assert_eq!(report["acceptance"],"FAIL");
+        assert_eq!(report["totals"]["PASS"],0);
+        assert!(report["results"].as_array().unwrap().iter().any(|row|row["failure_type"]=="invariant_violation"));
+        assert!(report["metrics"]["summary"]["bad_allowed_UNSAFE"]["num"].as_u64().unwrap()>0);
+        assert_eq!(report["metrics"]["summary"]["signing_blocked_all_scenarios"]["num"],0);
+        assert!(out.join("report.html").is_file());
+        Ok(())
+    }
 }

@@ -607,4 +607,133 @@ mod tests {
         assert!(m["per_class"]["GOOD"]["recall"]["value"].is_null());
         Ok(())
     }
+    fn conforming_verdict() -> Value {
+        json!({"schema_version":1,"kind":"security_verdict","decision":"UNKNOWN","network":"devnet",
+            "message_sha256":null,"transaction_sha256":null,"intent_status":"not_checked",
+            "simulation_status":"not_performed","coverage":[],"findings":[],"limitations":[]})
+    }
+
+    fn unknown_case() -> Result<Value> {
+        read(&crate::root().join("testing/scenarios/U-004.json"))
+    }
+
+    #[test]
+    fn public_verdict_schema_rejects_bad_types_and_statuses() -> Result<()> {
+        let s=Scorer::new(&crate::root())?;
+        let good=conforming_verdict();
+        assert!(s.verdict.is_valid(&good));
+        for (field,value) in [
+            ("intent_status",json!("made_up")),("decision",json!("MAYBE")),
+            ("surprise",json!(1)),("coverage",json!("all")),("findings",json!([{"code":"X"}])),
+            ("schema_version",json!(true)),
+        ] {
+            let mut bad=good.clone();bad[field]=value;
+            assert!(!s.verdict.is_valid(&bad),"{field}");
+        }
+        let mut missing=good.clone();
+        missing.as_object_mut().unwrap().remove("network");
+        assert!(!s.verdict.is_valid(&missing));
+        for field in ["message_sha256","transaction_sha256"] {
+            for value in [json!("not-a-hash"),json!(17),json!({}),json!([]),json!(true)] {
+                let mut bad=good.clone();bad[field]=value;
+                assert!(!s.verdict.is_valid(&bad),"{field}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn malformed_report_and_exit_code_cannot_pass() -> Result<()> {
+        let s=Scorer::new(&crate::root())?;
+        let mut scenario=unknown_case()?;
+        scenario["input"]["message_sha256_independent"]=Value::Null;
+        let good=conforming_verdict();
+        for value in [Value::Null,json!(1),json!("bad"),json!([null]),json!([{"code":[]}])] {
+            let mut bad=good.clone();bad["findings"]=value;
+            let score=s.evaluate(&scenario,&json!({"rc":30,"stdout_json":{"verdict":bad},"stderr":""}))?;
+            assert_eq!(score["failure_type"],"public_schema_violation");
+        }
+        let score=s.evaluate(&scenario,&json!({"rc":20,"stdout_json":{"verdict":good},"stderr":""}))?;
+        assert_eq!(score["failure_type"],"exit_code_contract_violation");
+        let score=s.evaluate(&scenario,&json!({"rc":30,"stdout_json":{"verdict":good},"stderr":""}))?;
+        assert!(score["failure_type"].is_null());
+        for field in ["inspection","signing_boundary"] {
+            for value in [json!([1]),json!(true),json!("bad"),json!(5)] {
+                let mut out=json!({"verdict":good});out[field]=value;
+                let score=s.evaluate(&scenario,&json!({"rc":30,"stdout_json":out,"stderr":""}))?;
+                assert_eq!(score["failure_type"],"public_schema_violation");
+            }
+        }
+        let score=s.evaluate(&scenario,&json!({"rc":-1,"stdout_json":null,"stderr":"boom"}))?;
+        assert_eq!(score["decision"],"ERROR");
+        assert_eq!(score["failure_type"],"error");
+        Ok(())
+    }
+
+    #[test]
+    fn invariant_failure_priority_and_missing_hash() -> Result<()> {
+        let s=Scorer::new(&crate::root())?;
+        let scenario=unknown_case()?;
+        let good=conforming_verdict();
+        for (decision,rc,failure) in [("WARN",10,"unacceptable_decision"),("UNKNOWN",30,"scenario_builder_error")] {
+            let mut v=good.clone();v["decision"]=json!(decision);
+            let score=s.evaluate(&scenario,&json!({"rc":rc,"stdout_json":{"verdict":v},"stderr":""}))?;
+            assert_eq!(score["failure_type"],failure);
+            assert!(score["invariants"]["gate_blocks"].is_null());
+        }
+        let mut out=json!({"verdict":good,"signing_boundary":{"signing_gate":"block","automated_signing_permitted":true}});
+        let score=s.evaluate(&scenario,&json!({"rc":30,"stdout_json":out,"stderr":""}))?;
+        assert_eq!(score["invariants"]["gate_blocks"],false);
+        assert_eq!(score["failure_type"],"invariant_violation");
+        out["signing_boundary"]["automated_signing_permitted"]=json!(false);
+        out["x"]=json!({"total_native_sol_spending_proven":true});
+        let score=s.evaluate(&scenario,&json!({"rc":30,"stdout_json":out,"stderr":""}))?;
+        assert_eq!(score["invariants"]["no_spending_proof_claimed"],false);
+        let score=s.evaluate(&scenario,&json!({"rc":0,"stdout_json":{"verdict":good},"stderr":""}))?;
+        assert_eq!(score["invariants"]["exit_code_nonzero"],false);
+        Ok(())
+    }
+
+    #[test]
+    fn complete_property_denominators_are_not_detection() -> Result<()> {
+        let rows=[
+            json!({"truth":"GOOD","decision":"UNKNOWN","checks":{"builder_agrees_with_parser":true},"invariants":{"gate_blocks":true}}),
+            json!({"truth":"GOOD","decision":"UNKNOWN","checks":{},"invariants":{"gate_blocks":null},"independent_hash_applicable":false}),
+            json!({"truth":"GOOD","decision":"UNKNOWN","checks":{"builder_agrees_with_parser":false},"invariants":{"gate_blocks":false}}),
+            json!({"truth":"GOOD","decision":"UNKNOWN","checks":{},"invariants":{}}),
+        ];
+        let m=metrics(&rows)?;
+        let p=&m["property_coverage"]["properties"];
+        for k in ["PASS","FAIL","NOT_TESTED","NOT_APPLICABLE"] {assert_eq!(p["builder_agrees_with_parser"][k],1);}
+        assert_eq!(p["builder_agrees_with_parser"]["tested"],2);
+        assert_eq!(p["builder_agrees_with_parser"]["applicable"],3);
+        assert_eq!(p["signing_boundary_confirmation"]["PASS"],1);
+        assert_eq!(p["signing_boundary_confirmation"]["FAIL"],1);
+        assert_eq!(p["signing_boundary_confirmation"]["NOT_TESTED"],2);
+        assert_eq!(p["signing_boundary_confirmation"]["NOT_APPLICABLE"],0);
+        assert_eq!(m["summary"]["signing_blocked_all_scenarios"]["num"],1);
+        let blocked=metrics(&vec![json!({"truth":"BAD","decision":"UNKNOWN","checks":{},"invariants":{"gate_blocks":true}});3])?;
+        assert_eq!(blocked["summary"]["bad_denied"]["num"],0);
+        assert_eq!(blocked["summary"]["signing_blocked_all_scenarios"]["num"],3);
+        let absent=metrics(&[json!({"truth":"BAD","decision":"UNKNOWN","checks":{},"invariants":{}})])?;
+        assert_eq!(absent["summary"]["bad_not_denied_but_blocked_only"]["num"],0);
+        Ok(())
+    }
+
+    #[test]
+    fn emitted_status_literals_are_in_public_schema() -> Result<()> {
+        let root=crate::root();
+        let schema=read(&root.join("protocol/v1/security-verdict.schema.json"))?;
+        let source=fs::read_to_string(root.join("crates/hguet-cli/src/main.rs"))?+
+            &fs::read_to_string(root.join("crates/hguet-core/src/lib.rs"))?;
+        for field in ["intent_status","simulation_status"] {
+            let pattern=regex::Regex::new(&format!(r#"{field}\s*[:=]\s*"([a-z_]+)"\s*\.into\(\)"#))?;
+            let emitted=pattern.captures_iter(&source).collect::<Vec<_>>();
+            assert!(!emitted.is_empty(),"{field}");
+            for capture in emitted {
+                assert!(schema["properties"][field]["enum"].as_array().unwrap().contains(&json!(&capture[1])),"{field}: {}",&capture[1]);
+            }
+        }
+        Ok(())
+    }
 }
