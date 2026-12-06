@@ -1,10 +1,6 @@
 use hguet::deployment::{self, AccountCapture, ComparisonScope, DeploymentCapture, LOADER_V3};
 
-fn observe(
-    slot: u64,
-    authority: bool,
-    payload: &[u8],
-) -> deployment::DeploymentObservation {
+fn observe(slot: u64, authority: bool, payload: &[u8]) -> deployment::DeploymentObservation {
     let program = bs58::encode([1; 32]).into_string();
     let data_address = bs58::encode([2; 32]).into_string();
     let genesis = bs58::encode([3; 32]).into_string();

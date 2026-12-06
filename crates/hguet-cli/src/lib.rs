@@ -4,6 +4,7 @@ pub mod audit;
 pub mod authority;
 pub mod authority_graph;
 pub mod cpi_intelligence;
+pub mod defi;
 pub mod deployment;
 pub mod diff;
 pub mod effects;

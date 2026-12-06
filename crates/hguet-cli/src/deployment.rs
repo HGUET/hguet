@@ -161,9 +161,8 @@ pub fn compare(
         allocated_payload_changed: same_subject.then_some(
             before.state.allocated_payload_sha256 != after.state.allocated_payload_sha256,
         ),
-        allocated_payload_size_changed: same_subject.then_some(
-            before.state.allocated_payload_bytes != after.state.allocated_payload_bytes,
-        ),
+        allocated_payload_size_changed: same_subject
+            .then_some(before.state.allocated_payload_bytes != after.state.allocated_payload_bytes),
         program_data_bytes_changed: same_subject.then_some(bytes_changed),
         same_slot_conflict,
         upgrade_proven: false,
