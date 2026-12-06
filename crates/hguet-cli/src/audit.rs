@@ -1,5 +1,5 @@
 //! Historical transaction report: signed bytes and provider metadata stay separate.
-use crate::{authority, flow};
+use crate::{authority, flow, programs};
 use hguet_rpc::{history, JsonRpcTransport};
 use serde::Serialize;
 
@@ -19,6 +19,15 @@ pub struct AuditReport {
     pub authority: Option<authority::AuthorityReport>,
     pub historical: Option<history::HistoricalEvidence>,
     pub limitations: Vec<&'static str>,
+}
+
+// Decode the original message once; both views retain their standalone
+// evidence contracts and derive from the same bounded inventory.
+fn wire_views(bytes: &[u8]) -> Result<(flow::FlowReport, authority::AuthorityReport), String> {
+    let inventory = programs::inspect(bytes)?;
+    let wire = flow::from_program_report(inventory.clone())?;
+    let authority = authority::from_program_report(inventory);
+    Ok((wire, authority))
 }
 
 pub fn inspect<T: JsonRpcTransport>(
@@ -58,8 +67,9 @@ pub fn inspect<T: JsonRpcTransport>(
         Ok(result) => {
             report.verified_genesis_hash = Some(result.genesis_hash);
             if let Some(transaction) = result.transaction {
-                report.wire = Some(flow::inspect(&transaction.wire)?);
-                report.authority = Some(authority::inspect(&transaction.wire)?);
+                let (wire, authority) = wire_views(&transaction.wire)?;
+                report.wire = Some(wire);
+                report.authority = Some(authority);
                 report.status = "FOUND_SIGNATURE_VERIFIED";
                 report.signatures_verified = true;
                 report.historical = Some(transaction.evidence);
@@ -69,4 +79,43 @@ pub fn inspect<T: JsonRpcTransport>(
         }
     }
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base64::{engine::general_purpose::STANDARD, Engine};
+
+    #[test]
+    fn historical_wire_views_preserve_standalone_contracts() {
+        for fixture in [
+            include_str!("../../../tests/fixtures/legacy-noop.base64"),
+            include_str!("../../../tests/fixtures/legacy-spl-transfer-checked.base64"),
+            include_str!("../../../tests/fixtures/v1-system-transfer.base64"),
+        ] {
+            let bytes = STANDARD.decode(fixture.trim()).unwrap();
+            let (wire, authority) = wire_views(&bytes).unwrap();
+            assert_eq!(wire.message_sha256, authority.message_sha256);
+            assert_eq!(
+                serde_json::to_value(&wire).unwrap(),
+                serde_json::to_value(flow::inspect(&bytes).unwrap()).unwrap()
+            );
+            assert_eq!(
+                serde_json::to_value(&authority).unwrap(),
+                serde_json::to_value(authority::inspect(&bytes).unwrap()).unwrap()
+            );
+            assert_eq!(wire.signing_authorization, "NOT_AUTHORIZED");
+            assert_eq!(authority.signing_authorization, "NOT_AUTHORIZED");
+            assert!(!authority.execution_proven);
+        }
+    }
+
+    #[test]
+    fn malformed_wire_preserves_standalone_error() {
+        let bytes = [0u8];
+        assert_eq!(
+            wire_views(&bytes).unwrap_err(),
+            flow::inspect(&bytes).unwrap_err()
+        );
+    }
 }
