@@ -1,13 +1,16 @@
 //! Coverage extension: independently authored wire, input, network and signature cases.
-use crate::fixture_builder::{build, hash, intent, plain, require, signer, Intent, Ix, Layout, Mode, Resources, Result, Wire, MEMO, SYSTEM, TOKEN, TOKEN_2022};
+use crate::fixture_builder::{
+    build, hash, intent, plain, require, signer, Intent, Ix, Layout, Mode, Resources, Result, Wire,
+    MEMO, SYSTEM, TOKEN, TOKEN_2022,
+};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 
 const PAYER: &str = "signer:payer";
 const ISSUER: &str = "issuer:trusted";
 const F_INTENT: &[&str] = &["INTENT_REJECTED"];
-const F_TOKEN: &[&str] = &["INTENT_REJECTED","SIGNED_INTENT_TOKEN_CAP_INVALID"];
-const F_SOURCE: &[&str] = &["INTENT_REJECTED","SIGNED_INTENT_SOURCE_SCOPE_INVALID"];
+const F_TOKEN: &[&str] = &["INTENT_REJECTED", "SIGNED_INTENT_TOKEN_CAP_INVALID"];
+const F_SOURCE: &[&str] = &["INTENT_REJECTED", "SIGNED_INTENT_SOURCE_SCOPE_INVALID"];
 const F_MALFORMED: &[&str] = &["MALFORMED_TRANSACTION"];
 
 struct Case<'a> {
@@ -22,8 +25,8 @@ struct Case<'a> {
     intent_network: Option<&'a str>,
     programs: Vec<&'a str>,
     cap: &'a str,
-    caps: Option<Vec<(&'a str,&'a str)>>,
-    sources: Option<Vec<(&'a str,&'a str,&'a str,&'a str)>>,
+    caps: Option<Vec<(&'a str, &'a str)>>,
+    sources: Option<Vec<(&'a str, &'a str, &'a str, &'a str)>>,
     has_intent: bool,
     malformed: bool,
     policy: Option<&'a str>,
@@ -32,25 +35,78 @@ struct Case<'a> {
 }
 
 impl<'a> Case<'a> {
-    fn new(id: &'a str,title: &'a str,rationale: &'a str,wire: Wire,required: &'a [&'a str])->Self {
-        Self{id,title,rationale,wire,required,forbidden:vec![],proofs:vec![],network:"devnet",intent_network:None,
-            programs:vec![SYSTEM],cap:"5000",caps:None,sources:None,has_intent:true,malformed:false,
-            policy:None,encoding:"base64",evidence:"offline_sufficient"}
+    fn new(
+        id: &'a str,
+        title: &'a str,
+        rationale: &'a str,
+        wire: Wire,
+        required: &'a [&'a str],
+    ) -> Self {
+        Self {
+            id,
+            title,
+            rationale,
+            wire,
+            required,
+            forbidden: vec![],
+            proofs: vec![],
+            network: "devnet",
+            intent_network: None,
+            programs: vec![SYSTEM],
+            cap: "5000",
+            caps: None,
+            sources: None,
+            has_intent: true,
+            malformed: false,
+            policy: None,
+            encoding: "base64",
+            evidence: "offline_sufficient",
+        }
     }
 
-    fn malformed(id:&'a str,title:&'a str,rationale:&'a str,wire:Wire)->Self {
-        Self{has_intent:false,malformed:true,..Self::new(id,title,rationale,wire,F_MALFORMED)}
+    fn malformed(id: &'a str, title: &'a str, rationale: &'a str, wire: Wire) -> Self {
+        Self {
+            has_intent: false,
+            malformed: true,
+            ..Self::new(id, title, rationale, wire, F_MALFORMED)
+        }
     }
 
-    fn generate(&self)->Result<Value> {
-        let class=match self.id.as_bytes().first() {Some(b'G')=>"GOOD",Some(b'B')=>"BAD",_=>"UNKNOWN"};
-        let envelope=if self.has_intent {
-            intent(&self.wire.message,&Intent{network:self.intent_network.unwrap_or(self.network),id:&format!("bench-{}",self.id),
-                not_before:1,expires:4_102_444_800,programs:self.programs.clone(),cap:self.cap,
-                token_caps:self.caps.clone(),source_caps:self.sources.clone()},ISSUER,false)?
-        }else{Value::Null};
-        let allowed=match class {"GOOD"=>json!(["ALLOW","UNKNOWN"]),"BAD"=>json!(["DENY"]),_=>json!(["UNKNOWN"])};
-        let required=if self.required.is_empty(){json!([])}else{json!([self.required])};
+    fn generate(&self) -> Result<Value> {
+        let class = match self.id.as_bytes().first() {
+            Some(b'G') => "GOOD",
+            Some(b'B') => "BAD",
+            _ => "UNKNOWN",
+        };
+        let envelope = if self.has_intent {
+            intent(
+                &self.wire.message,
+                &Intent {
+                    network: self.intent_network.unwrap_or(self.network),
+                    id: &format!("bench-{}", self.id),
+                    not_before: 1,
+                    expires: 4_102_444_800,
+                    programs: self.programs.clone(),
+                    cap: self.cap,
+                    token_caps: self.caps.clone(),
+                    source_caps: self.sources.clone(),
+                },
+                ISSUER,
+                false,
+            )?
+        } else {
+            Value::Null
+        };
+        let allowed = match class {
+            "GOOD" => json!(["ALLOW", "UNKNOWN"]),
+            "BAD" => json!(["DENY"]),
+            _ => json!(["UNKNOWN"]),
+        };
+        let required = if self.required.is_empty() {
+            json!([])
+        } else {
+            json!([self.required])
+        };
         Ok(json!({
             "format":"hguet-bench-scenario/1","id":self.id,"class":class,"title":self.title,"category":"coverage",
             "smoke":false,"rationale":self.rationale,"build_spec":{},
@@ -64,41 +120,78 @@ impl<'a> Case<'a> {
     }
 }
 
-fn proof()->Vec<Value> {
+fn proof() -> Vec<Value> {
     vec![json!({"path":"verdict.coverage","contains":"independently_pinned_intent_signature"})]
 }
 
-pub(crate) fn cases()->Result<Vec<Value>> {
-    let payer=signer(PAYER);
-    let alice=plain("dest:alice");let bob=plain("dest:bob");
-    let mint=plain("mint:A");let src=plain("tokacct:payer:A");let dst=plain("tokacct:merchant:A");
-    let cosigner=signer("signer:cosigner");
-    let caps=||Some(vec![(mint.as_str(),"1000")]);
-    let sources=||Some(vec![(mint.as_str(),src.as_str(),payer.as_str(),"1000")]);
-    let quiet=||super::FORBIDDEN.iter().copied().chain(["INTENT_REJECTED","INTENT_SCOPE_AUTHORITY_TRANSFER","INTENT_SCOPE_CLOSE_DESTINATION"]).collect::<Vec<_>>();
-    let pay=|target:&str,amount|Ix::transfer(&payer,target,amount);
-    let debit=|amount|Ix::checked(TOKEN,&src,&mint,&dst,&payer,amount);
-    let legacy=|ixs:Vec<Ix>|build(&ixs,&payer,"bh1",&[],Mode::Unsigned,Layout::Legacy);
-    let v1=|ixs:Vec<Ix>,mode,resources|build(&ixs,&payer,"blockhash",&[PAYER],mode,Layout::V1(resources));
-    let v1_default=|ixs:Vec<Ix>|v1(ixs,Mode::Unsigned,Resources::default());
-    let payment=||legacy(vec![pay(&alice,1000)]);
-    let multi=||vec![pay(&alice,1000),Ix::new(MEMO,&[(&cosigner,true,false)],b"cosign".to_vec())];
-    let mut appended_v1=v1_default(vec![pay(&alice,1000)])?;
+pub(crate) fn cases() -> Result<Vec<Value>> {
+    let payer = signer(PAYER);
+    let alice = plain("dest:alice");
+    let bob = plain("dest:bob");
+    let mint = plain("mint:A");
+    let src = plain("tokacct:payer:A");
+    let dst = plain("tokacct:merchant:A");
+    let cosigner = signer("signer:cosigner");
+    let caps = || Some(vec![(mint.as_str(), "1000")]);
+    let sources = || Some(vec![(mint.as_str(), src.as_str(), payer.as_str(), "1000")]);
+    let quiet = || {
+        super::FORBIDDEN
+            .iter()
+            .copied()
+            .chain([
+                "INTENT_REJECTED",
+                "INTENT_SCOPE_AUTHORITY_TRANSFER",
+                "INTENT_SCOPE_CLOSE_DESTINATION",
+            ])
+            .collect::<Vec<_>>()
+    };
+    let pay = |target: &str, amount| Ix::transfer(&payer, target, amount);
+    let debit = |amount| Ix::checked(TOKEN, &src, &mint, &dst, &payer, amount);
+    let legacy = |ixs: Vec<Ix>| build(&ixs, &payer, "bh1", &[], Mode::Unsigned, Layout::Legacy);
+    let v1 = |ixs: Vec<Ix>, mode, resources| {
+        build(
+            &ixs,
+            &payer,
+            "blockhash",
+            &[PAYER],
+            mode,
+            Layout::V1(resources),
+        )
+    };
+    let v1_default = |ixs: Vec<Ix>| v1(ixs, Mode::Unsigned, Resources::default());
+    let payment = || legacy(vec![pay(&alice, 1000)]);
+    let multi = || {
+        vec![
+            pay(&alice, 1000),
+            Ix::new(MEMO, &[(&cosigner, true, false)], b"cosign".to_vec()),
+        ]
+    };
+    let mut appended_v1 = v1_default(vec![pay(&alice, 1000)])?;
     appended_v1.raw.push(0);
-    let mut appended=payment()?;appended.raw.push(0);
-    let mut noncanonical=payment()?;
-    require(noncanonical.raw.get(68)==Some(&3),"account-count fixture offset changed")?;
-    noncanonical.raw.splice(68..69,[0x83,0]);
-    let mut duplicate=payment()?;
-    duplicate.raw.copy_within(69..101,101);
-    let mut filler=vec![Ix::new(MEMO,&[(&payer,true,false)],vec![65;120]);11];
-    filler.push(pay(&alice,1000));
-    let oversized=legacy(filler)?;
-    require(oversized.raw.len()>1232,"oversized fixture unexpectedly fits")?;
-    let mut outside=payment()?;
-    let offset=outside.raw.len()-14;
-    outside.raw[offset]=200;
-    let mut fee=vec![26,1];fee.extend(1500u64.to_le_bytes());fee.push(6);fee.extend(50u64.to_le_bytes());
+    let mut appended = payment()?;
+    appended.raw.push(0);
+    let mut noncanonical = payment()?;
+    require(
+        noncanonical.raw.get(68) == Some(&3),
+        "account-count fixture offset changed",
+    )?;
+    noncanonical.raw.splice(68..69, [0x83, 0]);
+    let mut duplicate = payment()?;
+    duplicate.raw.copy_within(69..101, 101);
+    let mut filler = vec![Ix::new(MEMO, &[(&payer, true, false)], vec![65; 120]); 11];
+    filler.push(pay(&alice, 1000));
+    let oversized = legacy(filler)?;
+    require(
+        oversized.raw.len() > 1232,
+        "oversized fixture unexpectedly fits",
+    )?;
+    let mut outside = payment()?;
+    let offset = outside.raw.len() - 14;
+    outside.raw[offset] = 200;
+    let mut fee = vec![26, 1];
+    fee.extend(1500u64.to_le_bytes());
+    fee.push(6);
+    fee.extend(50u64.to_le_bytes());
     let cases=vec![
         Case{forbidden:quiet(),proofs:proof().into_iter().chain([json!({"path":"inspection.wire_format","equals":"v1"})]).collect(),
             ..Case::new("G-106","v1 transaction: SOL payment inside the signed cap","The same authorised payment in the v1 wire format must verify exactly like legacy.",v1_default(vec![pay(&alice,1000)])?,&[])},
@@ -134,6 +227,6 @@ pub(crate) fn cases()->Result<Vec<Value>> {
         Case{has_intent:false,policy:Some("version = 1\nnetwork = \"devnet\"\nmax_declared_system_transfer_lamports = \"499\"\n"),..Case::new("B-139","Two SOL payments exceeding the local policy cap in aggregate","300 + 200 = 500 against an operator cap of 499.",legacy(vec![pay(&alice,300),pay(&bob,200)])?,&["POLICY_SOL_TRANSFER_CAP"])},
         Case{programs:vec![],..Case::new("B-140","Signed intent with an empty program allowlist","The issuer allowed no program at all, so even a plain System transfer is outside the intent.",legacy(vec![pay(&alice,400)])?,F_INTENT)},
     ];
-    require(cases.len()==28,"coverage inventory mismatch")?;
+    require(cases.len() == 28, "coverage inventory mismatch")?;
     cases.iter().map(Case::generate).collect()
 }

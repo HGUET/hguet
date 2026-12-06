@@ -3,10 +3,10 @@
 mod fixture_builder;
 #[path = "../main_negative_cases.rs"]
 mod main_negative_cases;
-#[path = "../regression_fixed.rs"]
-mod regression_fixed;
 #[path = "../regression_coverage.rs"]
 mod regression_coverage;
+#[path = "../regression_fixed.rs"]
+mod regression_fixed;
 #[path = "../regression_matrix.rs"]
 mod regression_matrix;
 
@@ -336,7 +336,10 @@ fn check_regression(root: &Path) -> Result<()> {
         .iter()
         .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "json"))
         .count();
-    require(seen.len() == 167 && count == 167, "wrong regression inventory")?;
+    require(
+        seen.len() == 167 && count == 167,
+        "wrong regression inventory",
+    )?;
     println!("PASS: 167 independently regenerated regression cases (36 fixed, 103 parameterized, 28 coverage)");
     Ok(())
 }
@@ -344,10 +347,7 @@ fn check_regression(root: &Path) -> Result<()> {
 fn main() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let args: Vec<_> = std::env::args().skip(1).collect();
-    require(
-        args == ["--check"],
-        "usage: scenario-builder --check",
-    )?;
+    require(args == ["--check"], "usage: scenario-builder --check")?;
     check_main(&root)?;
     check_regression(&root)
 }
