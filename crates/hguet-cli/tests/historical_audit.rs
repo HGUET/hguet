@@ -514,3 +514,69 @@ fn cpi_correlates_identity_without_summing_movements() {
     assert_eq!(report.token_comparisons[0].declared_net_raw, "-1234");
     assert!(!graph.execution_proven);
 }
+
+#[test]
+fn multi_source_keeps_conflicts_missing_data_and_origin_groups() {
+    use hguet::multi_source::{self, Capture, CaptureStatus, FieldState, PairScope};
+
+    let (signature, wire) = signed_wire(false);
+    let base = response(
+        &wire,
+        json!("legacy"),
+        json!({"err":null,"fee":5000,"preBalances":[10000,1000,1],
+               "postBalances":[4500,1500,1],"innerInstructions":[]}),
+    );
+    let mut conflict = base.clone();
+    conflict["meta"]["fee"] = json!(6000);
+    conflict["meta"]["innerInstructions"] = Value::Null;
+    let mut different_slot = base.clone();
+    different_slot["slot"] = json!(1235);
+    let capture = |id: &str, origin: &str, result: Value| Capture {
+        source_id: id.into(),
+        origin_group: origin.into(),
+        result,
+    };
+    let report = multi_source::compare(
+        &signature,
+        vec![
+            capture("a", "shared", base.clone()),
+            capture("b", "shared", base.clone()),
+            capture("c", "other", conflict),
+            capture("d", "other", different_slot),
+            capture("e", "other", Value::Null),
+            capture("f", "other", json!({})),
+        ],
+    )
+    .unwrap();
+    assert_eq!(report.pairs.len(), 15);
+    assert!(report.pairs[0].same_declared_origin);
+    assert_eq!(report.pairs[0].scope, PairScope::ComparableSlot);
+    let disagreement = &report.pairs[1];
+    let fee = disagreement
+        .fields
+        .iter()
+        .find(|field| field.field == "reported_fee_lamports")
+        .unwrap();
+    assert_eq!(fee.state, FieldState::DifferentRepresentation);
+    let cpi = disagreement
+        .fields
+        .iter()
+        .find(|field| field.field == "cpi_recording")
+        .unwrap();
+    assert_eq!(cpi.state, FieldState::RightMissing);
+    assert_eq!(report.pairs[2].scope, PairScope::DifferentReportedSlots);
+    assert!(report.pairs[2].fields.is_empty());
+    assert_eq!(report.sources[4].status, CaptureStatus::NotFound);
+    assert_eq!(report.sources[5].status, CaptureStatus::Rejected);
+    assert!(report.sources[5].rejection_code.is_some());
+    assert!(!report.execution_proven);
+    assert!(!report.finality_proven);
+    assert!(multi_source::compare(
+        &signature,
+        vec![
+            capture("duplicate", "shared", base.clone()),
+            capture("duplicate", "other", base),
+        ],
+    )
+    .is_err());
+}

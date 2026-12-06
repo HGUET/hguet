@@ -125,7 +125,10 @@ fn build(
             let mut balance_links = Vec::new();
             for (address, role) in [
                 (item.source_account.as_deref(), BalanceRole::Source),
-                (item.destination_account.as_deref(), BalanceRole::Destination),
+                (
+                    item.destination_account.as_deref(),
+                    BalanceRole::Destination,
+                ),
             ] {
                 if let Some(link) =
                     observation.link(address, item.mint.as_deref(), &item.program_id, role)?
@@ -212,7 +215,10 @@ pub fn historical(report: &HistoricalReconciliation) -> Result<CpiIntelligence, 
 
 /// Correlate existing simulation evidence without repeating any RPC call.
 pub fn simulation(report: &SimulationReconciliation) -> Result<CpiIntelligence, String> {
-    let effects = report.simulation.as_ref().map(|value| &value.effect_analysis);
+    let effects = report
+        .simulation
+        .as_ref()
+        .map(|value| &value.effect_analysis);
     build(
         &report.wire.evidence,
         "single_provider_simulation",
