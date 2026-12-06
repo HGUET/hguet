@@ -1,6 +1,6 @@
 # Evidence Engine — design specification
 
-**Proposed architecture.** Existing versioned JSON contracts remain authoritative until a new contract is implemented, tested and explicitly versioned.
+**Initial offline API implemented; qualification pending.** `OfflineAnalysis::evidence()` returns the separately versioned `hguet_offline_evidence` v1 report. It binds instruction IDs and data digests to message and transaction hashes, separates signature checks from decoded declarations, and exposes unsupported layouts and unresolved address gaps. Raw payloads are not embedded. Existing CLI contracts are unchanged. Provider provenance, temporal conflicts, complete asset and authority claims, and persisted replay are still proposed.
 
 The engine must answer what it reports, what supports each statement and what cannot be inferred. Evidence classes are not an ordinal trust score.
 

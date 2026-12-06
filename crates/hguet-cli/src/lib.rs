@@ -3,6 +3,7 @@ pub mod audit;
 pub mod authority;
 pub mod diff;
 pub mod effects;
+pub mod evidence;
 pub mod flow;
 pub mod flow_rpc;
 pub mod html;
