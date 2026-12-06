@@ -424,22 +424,27 @@ pub(super) fn run(root: &Path, binary: &Path, out: &Path, suite: &str, subset: &
     let scorer = Scorer::new(&root)?;
     let scenarios = load(&root, &scorer, suite, subset)?;
     let known = read(&root.join("testing/known_defects.json"))?;
+    run_selected(&root, &binary, &out, (suite, subset), &scorer, &scenarios, &known)
+}
+
+fn run_selected(root: &Path, binary: &Path, out: &Path, selection: (&str, &str), scorer: &Scorer, scenarios: &[Value], known: &Value) -> Result<()> {
+    let (suite, subset) = selection;
     require(known.is_object(), "invalid known defect registry")?;
-    let before = digest(&fs::read(&binary)?);
+    let before = digest(&fs::read(binary)?);
     let meta = json!({
-        "format":"hguet-bench-report/3","implementation":"native-rust","commit":command_text(&root,"git",&["rev-parse","HEAD"])?,
-        "hguet_version":command_text(&root,binary.to_str().ok_or("non-UTF8 binary")?,&["--version"])?,
-        "binary_sha256":before,"working_tree_dirty":!command_text(&root,"git",&["status","--porcelain"])?.is_empty(),
+        "format":"hguet-bench-report/3","implementation":"native-rust","commit":command_text(root,"git",&["rev-parse","HEAD"])?,
+        "hguet_version":command_text(root,binary.to_str().ok_or("non-UTF8 binary")?,&["--version"])?,
+        "binary_sha256":before,"working_tree_dirty":!command_text(root,"git",&["status","--porcelain"])?.is_empty(),
         "scenario_sha256":digest(&serde_json::to_vec(&scenarios)?),"scenario_hash_encoding":"compact sorted JSON (UTF-8)",
-        "suite":suite,"subset":subset,"generated_utc":command_text(&root,"date",&["-u","+%Y-%m-%dT%H:%M:%SZ"])?,
+        "suite":suite,"subset":subset,"generated_utc":command_text(root,"date",&["-u","+%Y-%m-%dT%H:%M:%SZ"])?,
         "hguet_binary":binary.to_str().ok_or("non-UTF8 binary")?
     });
     let mut rows = Vec::new();
     let mut report = json!({"meta":meta,"acceptance":"INCOMPLETE","mandatory_count":scenarios.len(),"known_defects_registry":known,"results":[],"limits":LIMITS});
     let path = out.join("report.json");
     save(&path, &report)?;
-    for scenario in &scenarios {
-        let result = row(&scorer, scenario, &binary, &out, &known)?;
+    for scenario in scenarios {
+        let result = row(scorer, scenario, binary, out, known)?;
         println!("{}: {}", result["id"], result["outcome"]);
         rows.push(result);
         report["results"] = json!(rows);
@@ -454,7 +459,7 @@ pub(super) fn run(root: &Path, binary: &Path, out: &Path, suite: &str, subset: &
         .filter(|r| r["decision"] == "ERROR")
         .map(|r| json!({"id":r["id"],"reasons":r["reasons"],"stderr":r["stderr"]}))
         .collect::<Vec<_>>();
-    let unchanged = digest(&fs::read(&binary)?) == before;
+    let unchanged = digest(&fs::read(binary)?) == before;
     let pass = rows.len() == scenarios.len()
         && totals["FAIL"] == 0
         && totals["XPASS"] == 0
@@ -801,6 +806,82 @@ exit 0
             0
         );
         assert!(out.join("report.html").is_file());
+        Ok(())
+    }
+    #[cfg(unix)]
+    #[test]
+    fn subprocess_failure_waivers_and_stale_entries() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let scratch=Scratch::new()?;
+        let root=crate::root();
+        let scorer=Scorer::new(&root)?;
+        let scenarios=load(&root,&scorer,"main","smoke")?;
+        let stub=scratch.0.join("stub");
+        let mut script=String::from("#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo stub; exit 0; fi\ncase \"$2\" in\n");
+        for scenario in &scenarios {
+            let id=scenario["id"].as_str().ok_or("missing id")?;
+            let input=&scenario["input"];
+            let raw=STANDARD.decode(input["transaction"]["data"].as_str().ok_or("missing wire")?)?;
+            let hash=&input["message_sha256_independent"];
+            let verdict=json!({"schema_version":1,"kind":"security_verdict","decision":"UNKNOWN",
+                "network":input["network"],"message_sha256":hash,"transaction_sha256":digest(&raw),
+                "intent_status":"not_checked","simulation_status":"not_performed","coverage":[],"findings":[],"limitations":[]});
+            let out=json!({"verdict":verdict,"inspection":{"message_sha256":hash}});
+            script.push_str(&format!("*/{id}/*) printf '%s\\n' {}; exit 30;;\n",quote(&out.to_string())));
+        }
+        script.push_str("esac\nexit 1\n");
+        fs::write(&stub,script)?;
+        fs::set_permissions(&stub,fs::Permissions::from_mode(0o700))?;
+        let run_case=|name:&str,registry:&Value|->Result<(bool,Value)> {
+            let out=scratch.0.join(name);
+            fs::create_dir(&out)?;
+            let ok=run_selected(&root,&stub,&out,("main","smoke"),&scorer,&scenarios,registry).is_ok();
+            Ok((ok,read(&out.join("report.json"))?))
+        };
+        let (ok,report)=run_case("first",&json!({}))?;
+        assert!(!ok);
+        let rows=report["results"].as_array().ok_or("missing rows")?;
+        let failing=rows.iter().filter(|r|r["outcome"]=="FAIL").collect::<Vec<_>>();
+        assert!(!failing.is_empty());
+        let mut registry=json!({});
+        for row in &failing {
+            registry[row["id"].as_str().unwrap()]=json!({"defect":"X","failure_type":row["failure_type"]});
+        }
+        let (ok,report)=run_case("waived",&registry)?;
+        assert!(ok);
+        assert_eq!(report["totals"]["FAIL"],0);
+        assert_eq!(report["totals"]["XFAIL"],failing.len());
+        let passing=rows.iter().find(|r|r["outcome"]=="PASS").ok_or("missing passing control")?;
+        registry[passing["id"].as_str().unwrap()]=json!({"defect":"STALE"});
+        let (ok,report)=run_case("stale",&registry)?;
+        assert!(!ok);
+        assert_eq!(report["totals"]["XPASS"],1);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn malformed_inspection_subprocess_persists_failed_report() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let scratch=Scratch::new()?;
+        let root=crate::root();
+        let scorer=Scorer::new(&root)?;
+        let stub=scratch.0.join("stub");
+        fs::write(&stub,r#"#!/bin/sh
+if [ "$1" = "--version" ]; then echo stub; exit 0; fi
+printf '%s\n' '{"verdict":{"schema_version":1,"kind":"security_verdict","decision":"UNKNOWN","network":"devnet","message_sha256":null,"transaction_sha256":null,"intent_status":"not_checked","simulation_status":"not_performed","coverage":[],"findings":[],"limitations":[]},"inspection":[1]}'
+exit 30
+"#)?;
+        fs::set_permissions(&stub,fs::Permissions::from_mode(0o700))?;
+        let mut scenario=read(&root.join("testing/scenarios/G-001.json"))?;
+        scenario["input"]["intent"]=Value::Null;
+        let out=scratch.0.join("out");
+        fs::create_dir(&out)?;
+        assert!(run_selected(&root,&stub,&out,("main","smoke"),&scorer,&[scenario],&json!({})).is_err());
+        let report=read(&out.join("report.json"))?;
+        assert_eq!(report["totals"]["FAIL"],1);
+        assert_eq!(report["results"][0]["failure_type"],"public_schema_violation");
+        assert_eq!(report["acceptance"],"FAIL");
         Ok(())
     }
 }
