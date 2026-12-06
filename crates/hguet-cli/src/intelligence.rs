@@ -3,7 +3,9 @@
 //! No transport, filesystem, presentation or implicit network access. The
 //! session owns its parsed input and exposes only immutable inventory access.
 
-use crate::{asset_graph, authority, authority_graph, defi, evidence, flow, programs, report, unified};
+use crate::{
+    asset_graph, authority, authority_graph, defi, evidence, flow, programs, report, unified,
+};
 use hguet_core::{parse_transaction, ParsedTransaction};
 
 /// Reuse one parsed transaction and one decoded program inventory for multiple
