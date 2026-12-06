@@ -59,10 +59,7 @@ impl<'a> Pe<'a> {
         )?;
         let image_base = u64_at(optional, 24)?;
         let entries = usize::try_from(u32_at(optional, 108)?)?;
-        require(
-            (2..=16).contains(&entries),
-            "invalid data directory count",
-        )?;
+        require((2..=16).contains(&entries), "invalid data directory count")?;
         range(optional, 112, entries * 8)?;
         let mut directories = Vec::new();
         for i in 0..entries {

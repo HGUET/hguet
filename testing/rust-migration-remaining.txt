@@ -1,4 +1,2 @@
 scripts/build_release.py
-scripts/check_binary_dependencies.py
 scripts/package_candidate.py
-scripts/supply_chain.py

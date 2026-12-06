@@ -8,7 +8,6 @@ on:
       - '**/Cargo.lock'
       - 'rust-toolchain.toml'
       - 'deny.toml'
-      - 'scripts/supply_chain.py'
       - 'tools/validation/**'
       - '.github/workflows/supply-chain.yml'
   pull_request:
@@ -17,7 +16,6 @@ on:
       - '**/Cargo.lock'
       - 'rust-toolchain.toml'
       - 'deny.toml'
-      - 'scripts/supply_chain.py'
       - 'tools/validation/**'
       - '.github/workflows/supply-chain.yml'
   workflow_dispatch:
@@ -45,33 +43,11 @@ jobs:
           cargo install --locked --version 0.22.0 cargo-audit 2>&1 | tee "$RUNNER_TEMP/hguet-supply-bootstrap/audit-install.log"
           cargo install --locked --version 0.19.7 cargo-deny 2>&1 | tee "$RUNNER_TEMP/hguet-supply-bootstrap/deny-install.log"
           cargo install --locked --version 0.5.10 cargo-cyclonedx 2>&1 | tee "$RUNNER_TEMP/hguet-supply-bootstrap/cyclonedx-install.log"
-      - name: Run source-attributed supply chain checks
-        shell: bash
-        run: |
-          python3 scripts/supply_chain.py --out "$RUNNER_TEMP/hguet-supply-evidence" --db "$RUNNER_TEMP/hguet-rustsec"
-      - name: Native source-attributed supply-chain comparison
+      - name: Run native source-attributed supply chain checks
         shell: bash
         run: |
           cargo +1.100.0 test --locked --manifest-path tools/validation/Cargo.toml
-          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- supply-chain "$RUNNER_TEMP/native-supply-evidence" "$RUNNER_TEMP/native-rustsec"
-      - name: Hash native supply evidence
-        if: always()
-        shell: bash
-        run: |
-          evidence="$RUNNER_TEMP/native-supply-evidence"
-          mkdir -p "$evidence"
-          if [ ! -f "$evidence/status.json" ]; then
-            printf '%s\n' '{"status":"NOT_RUN"}' > "$evidence/status.json"
-          fi
-          cd "$evidence"
-          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
-      - name: Preserve native supply evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: native-supply-chain-evidence
-          path: ${{ runner.temp }}/native-supply-evidence/
-          if-no-files-found: warn
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- supply-chain "$RUNNER_TEMP/hguet-supply-evidence" "$RUNNER_TEMP/hguet-rustsec"
       - name: Preserve evidence and checksums even on failure
         if: always()
         shell: bash

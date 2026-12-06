@@ -8,7 +8,6 @@ on:
       - 'scripts/build_release.py'
       - 'scripts/package_candidate.py'
       - 'tools/validation/**'
-      - 'scripts/check_binary_dependencies.py'
       - 'scripts/linux_consumer_smoke.sh'
       - 'scripts/windows_consumer_smoke.ps1'
       - 'crates/hguet-cli/examples/dev_tools.rs'
@@ -21,7 +20,6 @@ on:
       - 'protocol/**'
       - 'rust-toolchain.toml'
       - 'deny.toml'
-      - 'scripts/supply_chain.py'
       - '.github/workflows/release-build.yml'
 permissions:
   contents: read
@@ -50,7 +48,7 @@ jobs:
           cargo install --locked --version 0.22.0 cargo-audit
           cargo install --locked --version 0.19.7 cargo-deny
           cargo install --locked --version 0.5.10 cargo-cyclonedx
-          python3 scripts/supply_chain.py --out "$RUNNER_TEMP/release-sbom" --db "$RUNNER_TEMP/release-rustsec"
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- supply-chain "$RUNNER_TEMP/release-sbom" "$RUNNER_TEMP/release-rustsec"
       - name: Validate official CycloneDX schema
         shell: bash
         run: |
@@ -108,8 +106,6 @@ jobs:
           rustc -Vv
           (cd "$RUNNER_TEMP/release-sbom" && sha256sum -c SHA256SUMS)
           python scripts/build_release.py --verify-reproducible --package-verified --out "$RUNNER_TEMP/release-build" 2>&1 | tee "$RUNNER_TEMP/repro.log"
-          if [ "$RUNNER_OS" = Windows ]; then python -m pip install "pefile==2024.8.26"; fi
-          python scripts/check_binary_dependencies.py --dist "$RUNNER_TEMP/release-build/dist" --target "${{ matrix.target }}"
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- binary-compatibility "$RUNNER_TEMP/release-build/dist" "${{ matrix.target }}"
           python scripts/package_candidate.py create --dist "$RUNNER_TEMP/release-build/dist" --sbom "$RUNNER_TEMP/release-sbom" --target "${{ matrix.target }}" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
