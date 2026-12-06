@@ -6,6 +6,7 @@ mod compatibility;
 mod contracts;
 mod crypto_graph;
 mod reports;
+mod reproducible;
 mod sbom;
 mod signing_guard;
 mod supply;
@@ -49,6 +50,10 @@ fn main() -> Result<()> {
             compatibility::run(Path::new(dist), target)
         }
         [cmd, dir] if cmd == "crypto-graph" => crypto_graph::run(Path::new(dir)),
+        [cmd, out] if cmd == "reproducible-build" => reproducible::run(&root(), Path::new(out)),
+        [cmd, legacy, native] if cmd == "reproducible-parity" => {
+            reproducible::parity(Path::new(legacy), Path::new(native))
+        }
         [cmd] if cmd == "contracts" => contracts::run(&root()),
         [cmd, report] if cmd == "authority-report" => {
             authority::run(&root(), Path::new(report))
@@ -65,6 +70,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation crypto-graph EVIDENCE | binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation reproducible-build OUT | reproducible-parity LEGACY_DIST NATIVE_DIST | crypto-graph EVIDENCE | binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

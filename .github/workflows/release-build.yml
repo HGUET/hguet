@@ -106,6 +106,8 @@ jobs:
           rustc -Vv
           (cd "$RUNNER_TEMP/release-sbom" && sha256sum -c SHA256SUMS)
           python scripts/build_release.py --verify-reproducible --package-verified --out "$RUNNER_TEMP/release-build" 2>&1 | tee "$RUNNER_TEMP/repro.log"
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- reproducible-build "$RUNNER_TEMP/native-release-build" 2>&1 | tee "$RUNNER_TEMP/native-repro.log"
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- reproducible-parity "$RUNNER_TEMP/release-build/dist" "$RUNNER_TEMP/native-release-build/dist"
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- binary-compatibility "$RUNNER_TEMP/release-build/dist" "${{ matrix.target }}"
           python scripts/package_candidate.py create --dist "$RUNNER_TEMP/release-build/dist" --sbom "$RUNNER_TEMP/release-sbom" --target "${{ matrix.target }}" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -117,13 +119,17 @@ jobs:
         if: always()
         with:
           name: repro-${{ matrix.target }}
-          path: ${{ runner.temp }}/repro.log
+          path: |
+            ${{ runner.temp }}/repro.log
+            ${{ runner.temp }}/native-repro.log
           if-no-files-found: warn
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()
         with:
           name: unverified-repro-diagnostics-${{ matrix.target }}
-          path: ${{ runner.temp }}/release-build/repro-failure/
+          path: |
+            ${{ runner.temp }}/release-build/repro-failure/
+            ${{ runner.temp }}/native-release-build/repro-failure/
           if-no-files-found: warn
   attest:
     needs: build
