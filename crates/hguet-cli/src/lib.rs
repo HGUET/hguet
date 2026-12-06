@@ -1,4 +1,5 @@
 //! Reusable transaction analysis with explicit trust and opt-in RPC.
+pub mod asset_graph;
 pub mod audit;
 pub mod authority;
 pub mod diff;

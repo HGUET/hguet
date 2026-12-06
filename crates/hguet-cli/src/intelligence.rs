@@ -3,7 +3,7 @@
 //! No transport, filesystem, presentation or implicit network access. The
 //! session owns its parsed input and exposes only immutable inventory access.
 
-use crate::{authority, evidence, flow, programs, report};
+use crate::{asset_graph, authority, evidence, flow, programs, report};
 use hguet_core::{parse_transaction, ParsedTransaction};
 
 /// Reuse one parsed transaction and one decoded program inventory for multiple
@@ -29,6 +29,11 @@ impl OfflineAnalysis {
     /// Build the opt-in evidence contract from the retained original wire.
     pub fn evidence(&self) -> Result<evidence::EvidenceReport, String> {
         evidence::build(&self.parsed, &self.inventory)
+    }
+
+    /// Build evidence-linked gross asset declarations; no RPC or netting.
+    pub fn asset_graph(&self) -> Result<asset_graph::AssetGraph, String> {
+        asset_graph::build(self.evidence()?, self.flow()?)
     }
 
     /// Build the standalone asset-flow report from the retained inventory.

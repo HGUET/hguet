@@ -1,6 +1,6 @@
 # Evidence Engine — design specification
 
-**Initial offline API implemented; qualification pending.** `OfflineAnalysis::evidence()` returns the separately versioned `hguet_offline_evidence` v1 report. It binds instruction IDs and data digests to message and transaction hashes, separates signature checks from decoded declarations, and exposes unsupported layouts and unresolved address gaps. Raw payloads are not embedded. Existing CLI contracts are unchanged. Provider provenance, temporal conflicts, complete asset and authority claims, and persisted replay are still proposed.
+**Initial offline API implemented; qualification pending.** `OfflineAnalysis::evidence()` returns the separately versioned `hguet_offline_evidence` v1 report. It binds instruction IDs and data digests to message and transaction hashes, separates signature checks from decoded declarations, and exposes unsupported layouts and unresolved address gaps. Raw payloads are not embedded. Existing CLI contracts are unchanged. The opt-in `OfflineAnalysis::asset_graph()` provides v1 gross asset declarations linked to instruction evidence, with message-index account nodes, supply endpoints and instruction-local unknown assets. It reuses the existing flow semantics and does not infer balances or add expected fees to debit. Provider provenance, temporal conflicts, authority graph, observed asset reconciliation and persisted replay remain proposed.
 
 The engine must answer what it reports, what supports each statement and what cannot be inferred. Evidence classes are not an ordinal trust score.
 
