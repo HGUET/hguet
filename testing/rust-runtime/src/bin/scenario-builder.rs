@@ -346,22 +346,45 @@ fn check_regression(root: &Path) -> Result<()> {
 
 fn write_corpus(out: &Path) -> Result<()> {
     fs::create_dir_all(out)?;
-    require(fs::read_dir(out)?.next().is_none(), "output directory must be empty")?;
-    let main = good()?.into_iter().chain(main_negative_cases::cases()?).collect::<Vec<_>>();
-    let regression = regression_fixed::cases()?.into_iter().chain(regression_matrix::cases()?).chain(regression_coverage::cases()?).collect::<Vec<_>>();
+    require(
+        fs::read_dir(out)?.next().is_none(),
+        "output directory must be empty",
+    )?;
+    let main = good()?
+        .into_iter()
+        .chain(main_negative_cases::cases()?)
+        .collect::<Vec<_>>();
+    let regression = regression_fixed::cases()?
+        .into_iter()
+        .chain(regression_matrix::cases()?)
+        .chain(regression_coverage::cases()?)
+        .collect::<Vec<_>>();
     let mut ids = std::collections::BTreeSet::new();
-    for (name, cases, count) in [("scenarios", main, 60), ("scenarios-regression", regression, 167)] {
+    for (name, cases, count) in [
+        ("scenarios", main, 60),
+        ("scenarios-regression", regression, 167),
+    ] {
         require(cases.len() == count, "wrong generated inventory")?;
         let directory = out.join("testing").join(name);
         fs::create_dir_all(&directory)?;
         for scenario in cases {
             let id = scenario["id"].as_str().ok_or("missing generated ID")?;
-            require(id.len() == 5 && matches!(id.as_bytes()[0], b'G' | b'B' | b'U') && id.as_bytes()[1] == b'-' && id.as_bytes()[2..].iter().all(u8::is_ascii_digit), "invalid generated ID")?;
+            require(
+                id.len() == 5
+                    && matches!(id.as_bytes()[0], b'G' | b'B' | b'U')
+                    && id.as_bytes()[1] == b'-'
+                    && id.as_bytes()[2..].iter().all(u8::is_ascii_digit),
+                "invalid generated ID",
+            )?;
             require(ids.insert(id.to_owned()), "duplicate generated ID")?;
             let mut bytes = serde_json::to_vec_pretty(&scenario)?;
             bytes.push(b'\n');
             use std::io::Write;
-            fs::OpenOptions::new().write(true).create_new(true).open(directory.join(format!("{id}.json")))?.write_all(&bytes)?;
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(directory.join(format!("{id}.json")))?
+                .write_all(&bytes)?;
         }
     }
     check_main(out)?;

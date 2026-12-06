@@ -82,12 +82,34 @@ fn finding(value: &Value, code: &str, summary: Option<&str>, present: bool) -> R
 
 pub(super) fn policy_files(policy: &Path, deny: &Path, no_rpc: &Path) -> Result<()> {
     let policy = read(policy)?;
-    fields(&policy, &[("/status", json!("valid")), ("/network", json!("devnet")), ("/network_access", json!(false))])?;
+    fields(
+        &policy,
+        &[
+            ("/status", json!("valid")),
+            ("/network", json!("devnet")),
+            ("/network_access", json!(false)),
+        ],
+    )?;
     let deny = read(deny)?;
-    fields(&deny, &[("/verdict/decision", json!("DENY")), ("/inspection/declared_system_transfer_lamports", json!("500"))])?;
+    fields(
+        &deny,
+        &[
+            ("/verdict/decision", json!("DENY")),
+            (
+                "/inspection/declared_system_transfer_lamports",
+                json!("500"),
+            ),
+        ],
+    )?;
     finding(&deny, "POLICY_SOL_TRANSFER_CAP", None, true)?;
     let no_rpc = read(no_rpc)?;
-    fields(&no_rpc, &[("/verdict/decision", json!("DENY")), ("/verdict/simulation_status", json!("not_performed"))])?;
+    fields(
+        &no_rpc,
+        &[
+            ("/verdict/decision", json!("DENY")),
+            ("/verdict/simulation_status", json!("not_performed")),
+        ],
+    )?;
     finding(&no_rpc, "POLICY_SOL_TRANSFER_CAP", None, true)?;
     println!("PASS: offline hard DENY and no external RPC disclosure");
     Ok(())
