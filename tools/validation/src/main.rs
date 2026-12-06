@@ -2,6 +2,8 @@
 mod authority;
 mod benchmark;
 mod benchmark_runner;
+mod candidate;
+mod candidate_zip;
 mod compatibility;
 mod contracts;
 mod crypto_graph;
@@ -54,6 +56,15 @@ fn main() -> Result<()> {
         [cmd, legacy, native] if cmd == "reproducible-parity" => {
             reproducible::parity(Path::new(legacy), Path::new(native))
         }
+        [cmd, dist, sbom, target, source, out] if cmd == "candidate-create" => {
+            candidate::create(&root(), Path::new(dist), Path::new(sbom), target, source, Path::new(out))
+        }
+        [cmd, package, out, source] if cmd == "candidate-extract" => {
+            candidate::extract(Path::new(package), Path::new(out), source)
+        }
+        [cmd, legacy, native] if cmd == "candidate-extract-parity" => {
+            candidate::compare_dirs(Path::new(legacy), Path::new(native))
+        }
         [cmd] if cmd == "contracts" => contracts::run(&root()),
         [cmd, report] if cmd == "authority-report" => {
             authority::run(&root(), Path::new(report))
@@ -70,6 +81,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation reproducible-build OUT | reproducible-parity LEGACY_DIST NATIVE_DIST | crypto-graph EVIDENCE | binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation candidate-create DIST SBOM TARGET SOURCE OUTPUT | candidate-extract PACKAGE OUT SOURCE | candidate-extract-parity LEGACY NATIVE | reproducible-build OUT | reproducible-parity LEGACY_DIST NATIVE_DIST | crypto-graph EVIDENCE | binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

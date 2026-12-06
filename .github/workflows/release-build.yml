@@ -109,7 +109,8 @@ jobs:
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- reproducible-build "$RUNNER_TEMP/native-release-build" 2>&1 | tee "$RUNNER_TEMP/native-repro.log"
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- reproducible-parity "$RUNNER_TEMP/release-build/dist" "$RUNNER_TEMP/native-release-build/dist"
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- binary-compatibility "$RUNNER_TEMP/release-build/dist" "${{ matrix.target }}"
-          python scripts/package_candidate.py create --dist "$RUNNER_TEMP/release-build/dist" --sbom "$RUNNER_TEMP/release-sbom" --target "${{ matrix.target }}" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip"
+          python scripts/package_candidate.py create --dist "$RUNNER_TEMP/release-build/dist" --sbom "$RUNNER_TEMP/release-sbom" --target "${{ matrix.target }}" --source "$GITHUB_SHA" --output "$RUNNER_TEMP/legacy-candidate/hguet.zip"
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- candidate-create "$RUNNER_TEMP/release-build/dist" "$RUNNER_TEMP/release-sbom" "${{ matrix.target }}" "$GITHUB_SHA" "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: candidate-${{ matrix.target }}
@@ -188,7 +189,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/distribution-verification"
           gh --version
           gh attestation verify "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-build.yml" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners --format json > "$RUNNER_TEMP/distribution-verification/attestation.json"
-          python scripts/package_candidate.py extract --package "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip" --out "$RUNNER_TEMP/installed" --source "$GITHUB_SHA"
+          python scripts/package_candidate.py extract --package "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip" --out "$RUNNER_TEMP/legacy-installed" --source "$GITHUB_SHA"
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- candidate-extract "$RUNNER_TEMP/candidate/hguet-${{ matrix.target }}-candidate.zip" "$RUNNER_TEMP/installed" "$GITHUB_SHA"
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- candidate-extract-parity "$RUNNER_TEMP/legacy-installed" "$RUNNER_TEMP/installed"
       - name: Offline smoke on fresh Linux runner
         if: runner.os == 'Linux'
         shell: bash

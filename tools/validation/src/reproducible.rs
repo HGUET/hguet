@@ -150,7 +150,11 @@ fn build(source: &Path, target: &Path, epoch: &str) -> Result<String> {
         for (path, dest) in maps.iter().take(3) {
             let flag = format!("-ffile-prefix-map={}={dest}", path.display());
             cflags.push(' ');
-            cflags.push_str(&format!("'{}'", flag.replace('\'', "'\\''")));
+            if flag.bytes().all(|b| b.is_ascii_alphanumeric() || b"_@%+=:,./-".contains(&b)) {
+                cflags.push_str(&flag);
+            } else {
+                cflags.push_str(&format!("'{}'", flag.replace('\'', "'\\''")));
+            }
         }
         cmd.env("CFLAGS", cflags);
     }
