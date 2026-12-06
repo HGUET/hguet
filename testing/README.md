@@ -28,7 +28,7 @@ cargo run --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenari
 cargo run --locked --manifest-path tools/validation/Cargo.toml -- benchmark-run target/debug/hguet /tmp/hguet-benchmark all all
 ```
 
-Use a fresh output directory. Generate a separate complete corpus with `scenario-builder --write-out EMPTY_DIRECTORY`. The legacy sources are retained temporarily pending cutover qualification; no benchmark workflow invokes them. Linux is the qualification target. The network-isolated runtime and validator commands are defined by dedicated workflows. Do not use real funds or public transaction submission. Read-only historical checks are separate.
+Use a fresh output directory. Generate a separate complete corpus with `scenario-builder --write-out EMPTY_DIRECTORY`. The benchmark is Rust-only; use the dedicated workflow for actual network-isolated execution. Linux is the qualification target; new source and workflow changes require their own passing checks. The network-isolated runtime and validator commands are defined by dedicated workflows. Do not use real funds or public transaction submission. Read-only historical checks are separate.
 
 [Native runtime](rust-runtime/README.md) · [Triage](TRIAGE.md) · [Local Agave](validator/README.md) · [Historical](history/README.md) · [Mainnet corpus](../docs/MAINNET_CORPUS.md) · [Rust-only](../docs/release/community-0.1.0/RUST_ONLY.md)
 

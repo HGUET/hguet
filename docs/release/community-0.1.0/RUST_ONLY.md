@@ -8,14 +8,14 @@ The [signer retirement](../../architecture/signer-scope.md) removed the standalo
 
 ## Current inventory
 
-The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) now lists 10 Python sources and one requirements file after standalone process and complete independent runtime driver retirement (43 Python sources at the review baseline). Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
+The committed [remaining inventory](../../../testing/rust-migration-remaining.txt) now lists four Python sources and no requirements files after independent runtime, historical/Agave and benchmark retirement (43 Python sources at the review baseline). Migration guard forbids growth and unrecorded deletion; strict no-python intentionally fails. No Python compatibility layer or embedded interpreter.
 
 ## Work packages
 
 1. Native foundation: dev_tools, seed materialization, version/boundary checks, catalogue, performance runner and local distribution checks exist in source. Preserve actual behavior, raw samples and watchdog/failure semantics.
 2. Independent runtime: functional migration complete. All 190 case groups passed locked build, Clippy and isolated execution; the Python runtime directory is removed. No retained Python SDK or Solders dependency. The strict native dependency audit remains an unresolved release gate.
 3. Historical/Agave: functional migration complete. Native public Devnet and all three real local Agave comparisons passed; both Python drivers and the Solders requirements are removed. Preserve fixed endpoint, independent signature checks and strict local isolation.
-4. Contracts/benchmark: separate native validation workspace is present; native scorer, report-contract binding and metrics core implemented; native runner, transport mocks and HTML report passed full 227-scenario parity; deterministic wire builder and all 60 original scenarios implemented, all 167 regression cases implemented (103 parameterized, 36 fixed, 28 coverage); full 227-scenario regeneration awaits CI confirmation; finish framework migration. Preserve property denominators and retained negative cases.
+4. Contracts/benchmark: functional migration complete. Full 227-scenario regeneration, independent real-CLI score/metrics parity and 32 native validation tests passed. Native phase, smoke/regression and full benchmark workflows replace legacy execution, drift, framework, mock and report summary commands; the six old Python modules and requirements file are removed. Qualify the current cutover source. Preserve property denominators and negative cases.
 5. Release tooling: migrate retained packaging, binary dependency and supply-chain scripts; preserve exact hashes, pinned local schemas, licensing, provenance and reproducibility.
 6. Qualify signer retirement: CLI and crate removed; benchmark report v3 and native contract checks replace the obsolete refusal subprocess. Confirm locked builds and current tests.
 7. Final acceptance: all retained callers switched, inventories reconciled, no Python/pip active, strict gate and locked independent suites pass.
