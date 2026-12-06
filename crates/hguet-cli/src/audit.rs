@@ -1,5 +1,5 @@
 //! Historical transaction report: signed bytes and provider metadata stay separate.
-use crate::{authority, flow, programs};
+use crate::{authority, flow, intelligence::OfflineAnalysis};
 use hguet_rpc::{history, JsonRpcTransport};
 use serde::Serialize;
 
@@ -24,10 +24,7 @@ pub struct AuditReport {
 // Decode the original message once; both views retain their standalone
 // evidence contracts and derive from the same bounded inventory.
 fn wire_views(bytes: &[u8]) -> Result<(flow::FlowReport, authority::AuthorityReport), String> {
-    let inventory = programs::inspect(bytes)?;
-    let wire = flow::from_program_report(inventory.clone())?;
-    let authority = authority::from_program_report(inventory);
-    Ok((wire, authority))
+    OfflineAnalysis::parse(bytes)?.into_views()
 }
 
 pub fn inspect<T: JsonRpcTransport>(

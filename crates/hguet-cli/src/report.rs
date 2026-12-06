@@ -1,6 +1,6 @@
 //! Combined offline dossier from one bounded program inventory.
-use crate::{authority, flow, programs};
-use hguet_core::{parse_transaction, TransactionSignatureStatus};
+use crate::{authority, flow, intelligence::OfflineAnalysis, programs};
+use hguet_core::{ParsedTransaction, TransactionSignatureStatus};
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -22,8 +22,13 @@ pub struct TransactionReport {
 }
 
 pub fn inspect(bytes: &[u8]) -> Result<TransactionReport, String> {
-    let parsed = parse_transaction(bytes)?;
-    let programs = programs::from_parsed(&parsed)?;
+    OfflineAnalysis::parse(bytes)?.into_report()
+}
+
+pub(crate) fn from_parts(
+    parsed: ParsedTransaction,
+    programs: programs::ProgramReport,
+) -> Result<TransactionReport, String> {
     let authority = authority::from_program_report(programs.clone());
     let wire = flow::from_program_report(programs)?;
     Ok(TransactionReport {

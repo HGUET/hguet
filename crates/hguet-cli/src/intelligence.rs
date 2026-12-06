@@ -1,0 +1,50 @@
+//! Typed, offline analysis session over one validated original-wire inventory.
+//!
+//! No transport, filesystem, presentation or implicit network access. The
+//! session owns its parsed input and exposes only immutable inventory access.
+
+use crate::{authority, flow, programs, report};
+use hguet_core::{parse_transaction, ParsedTransaction};
+
+/// Reuse one parsed transaction and one decoded program inventory for multiple
+/// analytical views. These views describe declarations, not execution.
+pub struct OfflineAnalysis {
+    parsed: ParsedTransaction,
+    inventory: programs::ProgramReport,
+}
+
+impl OfflineAnalysis {
+    /// Apply the existing bounded wire parser and program decoder.
+    pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        let parsed = parse_transaction(bytes)?;
+        let inventory = programs::from_parsed(&parsed)?;
+        Ok(Self { parsed, inventory })
+    }
+
+    /// Borrow the original-wire program inventory without decoding again.
+    pub fn programs(&self) -> &programs::ProgramReport {
+        &self.inventory
+    }
+
+    /// Build the standalone asset-flow report from the retained inventory.
+    pub fn flow(&self) -> Result<flow::FlowReport, String> {
+        flow::from_program_report(self.inventory.clone())
+    }
+
+    /// Build the standalone authority report from the retained inventory.
+    pub fn authority(&self) -> authority::AuthorityReport {
+        authority::from_program_report(self.inventory.clone())
+    }
+
+    /// Consume the session and build both standalone views without reparsing.
+    pub fn into_views(self) -> Result<(flow::FlowReport, authority::AuthorityReport), String> {
+        let wire = flow::from_program_report(self.inventory.clone())?;
+        let authority = authority::from_program_report(self.inventory);
+        Ok((wire, authority))
+    }
+
+    /// Consume the session and build the unchanged combined report contract.
+    pub fn into_report(self) -> Result<report::TransactionReport, String> {
+        report::from_parts(self.parsed, self.inventory)
+    }
+}

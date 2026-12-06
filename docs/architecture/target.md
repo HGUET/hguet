@@ -1,6 +1,6 @@
 # Target architecture — reusable intelligence
 
-**Design, not implemented.** Introduce a dedicated Rust library incrementally; preserve behavior of existing commands and versioned contracts during extraction. Do not rewrite the parser or duplicate semantic logic without a demonstrated defect.
+**Design, partially implemented in the existing library.** The offline session `hguet::intelligence::OfflineAnalysis` provides immutable access to one decoded inventory and typed flow, authority and combined reports. The CLI combined report and historical audit use this session. External integration tests exercise the public API; no new crate or dependencies yet. Introduce a dedicated Rust library incrementally; preserve behavior of existing commands and versioned contracts during extraction. Do not rewrite the parser or duplicate semantic logic without a demonstrated defect.
 
 ```text
 CLI / future Rust SDK consumers / future Professional Desktop
