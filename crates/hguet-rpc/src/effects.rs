@@ -39,6 +39,14 @@ pub struct TokenBalanceDelta {
     pub complete_pair: bool,
 }
 
+/// Program identities retained independently for each observed token balance row.
+#[derive(Debug, Serialize)]
+pub struct TokenProgramEvidence {
+    pub observation_index: usize,
+    pub before_program: Option<String>,
+    pub after_program: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct CpiObservation {
     pub captured: bool,
@@ -245,7 +253,16 @@ pub fn inspect_simulation_effects(
     parsed: &ParsedTransaction,
     lookup: Option<&LookupResolution>,
 ) -> Result<SimulationEffects, RpcError> {
+    inspect_effects_with_token_programs(body, parsed, lookup).map(|(effects, _)| effects)
+}
+
+pub(crate) fn inspect_effects_with_token_programs(
+    body: &serde_json::Map<String, Value>,
+    parsed: &ParsedTransaction,
+    lookup: Option<&LookupResolution>,
+) -> Result<(SimulationEffects, Vec<TokenProgramEvidence>), RpcError> {
     let keys = account_addresses(parsed, lookup)?;
+    let mut program_evidence = Vec::new();
     let mut observed = Vec::new();
     let mut missing = Vec::new();
     let mut warnings = Vec::new();
@@ -326,6 +343,11 @@ pub fn inspect_simulation_effects(
                 } else {
                     None
                 };
+                program_evidence.push(TokenProgramEvidence {
+                    observation_index: result.len(),
+                    before_program: pre.and_then(|row| row.program.clone()),
+                    after_program: post.and_then(|row| row.program.clone()),
+                });
                 result.push(TokenBalanceDelta {
                     account_index: index,
                     token_account: keys[index].clone(),
@@ -497,16 +519,19 @@ pub fn inspect_simulation_effects(
             "Simulation evidence is incomplete; absent metadata is not proof of zero change".into(),
         );
     }
-    Ok(SimulationEffects {
-        lamport_deltas: lamports,
-        token_deltas: tokens,
-        cpi,
-        simulated_fee_lamports: fee,
-        observed_fields: observed,
-        missing_fields: missing,
-        warnings,
-        security_coverage: "partial_untrusted_rpc".into(),
-    })
+    Ok((
+        SimulationEffects {
+            lamport_deltas: lamports,
+            token_deltas: tokens,
+            cpi,
+            simulated_fee_lamports: fee,
+            observed_fields: observed,
+            missing_fields: missing,
+            warnings,
+            security_coverage: "partial_untrusted_rpc".into(),
+        },
+        program_evidence,
+    ))
 }
 
 #[cfg(test)]

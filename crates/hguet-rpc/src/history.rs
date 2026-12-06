@@ -110,6 +110,14 @@ fn decode(
     result: Value,
     expected_signature: &[u8],
 ) -> Result<Option<HistoricalTransaction>, RpcError> {
+    decode_with_token_programs(result, expected_signature)
+        .map(|value| value.map(|(transaction, _)| transaction))
+}
+
+fn decode_with_token_programs(
+    result: Value,
+    expected_signature: &[u8],
+) -> Result<Option<(HistoricalTransaction, Vec<super::TokenProgramEvidence>)>, RpcError> {
     if result.is_null() {
         return Ok(None);
     }
@@ -157,6 +165,7 @@ fn decode(
     if wire.get(first..first + 64) != Some(expected_signature) {
         return Err(RpcError::InvalidResponse);
     }
+    let mut token_programs = Vec::new();
     let mut evidence = HistoricalEvidence {
         slot,
         block_time,
@@ -190,11 +199,12 @@ fn decode(
                 evidence.effects_status = "HISTORICAL_LOOKUPS_UNAVAILABLE";
             } else {
                 // Reuse the bounded metadata decoder, not the simulation transport.
-                let decoded = effects::inspect_simulation_effects(
+                let (decoded, programs) = effects::inspect_effects_with_token_programs(
                     meta,
                     &parsed,
                     evidence.historical_loaded_addresses.as_ref(),
                 )?;
+                token_programs = programs;
                 let rename_fee = |items: Vec<String>| {
                     items
                         .into_iter()
@@ -218,7 +228,7 @@ fn decode(
             }
         }
     }
-    Ok(Some(HistoricalTransaction { wire, evidence }))
+    Ok(Some((HistoricalTransaction { wire, evidence }, token_programs)))
 }
 
 /// Decode a captured getTransaction result as untrusted evidence. This verifies
@@ -231,6 +241,15 @@ pub fn decode_untrusted_result(
 ) -> Result<Option<HistoricalTransaction>, RpcError> {
     let expected = validate_signature(signature)?;
     decode(result, &expected)
+}
+
+/// Replay with the original pre/post token program identities retained.
+pub fn decode_untrusted_result_with_token_programs(
+    result: Value,
+    signature: &str,
+) -> Result<Option<(HistoricalTransaction, Vec<super::TokenProgramEvidence>)>, RpcError> {
+    let expected = validate_signature(signature)?;
+    decode_with_token_programs(result, &expected)
 }
 
 /// Exactly two read-only RPC methods: cluster identity and historical transaction.

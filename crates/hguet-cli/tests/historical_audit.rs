@@ -339,7 +339,9 @@ fn historical_reconciliation_separates_declared_amount_and_reported_fee() {
     );
     assert_eq!(destination.declared_net_lamports, "500");
     assert_eq!(
-        destination.difference_after_reported_fee_lamports.as_deref(),
+        destination
+            .difference_after_reported_fee_lamports
+            .as_deref(),
         Some("0")
     );
     for row in &report.native_comparisons {
@@ -369,7 +371,9 @@ fn failed_history_and_missing_rows_do_not_create_remainders() {
     assert!(report.native_comparisons[0]
         .difference_after_reported_fee_lamports
         .is_none());
-    assert!(report.native_comparisons[1].observed_delta_lamports.is_none());
+    assert!(report.native_comparisons[1]
+        .observed_delta_lamports
+        .is_none());
     assert!(report.native_comparisons[1].observation_index.is_none());
 }
 
@@ -392,4 +396,76 @@ fn historical_reconciliation_keeps_lookup_identity_unresolved() {
     assert!(report.native_comparisons[0]
         .difference_after_reported_fee_lamports
         .is_none());
+}
+
+fn signed_token_wire(program: &str) -> (String, Vec<u8>, String) {
+    let signer = SigningKey::from_bytes(&[7; 32]);
+    let program = bs58::decode(program).into_vec().unwrap();
+    let mut message = vec![1, 0, 2, 5];
+    message.extend(signer.verifying_key().to_bytes());
+    message.extend([8; 32]);
+    message.extend([6; 32]);
+    message.extend([5; 32]);
+    message.extend(program);
+    message.extend([9; 32]);
+    message.extend([1, 4, 4, 1, 3, 2, 0, 10, 12]);
+    message.extend(1234u64.to_le_bytes());
+    message.push(6);
+    let signature = signer.sign(&message).to_bytes();
+    let mut wire = vec![1];
+    wire.extend(signature);
+    wire.extend(message);
+    (
+        bs58::encode(signature).into_string(),
+        wire,
+        bs58::encode([5; 32]).into_string(),
+    )
+}
+
+#[test]
+fn token_reconciliation_requires_both_program_identities() {
+    for program in [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    ] {
+        let (signature, wire, mint) = signed_token_wire(program);
+        let row = |index: usize, amount: &str| {
+            json!({"accountIndex":index,"mint":mint,"programId":program,
+                   "uiTokenAmount":{"amount":amount,"decimals":6}})
+        };
+        let meta = json!({"err":null,
+            "preTokenBalances":[row(1,"2000"),row(2,"0")],
+            "postTokenBalances":[row(1,"766"),row(2,"1234")]});
+        let replay = |meta: Value| {
+            hguet::reconciliation::replay(&signature, response(&wire, json!("legacy"), meta))
+                .unwrap()
+                .unwrap()
+        };
+        let report = replay(meta.clone());
+        assert_eq!(report.token_comparisons.len(), 2);
+        for item in &report.token_comparisons {
+            assert_eq!(item.status, "MATCHED_IDENTITY");
+            assert_eq!(item.difference_raw.as_deref(), Some("0"));
+            assert_eq!(item.token_program, program);
+        }
+        let mut absent = meta.clone();
+        absent["postTokenBalances"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("programId");
+        let report = replay(absent);
+        assert_eq!(report.token_comparisons[0].status, "PROGRAM_IDENTITY_MISSING");
+        assert!(report.token_comparisons[0].difference_raw.is_none());
+        let mut conflict = meta.clone();
+        conflict["postTokenBalances"][0]["programId"] =
+            json!(bs58::encode([9; 32]).into_string());
+        let report = replay(conflict);
+        assert_eq!(report.token_comparisons[0].status, "PROGRAM_IDENTITY_MISMATCH");
+        assert!(report.token_comparisons[0].observed_delta_raw.is_none());
+        let mut failed = meta;
+        failed["err"] = json!({"InstructionError":[0,1]});
+        let report = replay(failed);
+        assert!(report.token_comparisons[0].difference_raw.is_none());
+        assert!(!report.execution_proven);
+    }
 }

@@ -3,9 +3,13 @@ use crate::{
     asset_graph::{AssetIdentity, GraphEndpoint},
     evidence::InstructionId,
     intelligence::OfflineAnalysis,
+    token_reconciliation::{self, TokenComparison},
     unified::UnifiedReport,
 };
-use hguet_rpc::history::{self, HistoricalEvidence};
+use hguet_rpc::{
+    history::{self, HistoricalEvidence},
+    TokenProgramEvidence,
+};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -34,6 +38,9 @@ pub struct HistoricalReconciliation {
     pub historical: HistoricalEvidence,
     pub native_comparisons: Vec<NativeComparison>,
     pub unresolved_native_instructions: Vec<InstructionId>,
+    pub token_program_evidence: Vec<TokenProgramEvidence>,
+    pub token_comparisons: Vec<TokenComparison>,
+    pub unresolved_token_instructions: Vec<InstructionId>,
     pub execution_proven: bool,
     pub signing_authorization: &'static str,
     pub limitations: Vec<&'static str>,
@@ -48,12 +55,10 @@ struct Declared {
 
 /// Replay an explicitly supplied getTransaction result. No network or provider
 /// authenticity claim. The decoder verifies the requested first signature.
-pub fn replay(
-    signature: &str,
-    result: Value,
-) -> Result<Option<HistoricalReconciliation>, String> {
-    let Some(transaction) = history::decode_untrusted_result(result, signature)
-        .map_err(|error| error.code().to_owned())?
+pub fn replay(signature: &str, result: Value) -> Result<Option<HistoricalReconciliation>, String> {
+    let Some((transaction, token_program_evidence)) =
+        history::decode_untrusted_result_with_token_programs(result, signature)
+            .map_err(|error| error.code().to_owned())?
     else {
         return Ok(None);
     };
@@ -79,7 +84,12 @@ pub fn replay(
                 unresolved = true;
                 continue;
             };
-            if wire.evidence.static_account_keys.get(*message_index).is_none() {
+            if wire
+                .evidence
+                .static_account_keys
+                .get(*message_index)
+                .is_none()
+            {
                 unresolved = true;
                 continue;
             }
@@ -111,9 +121,9 @@ pub fn replay(
     for (message_index, entry) in declared {
         let address = &wire.evidence.static_account_keys[message_index];
         let observation = observations.and_then(|rows| {
-            rows.iter().enumerate().find(|(_, row)| {
-                row.account_index == message_index && &row.address == address
-            })
+            rows.iter()
+                .enumerate()
+                .find(|(_, row)| row.account_index == message_index && &row.address == address)
         });
         let delta = observation
             .map(|(_, row)| row.delta_lamports.parse::<i128>())
@@ -140,8 +150,10 @@ pub fn replay(
             difference_after_reported_fee_lamports: difference.map(|amount| amount.to_string()),
         });
     }
+    let (token_comparisons, unresolved_token_instructions) =
+        token_reconciliation::compare(&wire, &historical, &token_program_evidence)?;
     Ok(Some(HistoricalReconciliation {
-        schema_version: 1,
+        schema_version: 2,
         kind: "hguet_historical_asset_reconciliation",
         source: "untrusted_captured_get_transaction",
         signature: signature.to_owned(),
@@ -149,15 +161,18 @@ pub fn replay(
         historical,
         native_comparisons,
         unresolved_native_instructions,
+        token_program_evidence,
+        token_comparisons,
+        unresolved_token_instructions,
         execution_proven: false,
         signing_authorization: "NOT_AUTHORIZED",
         limitations: vec![
             "Signed wire identity does not authenticate historical metadata or prove inclusion.",
-            "Only statically resolved SOL declaration endpoints are compared; all observations remain separate.",
+            "Only statically resolved declaration endpoints are compared; all observations remain separate.",
             "Observation indices refer to historical.effects.lamport_deltas; absent rows are not zero-filled.",
             "The remainder adds back the reported fee only for the fee payer; it is not attribution.",
             "Failed or unknown reported execution suppresses arithmetic remainders.",
-            "Token rows lack retained program identity; no numerical token reconciliation is attempted.",
+            "Token arithmetic requires paired program, account, mint and declared decimals identity. Expected token fees are not subtracted or attributed.",
             "CPI, rent and opaque effects may contribute to the difference; no safety conclusion follows.",
         ],
     }))

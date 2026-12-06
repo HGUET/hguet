@@ -15,6 +15,7 @@ pub mod programs;
 pub mod reconciliation;
 pub mod report;
 pub mod report_v2;
+pub mod token_reconciliation;
 pub mod unified;
 
 /// Analyze once and retain typed original-wire declarations in report v2.

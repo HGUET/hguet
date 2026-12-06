@@ -46,7 +46,9 @@ pub use direct_token::{
     DirectTokenInstruction, OpaqueDirectTokenInstruction, StaticTokenDeclaration,
 };
 pub use effect_graph::{EffectEdge, EffectGraph, EffectNode, GraphSourceSlot};
-pub use effects::{CpiObservation, NativeBalanceDelta, SimulationEffects, TokenBalanceDelta};
+pub use effects::{
+    CpiObservation, NativeBalanceDelta, SimulationEffects, TokenBalanceDelta, TokenProgramEvidence,
+};
 pub use extension_semantics::Token2022ExtensionObservation;
 pub use mint_rpc::{MintAccountObservation, MintRpcSnapshot};
 pub use mint_state::{
