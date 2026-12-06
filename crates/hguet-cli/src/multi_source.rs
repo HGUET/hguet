@@ -171,8 +171,7 @@ fn pair(left: usize, right: usize, sources: &[SourceEvidence]) -> Result<SourceP
     let mut comparisons = Vec::new();
     let scope = match (&a.historical, &b.historical) {
         (Some(l), Some(r)) => {
-            if a.transaction_sha256 != b.transaction_sha256
-                || a.message_sha256 != b.message_sha256
+            if a.transaction_sha256 != b.transaction_sha256 || a.message_sha256 != b.message_sha256
             {
                 PairScope::DifferentWireIdentity
             } else if l.slot != r.slot {
