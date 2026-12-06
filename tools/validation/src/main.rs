@@ -32,6 +32,10 @@ fn main() -> Result<()> {
             benchmark::score_file(&root(), Path::new(scenario), Path::new(run))
         }
         [cmd, rows] if cmd == "benchmark-metrics" => benchmark::metrics_file(Path::new(rows)),
+        [cmd, report] if cmd == "benchmark-summary" => benchmark_runner::summary(Path::new(report)),
+        [cmd, policy, deny, no_rpc] if cmd == "policy-smoke" => {
+            reports::policy_files(Path::new(policy), Path::new(deny), Path::new(no_rpc))
+        }
         [cmd, binary, out, suite, subset] if cmd == "benchmark-run" => {
             benchmark_runner::run(&root(), Path::new(binary), Path::new(out), suite, subset)
         }
@@ -54,6 +58,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation benchmark-run BINARY OUT SUITE SUBSET | benchmark-parity LEGACY NATIVE | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation benchmark-run BINARY OUT SUITE SUBSET | benchmark-parity LEGACY NATIVE | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

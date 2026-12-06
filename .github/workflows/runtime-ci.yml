@@ -22,18 +22,12 @@ jobs:
           echo "RUSTUP_HOME=$RUNNER_TEMP/hguet-rustup" >> "$GITHUB_ENV"
           echo "CARGO_HOME=$RUNNER_TEMP/hguet-cargo" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Install exact Rust toolchain in isolated home
         shell: bash
         working-directory: ${{ runner.temp }}
         run: |
           rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy 2>&1 | tee "$HGUET_EVIDENCE/rustup.log"
           rustc +1.100.0 -Vv >> "$HGUET_EVIDENCE/environment.txt"
-      - name: Install remaining benchmark dependencies
-        shell: bash
-        run: python -m pip install -r testing/requirements.txt 2>&1 | tee "$HGUET_EVIDENCE/pip.log"
       - name: Build locked read-only CLI
         id: build
         shell: bash
@@ -42,22 +36,12 @@ jobs:
         run: |
           git rev-parse HEAD >> "$HGUET_EVIDENCE/source.txt"
           git status --porcelain >> "$HGUET_EVIDENCE/source.txt"
-          python --version >> "$HGUET_EVIDENCE/environment.txt"
-          python -m pip freeze >> "$HGUET_EVIDENCE/environment.txt"
           sha256sum target/debug/hguet > "$HGUET_EVIDENCE/cli.sha256"
       - name: Verify Phase 1 local acceptance contracts
         shell: bash
         run: |
           cargo +1.100.0 build --locked -p hguet --example dev_tools
           target/debug/examples/dev_tools phase-checks target/debug/hguet "$HGUET_EVIDENCE"
-      - name: Compare native benchmark with existing full corpus
-        shell: bash
-        run: |
-          cargo +1.100.0 build --locked --manifest-path tools/validation/Cargo.toml
-          validator="$PWD/tools/validation/target/debug/hguet-validation"
-          sudo unshare --net -- bash -c 'ip link set lo up; exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' _ "$(id -u)" "$(id -g)" \
-            "$validator" benchmark-run "$PWD/target/debug/hguet" "$HGUET_EVIDENCE/native-benchmark" all all
-          "$validator" benchmark-parity "$HGUET_EVIDENCE/benchmark/report.json" "$HGUET_EVIDENCE/native-benchmark/report.json" | tee "$HGUET_EVIDENCE/benchmark-parity.log"
       - name: Hash evidence
         if: always()
         shell: bash

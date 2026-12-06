@@ -11,39 +11,32 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: 1.100.0   # must match rust-toolchain.toml
-      - name: Build the real CLI
-        run: cargo build -p hguet --locked
-      - name: Install benchmark validators
-        run: python -m pip install -r testing/requirements.txt
-      - name: Framework self-tests and scenario drift check
+          toolchain: 1.100.0
+      - name: Build locked native tools and real CLI
         run: |
-          python testing/tools/build_scenarios.py --check
-          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- workflows
-          python -m unittest discover -s testing/tests
-      - name: Run the 60 original scenarios and the regression pairs against the real CLI
-        run: python testing/runner/run_benchmark.py --hguet target/debug/hguet --suite all --out testing/reports/full
+          cargo build --locked -p hguet
+          cargo build --locked --manifest-path tools/validation/Cargo.toml
+          cargo build --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder
+      - name: Framework tests and full scenario drift check
+        run: |
+          cargo test --locked --manifest-path tools/validation/Cargo.toml
+          cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder
+          testing/rust-runtime/target/debug/scenario-builder --check
+          tools/validation/target/debug/hguet-validation workflows
+      - name: Run 227 scenarios against the real CLI in a loopback-only namespace
+        shell: bash
+        run: |
+          sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' _ "$(id -u)" "$(id -g)" \
+            "$PWD/tools/validation/target/debug/hguet-validation" benchmark-run "$PWD/target/debug/hguet" "$RUNNER_TEMP/benchmark-full" all all
       - name: Publish summary
         if: always()
         run: |
-          python - <<'PY'
-          import json, os
-          path = "testing/reports/full/report.json"
-          if os.path.exists(path):
-              r = json.load(open(path)); m = r["metrics"]["summary"]
-              lines = ["### HGUET security benchmark (commit %s)" % r["meta"]["commit"][:10],
-                       "PASS %(PASS)d / FAIL %(FAIL)d / XFAIL %(XFAIL)d / XPASS %(XPASS)d" % r["totals"], ""]
-              for k in ("false_block_rate", "bad_denied", "bad_not_denied_but_blocked_only", "bad_allowed_UNSAFE",
-                        "unknown_kept_unknown", "unknown_overclaimed_as_deny", "good_left_unknown",
-                        "signing_blocked_all_scenarios"):
-                  lines.append("- %s: %d/%d" % (k, m[k]["num"], m[k]["den"]))
-              open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("\n".join(lines) + "\n")
-          PY
+          if test -f "$RUNNER_TEMP/benchmark-full/report.json"; then
+            tools/validation/target/debug/hguet-validation benchmark-summary "$RUNNER_TEMP/benchmark-full/report.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: benchmark-full-report
-          path: |
-            testing/reports/full/report.json
-            testing/reports/full/report.html
+          path: ${{ runner.temp }}/benchmark-full/
           if-no-files-found: error

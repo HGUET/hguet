@@ -21,16 +21,14 @@ cargo test --locked --manifest-path tools/validation/Cargo.toml
 cargo build --locked -p hguet
 ```
 
-Runtime is Rust-only. The remaining benchmark migration still requires the legacy commands:
+The benchmark now uses the native generator and runner:
 
 ```sh
-python -m pip install -r testing/requirements.txt
-python testing/tools/build_scenarios.py --check
-python -m unittest discover -s testing/tests
-python testing/runner/run_benchmark.py --hguet target/debug/hguet --suite all
+cargo run --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder -- --check
+cargo run --locked --manifest-path tools/validation/Cargo.toml -- benchmark-run target/debug/hguet /tmp/hguet-benchmark all all
 ```
 
-Temporary existing commands, not a recommendation to add Python. Use actual .exe on Windows. The network-isolated runtime and validator commands are defined by dedicated workflows. Do not use real funds or public transaction submission. Read-only historical checks are separate.
+Use a fresh output directory. Generate a separate complete corpus with `scenario-builder --write-out EMPTY_DIRECTORY`. The legacy sources are retained temporarily pending cutover qualification; no benchmark workflow invokes them. Linux is the qualification target. The network-isolated runtime and validator commands are defined by dedicated workflows. Do not use real funds or public transaction submission. Read-only historical checks are separate.
 
 [Native runtime](rust-runtime/README.md) · [Triage](TRIAGE.md) · [Local Agave](validator/README.md) · [Historical](history/README.md) · [Mainnet corpus](../docs/MAINNET_CORPUS.md) · [Rust-only](../docs/release/community-0.1.0/RUST_ONLY.md)
 

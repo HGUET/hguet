@@ -491,6 +491,32 @@ fn run_selected(
     require(pass, "native benchmark failed")
 }
 
+pub(super) fn summary(path: &Path) -> Result<()> {
+    let report = read(path)?;
+    let commit = report["meta"]["commit"].as_str().ok_or("missing commit")?;
+    require(commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()), "invalid commit")?;
+    println!("### HGUET security benchmark (commit {})", &commit[..10]);
+    let acceptance = report["acceptance"].as_str().ok_or("missing acceptance")?;
+    require(matches!(acceptance, "PASS" | "FAIL" | "INCOMPLETE"), "unknown acceptance")?;
+    println!("Acceptance: {acceptance}");
+    if acceptance == "INCOMPLETE" {
+        return Ok(());
+    }
+    for outcome in OUTCOMES {
+        let count = report["totals"][outcome].as_u64().ok_or("missing outcome count")?;
+        println!("- {outcome}: {count}");
+    }
+    for key in ["false_block_rate","bad_denied","bad_not_denied_but_blocked_only","bad_allowed_UNSAFE",
+        "unknown_kept_unknown","unknown_overclaimed_as_deny","good_left_unknown","signing_blocked_all_scenarios"] {
+        let ratio = &report["metrics"]["summary"][key];
+        let num = ratio["num"].as_u64().ok_or("missing metric numerator")?;
+        let den = ratio["den"].as_u64().ok_or("missing metric denominator")?;
+        require(num <= den, "invalid ratio")?;
+        println!("- {key}: {num}/{den}");
+    }
+    Ok(())
+}
+
 // Compare the entire score and property contract, not variable time, temp paths,
 // ephemeral mock ports, error prose or serialization-specific scenario hashes.
 fn equal(a: &Value, b: &Value) -> bool {

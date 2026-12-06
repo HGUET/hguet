@@ -31,7 +31,6 @@ jobs:
         run: cargo run --locked -p hguet --example dev_tools -- local-only target/debug/hguet
       - name: Validate public schema and illustrative fixtures
         run: |
-          python -m pip install -r testing/requirements.txt
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- contracts
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- workflows
           cargo run --locked -p hguet --example dev_tools -- catalogue
@@ -39,13 +38,6 @@ jobs:
       - name: Verify restrictive offline local policy and hard DENY
         run: |
           cargo run -p hguet -- policy validate tests/fixtures/policy-devnet-deny.toml --json > /tmp/policy-valid.json
-          python - <<'PY'
-          import json
-          with open('/tmp/policy-valid.json',encoding='utf-8') as f:
-              value=json.load(f)
-          assert value['status']=='valid' and value['network']=='devnet'
-          assert value['network_access'] is False
-          PY
           # A local hard DENY must happen even before an untrusted signed intent
           # can provide an authorization. Intentionally no real intent file here.
           set +e
@@ -53,15 +45,6 @@ jobs:
           status=$?
           set -e
           test "$status" -eq 20
-          python - <<'PY'
-          import json
-          with open('/tmp/policy-deny.json',encoding='utf-8') as f:
-              report=json.load(f)
-          assert report['verdict']['decision']=='DENY'
-          assert any(x['code']=='POLICY_SOL_TRANSFER_CAP' for x in report['verdict']['findings'])
-          assert report['inspection']['declared_system_transfer_lamports']=='500'
-          print('PASS: offline policy hard DENY, independent of unsigned intent')
-          PY
           # Explicit RPC configured, but hard policy DENY must short-circuit
           # without contacting the unresolvable provider.
           set +e
@@ -73,15 +56,7 @@ jobs:
           status=$?
           set -e
           test "$status" -eq 20
-          python - <<'PY'
-          import json
-          with open('/tmp/hguet-no-rpc.json',encoding='utf-8') as f:
-              value=json.load(f)
-          assert value['verdict']['decision']=='DENY'
-          assert value['verdict']['simulation_status']=='not_performed'
-          assert any(x['code']=='POLICY_SOL_TRANSFER_CAP' for x in value['verdict']['findings'])
-          print('PASS: known hard DENY is resolved before external RPC disclosure')
-          PY
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- policy-smoke /tmp/policy-valid.json /tmp/policy-deny.json /tmp/hguet-no-rpc.json
       - name: RPC opt-in admission rejects plain HTTP before any network I/O
         run: |
           set +e
@@ -141,21 +116,27 @@ jobs:
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- cli-smoke /tmp/hguet-inspect.json /tmp/hguet-v1.json \
             /tmp/hguet-direct-token.json /tmp/hguet-mint-cap-equal.json /tmp/hguet-mint-cap-over.json \
             /tmp/hguet-source-cap-equal.json /tmp/hguet-source-cap-over.json
-      - name: Security benchmark smoke set (real CLI, 13 deterministic scenarios)
+      - name: Native benchmark framework, smoke and regression
+        shell: bash
         run: |
-          python testing/tools/build_scenarios.py --check
-          python -m unittest discover -s testing/tests
-          python testing/runner/run_benchmark.py --hguet target/debug/hguet --subset smoke --out testing/reports/ci-smoke
-          # paired regression cases for the fixed semantics (DENY = proven violation, UNKNOWN = missing coverage)
-          python testing/runner/run_benchmark.py --hguet target/debug/hguet --suite regression --out testing/reports/ci-regression
+          cargo test --locked --manifest-path tools/validation/Cargo.toml
+          cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder
+          cargo run --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder -- --check
+          cargo build --locked --manifest-path tools/validation/Cargo.toml
+          for suite in main regression; do
+            subset=all
+            if test "$suite" = main; then subset=smoke; fi
+            sudo unshare --net -- bash -c 'ip link set lo up && exec setpriv --reuid "$1" --regid "$2" --init-groups "${@:3}"' _ "$(id -u)" "$(id -g)" \
+              "$PWD/tools/validation/target/debug/hguet-validation" benchmark-run "$PWD/target/debug/hguet" "$RUNNER_TEMP/benchmark-$suite" "$suite" "$subset"
+          done
       - name: Upload benchmark smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-smoke-${{ matrix.os }}
           path: |
-            testing/reports/ci-smoke/report.*
-            testing/reports/ci-regression/report.*
+            ${{ runner.temp }}/benchmark-main/
+            ${{ runner.temp }}/benchmark-regression/
           if-no-files-found: warn
       - name: Verify no-signing source tripwire
         run: cargo run --locked --manifest-path tools/validation/Cargo.toml -- no-signing

@@ -105,8 +105,10 @@ pub(super) fn run(root: &Path, binary: &Path, evidence: &Path) -> Result<()> {
     let tool = executable.to_str().ok_or("non-UTF8 harness path")?;
     let benchmark_dir = evidence.join("benchmark");
     let benchmark_arg = benchmark_dir.to_str().ok_or("non-UTF8 evidence path")?;
-    // The remaining legacy checks are a temporary bridge. Every caller is
-    // replaced individually as its native counterpart is accepted.
+    let validator = root.join("tools/validation/target/debug/hguet-validation");
+    let validator_arg = validator.to_str().ok_or("non-UTF8 validator path")?;
+    // Build before entering the isolated namespace; only actual benchmark execution
+    // runs with loopback enabled and no external network.
     let commands = vec![
         (
             "format",
@@ -178,32 +180,25 @@ pub(super) fn run(root: &Path, binary: &Path, evidence: &Path) -> Result<()> {
         ("catalogue", args(&[tool, "catalogue"])),
         (
             "scenario-drift",
-            args(&["python", "testing/tools/build_scenarios.py", "--check"]),
+            args(&["cargo", "+1.100.0", "run", "--locked", "--manifest-path", "testing/rust-runtime/Cargo.toml", "--bin", "scenario-builder", "--", "--check"]),
+        ),
+        (
+            "fixture-builder-controls",
+            args(&["cargo", "+1.100.0", "test", "--locked", "--manifest-path", "testing/rust-runtime/Cargo.toml", "--bin", "scenario-builder"]),
         ),
         (
             "framework",
-            args(&[
-                "python",
-                "-m",
-                "unittest",
-                "discover",
-                "-s",
-                "testing/tests",
-                "-v",
-            ]),
+            args(&["cargo", "+1.100.0", "test", "--locked", "--manifest-path", "tools/validation/Cargo.toml"]),
+        ),
+        (
+            "benchmark-build",
+            args(&["cargo", "+1.100.0", "build", "--locked", "--manifest-path", "tools/validation/Cargo.toml", "--target-dir", "tools/validation/target"]),
         ),
         (
             "benchmark",
-            args(&[
-                "python",
-                "testing/runner/run_benchmark.py",
-                "--hguet",
-                binary_arg,
-                "--suite",
-                "all",
-                "--out",
-                benchmark_arg,
-            ]),
+            args(&["sudo", "-n", "unshare", "--net", "--", "bash", "-c",
+                "ip link set lo up && exec setpriv --reuid \"$SUDO_UID\" --regid \"$SUDO_GID\" --init-groups \"$@\"", "_",
+                validator_arg, "benchmark-run", binary_arg, benchmark_arg, "all", "all"]),
         ),
         (
             "demo-json",

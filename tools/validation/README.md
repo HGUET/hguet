@@ -28,3 +28,5 @@ The authority-report command uses locally resolved authority and programs Draft 
 Additional native framework regression tests enforce original corpus counts, smoke diversity, wire/encoding/network coverage, finding families, input materialization, malformed report and exit-code handling, public status/schema drift, complete property denominators and a real always-ALLOW stub subprocess. Python framework retirement remains conditional on CI and the remaining waiver/failed-report tests.
 
 Final framework controls add real subprocess XFAIL/XPASS and malformed-report cases, plus confusion-matrix denominator checks. The independent SDK fixture builder also retains the original RFC 8032 reference vector. These tests must pass before retiring the legacy benchmark.
+
+Phase acceptance, manual full benchmark and smoke/regression workflows now invoke native tools. `benchmark-summary REPORT` replaces the embedded Python summary and `policy-smoke VALID DENY NO_RPC` replaces its remaining inline policy assertions. The legacy files remain only until the cutover passes. No new dependencies.
