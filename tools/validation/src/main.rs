@@ -2,8 +2,8 @@
 mod authority;
 mod benchmark;
 mod benchmark_runner;
-mod contracts;
 mod compatibility;
+mod contracts;
 mod reports;
 mod sbom;
 mod signing_guard;
