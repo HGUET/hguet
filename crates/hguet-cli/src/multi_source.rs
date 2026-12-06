@@ -124,7 +124,11 @@ fn fields(
     let lt = l.and_then(|effects| effects.token_deltas.as_deref());
     let rt = r.and_then(|effects| effects.token_deltas.as_deref());
     Ok(vec![
-        field("block_time", left.block_time.as_ref(), right.block_time.as_ref())?,
+        field(
+            "block_time",
+            left.block_time.as_ref(),
+            right.block_time.as_ref(),
+        )?,
         field(
             "reported_status",
             (left.status != "METADATA_UNAVAILABLE").then_some(left.status),
@@ -161,11 +165,7 @@ fn fields(
     ])
 }
 
-fn pair(
-    left: usize,
-    right: usize,
-    sources: &[SourceEvidence],
-) -> Result<SourcePair, String> {
+fn pair(left: usize, right: usize, sources: &[SourceEvidence]) -> Result<SourcePair, String> {
     let a = &sources[left];
     let b = &sources[right];
     let mut comparisons = Vec::new();
@@ -209,6 +209,7 @@ pub fn compare(signature: &str, captures: Vec<Capture>) -> Result<MultiSourceRep
             return Err("invalid or duplicate source label".into());
         }
     }
+    drop(ids);
     let mut sources = Vec::with_capacity(captures.len());
     for capture in captures {
         let mut source = SourceEvidence {

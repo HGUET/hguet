@@ -490,13 +490,13 @@ fn cpi_correlates_identity_without_summing_movements() {
         &wire,
         json!("legacy"),
         json!({"err":null,
-               "preTokenBalances":[row(1,"2000"),row(2,"0")],
-               "postTokenBalances":[row(1,"766"),row(2,"1234")],
-               "innerInstructions":[{"index":0,"instructions":[
-                   {"programIdIndex":4,"accounts":[1,3,2,0],
-                    "data":bs58::encode(data).into_string()},
-                   {"programIdIndex":0}
-               ]}]}),
+        "preTokenBalances":[row(1,"2000"),row(2,"0")],
+        "postTokenBalances":[row(1,"766"),row(2,"1234")],
+        "innerInstructions":[{"index":0,"instructions":[
+            {"programIdIndex":4,"accounts":[1,3,2,0],
+             "data":bs58::encode(data).into_string()},
+            {"programIdIndex":0}
+        ]}]}),
     );
     let report = hguet::reconciliation::replay(&signature, result)
         .unwrap()
@@ -551,6 +551,10 @@ fn multi_source_keeps_conflicts_missing_data_and_origin_groups() {
     assert_eq!(report.pairs.len(), 15);
     assert!(report.pairs[0].same_declared_origin);
     assert_eq!(report.pairs[0].scope, PairScope::ComparableSlot);
+    assert!(report.pairs[0]
+        .fields
+        .iter()
+        .any(|field| field.state == FieldState::EqualRepresentation));
     let disagreement = &report.pairs[1];
     let fee = disagreement
         .fields
