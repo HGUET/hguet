@@ -5,6 +5,8 @@ mod fixture_builder;
 mod main_negative_cases;
 #[path = "../regression_fixed.rs"]
 mod regression_fixed;
+#[path = "../regression_coverage.rs"]
+mod regression_coverage;
 #[path = "../regression_matrix.rs"]
 mod regression_matrix;
 
@@ -311,12 +313,13 @@ fn check_main(root: &Path) -> Result<()> {
 fn check_regression(root: &Path) -> Result<()> {
     let fixed = regression_fixed::cases()?;
     let matrix = regression_matrix::cases()?;
+    let coverage = regression_coverage::cases()?;
     require(
-        fixed.len() == 36 && matrix.len() == 103,
+        fixed.len() == 36 && matrix.len() == 103 && coverage.len() == 28,
         "wrong regression inventory",
     )?;
     let mut seen = std::collections::BTreeSet::new();
-    for scenario in fixed.iter().chain(&matrix) {
+    for scenario in fixed.iter().chain(&matrix).chain(&coverage) {
         let id = scenario["id"].as_str().ok_or("missing regression ID")?;
         require(seen.insert(id), format!("duplicate regression ID: {id}"))?;
         let original: Value = serde_json::from_slice(&fs::read(
@@ -328,8 +331,13 @@ fn check_regression(root: &Path) -> Result<()> {
             format!("regression regeneration differs: {id}"),
         )?;
     }
-    require(seen.len() == 139, "wrong regression inventory")?;
-    println!("PASS: 139 independently regenerated regression cases (36 fixed, 103 parameterized)");
+    let count = fs::read_dir(root.join("testing/scenarios-regression"))?
+        .collect::<std::io::Result<Vec<_>>>()?
+        .iter()
+        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "json"))
+        .count();
+    require(seen.len() == 167 && count == 167, "wrong regression inventory")?;
+    println!("PASS: 167 independently regenerated regression cases (36 fixed, 103 parameterized, 28 coverage)");
     Ok(())
 }
 
@@ -337,8 +345,8 @@ fn main() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let args: Vec<_> = std::env::args().skip(1).collect();
     require(
-        args == ["--check-main"],
-        "usage: scenario-builder --check-main",
+        args == ["--check"],
+        "usage: scenario-builder --check",
     )?;
     check_main(&root)?;
     check_regression(&root)
