@@ -54,6 +54,17 @@ jobs:
         run: |
           cargo +1.100.0 test --locked --manifest-path tools/validation/Cargo.toml
           cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- supply-chain "$RUNNER_TEMP/native-supply-evidence" "$RUNNER_TEMP/native-rustsec"
+      - name: Hash native supply evidence
+        if: always()
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/native-supply-evidence"
+          mkdir -p "$evidence"
+          if [ ! -f "$evidence/status.json" ]; then
+            printf '%s\n' '{"status":"NOT_RUN"}' > "$evidence/status.json"
+          fi
+          cd "$evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
       - name: Preserve native supply evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

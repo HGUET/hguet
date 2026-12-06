@@ -4,6 +4,7 @@ mod benchmark;
 mod benchmark_runner;
 mod compatibility;
 mod contracts;
+mod crypto_graph;
 mod reports;
 mod sbom;
 mod signing_guard;
@@ -47,6 +48,7 @@ fn main() -> Result<()> {
         [cmd, dist, target] if cmd == "binary-compatibility" => {
             compatibility::run(Path::new(dist), target)
         }
+        [cmd, dir] if cmd == "crypto-graph" => crypto_graph::run(Path::new(dir)),
         [cmd] if cmd == "contracts" => contracts::run(&root()),
         [cmd, report] if cmd == "authority-report" => {
             authority::run(&root(), Path::new(report))
@@ -63,6 +65,6 @@ fn main() -> Result<()> {
         [cmd, evidence, schemas] if cmd == "sbom" => {
             sbom::run(Path::new(evidence), Path::new(schemas))
         }
-        _ => Err("usage: hguet-validation binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
+        _ => Err("usage: hguet-validation crypto-graph EVIDENCE | binary-compatibility DIST TARGET | supply-chain OUT NEW_DB | benchmark-run BINARY OUT SUITE SUBSET | benchmark-score SCENARIO RUN | benchmark-metrics ROWS | benchmark-summary REPORT | policy-smoke VALID DENY NO_RPC | contracts | authority-report JSON_FILE | preview-report KIND JSON_FILE | workflows | no-signing | cli-smoke SEVEN_JSON_FILES | cli-fixtures BINARY EVIDENCE | sbom EVIDENCE SCHEMAS".into()),
     }
 }

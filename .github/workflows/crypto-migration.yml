@@ -7,6 +7,7 @@ on:
       - 'Cargo.lock'
       - 'fuzz/Cargo.lock'
       - 'crates/**'
+      - 'tools/validation/**'
       - '.github/workflows/crypto-migration.yml'
   workflow_dispatch:
 permissions:
@@ -31,17 +32,7 @@ jobs:
           sha256sum Cargo.lock fuzz/Cargo.lock > "$evidence/locks.sha256"
           cargo metadata --locked --format-version 1 > "$evidence/metadata.json"
           cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > "$evidence/fuzz-metadata.json"
-          python3 - "$evidence" <<'PY'
-          import json, pathlib, sys
-          for name in ("metadata.json", "fuzz-metadata.json"):
-              packages = json.loads((pathlib.Path(sys.argv[1]) / name).read_text())["packages"]
-              for pkg, expected in (("ed25519-dalek", "3.0.0"), ("curve25519-dalek", "5.1.0")):
-                  versions = {p["version"] for p in packages if p["name"] == pkg}
-                  assert versions == {expected}, (name, pkg, versions)
-              for node in json.loads((pathlib.Path(sys.argv[1]) / name).read_text())["resolve"]["nodes"]:
-                  if any(x in node["id"] for x in ("ed25519-dalek@", "curve25519-dalek@")):
-                      assert "legacy_compatibility" not in node["features"], node
-          PY
+          cargo +1.100.0 run --locked --manifest-path tools/validation/Cargo.toml -- crypto-graph "$evidence"
       - name: Strict crypto and full workspace tests
         shell: bash
         run: |
