@@ -78,6 +78,23 @@ pub struct AssetGraph {
     pub limitations: Vec<&'static str>,
 }
 
+/// Graph data referencing the evidence in its enclosing report.
+#[derive(Debug, Serialize)]
+pub struct AssetView {
+    pub assets: Vec<AssetIdentity>,
+    pub accounts: Vec<AccountNode>,
+    pub movements: Vec<Movement>,
+    pub unknown_asset_instructions: Vec<InstructionId>,
+    pub unresolved_endpoint_instructions: Vec<InstructionId>,
+    pub unquantified_instructions: Vec<InstructionId>,
+    pub actual_network_fee_lamports: Option<String>,
+    pub observed_net_changes: Option<()>,
+    pub execution_proven: bool,
+    pub signing_authorization: &'static str,
+    pub limitations: Vec<&'static str>,
+}
+
+
 impl AssetGraph {
     pub fn account(&self, message_index: usize) -> Option<&AccountNode> {
         self.accounts
@@ -148,7 +165,30 @@ fn instruction_ids(
         .collect()
 }
 
-pub(crate) fn build(evidence: EvidenceReport, flow: FlowReport) -> Result<AssetGraph, String> {
+pub(crate) fn build(evidence: EvidenceReport, report: FlowReport) -> Result<AssetGraph, String> {
+    let view = build_view(&evidence, report)?;
+    Ok(AssetGraph {
+        schema_version: 1,
+        kind: "hguet_asset_evidence_graph",
+        evidence,
+        assets: view.assets,
+        accounts: view.accounts,
+        movements: view.movements,
+        unknown_asset_instructions: view.unknown_asset_instructions,
+        unresolved_endpoint_instructions: view.unresolved_endpoint_instructions,
+        unquantified_instructions: view.unquantified_instructions,
+        actual_network_fee_lamports: view.actual_network_fee_lamports,
+        observed_net_changes: view.observed_net_changes,
+        execution_proven: view.execution_proven,
+        signing_authorization: view.signing_authorization,
+        limitations: view.limitations,
+    })
+}
+
+pub(crate) fn build_view(
+    evidence: &EvidenceReport,
+    flow: FlowReport,
+) -> Result<AssetView, String> {
     if evidence.message_sha256 != flow.message_sha256 {
         return Err("asset graph message mismatch".into());
     }
@@ -205,22 +245,19 @@ pub(crate) fn build(evidence: EvidenceReport, flow: FlowReport) -> Result<AssetG
             expected_fee_raw: edge.expected_fee_raw,
         });
     }
-    Ok(AssetGraph {
-        schema_version: 1,
-        kind: "hguet_asset_evidence_graph",
+    Ok(AssetView {
         unknown_asset_instructions: instruction_ids(
             flow.unknown_asset_instruction_indices,
-            &evidence,
+            evidence,
         )?,
         unresolved_endpoint_instructions: instruction_ids(
             flow.unresolved_endpoint_instruction_indices,
-            &evidence,
+            evidence,
         )?,
         unquantified_instructions: instruction_ids(
             flow.unquantified_instruction_indices,
-            &evidence,
+            evidence,
         )?,
-        evidence,
         assets,
         accounts: accounts.into_values().collect(),
         movements,

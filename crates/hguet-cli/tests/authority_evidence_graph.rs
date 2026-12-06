@@ -14,7 +14,10 @@ fn delegate_request_has_evidence_and_is_not_an_asset_transfer() {
     assert!(graph.evidence.resolve(transition.evidence).is_some());
     assert_eq!(transition.control_scope, "token_delegate");
     assert_eq!(transition.action, "set_delegate");
-    assert_eq!(transition.declared_delegate_limit_raw.as_deref(), Some("99"));
+    assert_eq!(
+        transition.declared_delegate_limit_raw.as_deref(),
+        Some("99")
+    );
     for (index, address) in [
         (transition.target, &expected.target),
         (transition.declared_authority, &expected.declared_authority),

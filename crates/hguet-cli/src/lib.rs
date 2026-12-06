@@ -14,6 +14,7 @@ pub mod lab;
 pub mod programs;
 pub mod report;
 pub mod report_v2;
+pub mod unified;
 
 /// Analyze once and retain typed original-wire declarations in report v2.
 pub fn analyze_v2<T: hguet_rpc::JsonRpcTransport>(

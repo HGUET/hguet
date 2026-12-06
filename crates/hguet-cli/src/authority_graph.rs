@@ -41,6 +41,19 @@ pub struct AuthorityGraph {
     pub limitations: Vec<&'static str>,
 }
 
+/// Graph data referencing the evidence in its enclosing report.
+#[derive(Debug, Serialize)]
+pub struct AuthorityView {
+    pub addresses: Vec<AddressNode>,
+    pub transitions: Vec<AuthorityTransition>,
+    pub unclassified_instructions: Vec<InstructionId>,
+    pub execution_proven: bool,
+    pub authorization_proven: bool,
+    pub signing_authorization: &'static str,
+    pub limitations: Vec<&'static str>,
+}
+
+
 impl AuthorityGraph {
     /// Resolve a local node index. A missing role never resolves to an address.
     pub fn address(&self, index: usize) -> Option<&AddressNode> {
@@ -58,10 +71,26 @@ fn node(nodes: &mut Vec<AddressNode>, address: Option<String>) -> Option<usize> 
     Some(index)
 }
 
-pub(crate) fn build(
-    evidence: EvidenceReport,
+pub(crate) fn build(evidence: EvidenceReport, report: AuthorityReport) -> Result<AuthorityGraph, String> {
+    let view = build_view(&evidence, report)?;
+    Ok(AuthorityGraph {
+        schema_version: 1,
+        kind: "hguet_authority_evidence_graph",
+        evidence,
+        addresses: view.addresses,
+        transitions: view.transitions,
+        unclassified_instructions: view.unclassified_instructions,
+        execution_proven: view.execution_proven,
+        authorization_proven: view.authorization_proven,
+        signing_authorization: view.signing_authorization,
+        limitations: view.limitations,
+    })
+}
+
+pub(crate) fn build_view(
+    evidence: &EvidenceReport,
     report: AuthorityReport,
-) -> Result<AuthorityGraph, String> {
+) -> Result<AuthorityView, String> {
     if evidence.message_sha256 != report.message_sha256 {
         return Err("authority graph message mismatch".into());
     }
@@ -98,10 +127,7 @@ pub(crate) fn build(
         }
         unclassified_instructions.push(id);
     }
-    Ok(AuthorityGraph {
-        schema_version: 1,
-        kind: "hguet_authority_evidence_graph",
-        evidence,
+    Ok(AuthorityView {
         addresses,
         transitions,
         unclassified_instructions,

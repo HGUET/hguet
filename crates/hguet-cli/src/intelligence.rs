@@ -3,7 +3,7 @@
 //! No transport, filesystem, presentation or implicit network access. The
 //! session owns its parsed input and exposes only immutable inventory access.
 
-use crate::{asset_graph, authority, authority_graph, evidence, flow, programs, report};
+use crate::{asset_graph, authority, authority_graph, evidence, flow, programs, report, unified};
 use hguet_core::{parse_transaction, ParsedTransaction};
 
 /// Reuse one parsed transaction and one decoded program inventory for multiple
@@ -39,6 +39,14 @@ impl OfflineAnalysis {
     /// Build evidence-linked authority requests without inferring actual permissions.
     pub fn authority_graph(&self) -> Result<authority_graph::AuthorityGraph, String> {
         authority_graph::build(self.evidence()?, self.authority())
+    }
+
+    /// Build both graphs and address correlations over one evidence inventory.
+    pub fn unified(&self) -> Result<unified::UnifiedReport, String> {
+        let evidence = self.evidence()?;
+        let assets = asset_graph::build_view(&evidence, self.flow()?)?;
+        let authority = authority_graph::build_view(&evidence, self.authority())?;
+        unified::build(evidence, assets, authority)
     }
 
     /// Build the standalone asset-flow report from the retained inventory.
