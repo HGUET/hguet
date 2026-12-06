@@ -237,6 +237,18 @@ pub fn simulate_with<T: JsonRpcTransport>(
     network: &str,
     wire: &[u8],
 ) -> Result<SimulationEvidence, RpcError> {
+    simulate_with_token_programs(transport, endpoint, network, wire)
+        .map(|(simulation, _)| simulation)
+}
+
+/// Same explicitly requested simulation, with paired program IDs retained
+/// separately from the established serialized simulation contract.
+pub fn simulate_with_token_programs<T: JsonRpcTransport>(
+    transport: &T,
+    endpoint: &str,
+    network: &str,
+    wire: &[u8],
+) -> Result<(SimulationEvidence, Vec<TokenProgramEvidence>), RpcError> {
     if wire.is_empty() || wire.len() > MAX_SIMULATION_TX {
         return Err(RpcError::TooLarge);
     }
@@ -319,8 +331,8 @@ pub fn simulate_with<T: JsonRpcTransport>(
         Some(Value::Number(v)) => Some(v.as_u64().ok_or(RpcError::InvalidResponse)?),
         Some(_) => return Err(RpcError::InvalidResponse),
     };
-    let effect_analysis =
-        effects::inspect_simulation_effects(body, &decoded, lookup_resolution.as_ref())?;
+    let (effect_analysis, token_programs) =
+        effects::inspect_effects_with_token_programs(body, &decoded, lookup_resolution.as_ref())?;
     // Never contact a second endpoint, and do not fetch additional mint state
     // for failed simulations. This optional request goes to the same explicitly
     // selected provider, with a lower slot bound but no atomicity guarantee.
@@ -352,7 +364,7 @@ pub fn simulate_with<T: JsonRpcTransport>(
         mint_snapshot.as_ref(),
         token_account_snapshot.as_ref(),
     )?;
-    Ok(SimulationEvidence {
+    let simulation = SimulationEvidence {
         network: network.into(),
         verified_genesis_hash: genesis,
         context_slot: slot,
@@ -372,7 +384,8 @@ pub fn simulate_with<T: JsonRpcTransport>(
         token_account_snapshot,
         effect_graph,
         limitation: "Single-provider RPC simulation is advisory, uses replacement blockhash and does not verify resulting onchain execution, CPI completeness, authorization, or future account state".into(),
-    })
+    };
+    Ok((simulation, token_programs))
 }
 
 #[cfg(test)]

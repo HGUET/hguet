@@ -4,7 +4,7 @@ use crate::{
     evidence::InstructionId,
     unified::UnifiedReport,
 };
-use hguet_rpc::{history::HistoricalEvidence, TokenProgramEvidence};
+use hguet_rpc::{TokenBalanceDelta, TokenProgramEvidence};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -35,8 +35,9 @@ struct Declared {
 
 pub(crate) fn compare(
     wire: &UnifiedReport,
-    history: &HistoricalEvidence,
+    observations: Option<&[TokenBalanceDelta]>,
     programs: &[TokenProgramEvidence],
+    reported_success: bool,
 ) -> Result<(Vec<TokenComparison>, Vec<InstructionId>), String> {
     let mut declared = BTreeMap::<(usize, String, String), Declared>::new();
     let mut unresolved = Vec::new();
@@ -44,7 +45,10 @@ pub(crate) fn compare(
         let asset = wire.assets.assets.get(movement.asset_index);
         let (program, mint) = match asset {
             Some(AssetIdentity::Sol) => continue,
-            Some(AssetIdentity::Token { token_program, mint }) => (token_program, mint),
+            Some(AssetIdentity::Token {
+                token_program,
+                mint,
+            }) => (token_program, mint),
             _ => {
                 unresolved.push(movement.evidence);
                 continue;
@@ -90,10 +94,6 @@ pub(crate) fn compare(
             unresolved.push(movement.evidence);
         }
     }
-    let observations = history
-        .effects
-        .as_ref()
-        .and_then(|effects| effects.token_deltas.as_ref());
     let mut comparisons = Vec::new();
     for ((message_index, token_program, mint), entry) in declared {
         let address = &wire.evidence.static_account_keys[message_index];
@@ -138,7 +138,7 @@ pub(crate) fn compare(
             }
         };
         let net = entry.credit - entry.debit;
-        let difference = if history.status == "RPC_REPORTED_SUCCESS" {
+        let difference = if reported_success {
             delta.map(|observed| observed - net)
         } else {
             None

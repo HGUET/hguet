@@ -8,7 +8,7 @@ use crate::{
 };
 use hguet_rpc::{
     history::{self, HistoricalEvidence},
-    TokenProgramEvidence,
+    NativeBalanceDelta, TokenProgramEvidence,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -53,17 +53,12 @@ struct Declared {
     ids: Vec<InstructionId>,
 }
 
-/// Replay an explicitly supplied getTransaction result. No network or provider
-/// authenticity claim. The decoder verifies the requested first signature.
-pub fn replay(signature: &str, result: Value) -> Result<Option<HistoricalReconciliation>, String> {
-    let Some((transaction, token_program_evidence)) =
-        history::decode_untrusted_result_with_token_programs(result, signature)
-            .map_err(|error| error.code().to_owned())?
-    else {
-        return Ok(None);
-    };
-    let wire = OfflineAnalysis::parse(&transaction.wire)?.unified()?;
-    let historical = transaction.evidence;
+pub(crate) fn compare_native(
+    wire: &UnifiedReport,
+    observations: Option<&[NativeBalanceDelta]>,
+    reported_fee: Option<&str>,
+    reported_success: bool,
+) -> Result<(Vec<NativeComparison>, Vec<InstructionId>), String> {
     let mut declared = BTreeMap::<usize, Declared>::new();
     let mut unresolved_native_instructions = Vec::new();
     for movement in &wire.assets.movements {
@@ -107,16 +102,10 @@ pub fn replay(signature: &str, result: Value) -> Result<Option<HistoricalReconci
             unresolved_native_instructions.push(movement.evidence);
         }
     }
-    let observations = historical
-        .effects
-        .as_ref()
-        .and_then(|effects| effects.lamport_deltas.as_ref());
-    let fee = historical
-        .reported_fee_lamports
-        .as_ref()
+    let fee = reported_fee
         .map(|raw| raw.parse::<u64>().map(i128::from))
         .transpose()
-        .map_err(|_| "invalid historical fee")?;
+        .map_err(|_| "invalid reported fee")?;
     let mut native_comparisons = Vec::with_capacity(declared.len());
     for (message_index, entry) in declared {
         let address = &wire.evidence.static_account_keys[message_index];
@@ -131,7 +120,7 @@ pub fn replay(signature: &str, result: Value) -> Result<Option<HistoricalReconci
             .map_err(|_| "invalid historical native delta")?;
         let net = entry.credit - entry.debit;
         let fee_for_account = if message_index == 0 { fee } else { Some(0) };
-        let difference = if historical.status == "RPC_REPORTED_SUCCESS" {
+        let difference = if reported_success {
             delta
                 .zip(fee_for_account)
                 .map(|(observed, fee)| observed + fee - net)
@@ -150,8 +139,34 @@ pub fn replay(signature: &str, result: Value) -> Result<Option<HistoricalReconci
             difference_after_reported_fee_lamports: difference.map(|amount| amount.to_string()),
         });
     }
-    let (token_comparisons, unresolved_token_instructions) =
-        token_reconciliation::compare(&wire, &historical, &token_program_evidence)?;
+    Ok((native_comparisons, unresolved_native_instructions))
+}
+
+/// Replay an explicitly supplied getTransaction result. No network or provider
+/// authenticity claim. The decoder verifies the requested first signature.
+pub fn replay(signature: &str, result: Value) -> Result<Option<HistoricalReconciliation>, String> {
+    let Some((transaction, token_program_evidence)) =
+        history::decode_untrusted_result_with_token_programs(result, signature)
+            .map_err(|error| error.code().to_owned())?
+    else {
+        return Ok(None);
+    };
+    let wire = OfflineAnalysis::parse(&transaction.wire)?.unified()?;
+    let historical = transaction.evidence;
+    let effects = historical.effects.as_ref();
+    let reported_success = historical.status == "RPC_REPORTED_SUCCESS";
+    let (native_comparisons, unresolved_native_instructions) = compare_native(
+        &wire,
+        effects.and_then(|effects| effects.lamport_deltas.as_deref()),
+        historical.reported_fee_lamports.as_deref(),
+        reported_success,
+    )?;
+    let (token_comparisons, unresolved_token_instructions) = token_reconciliation::compare(
+        &wire,
+        effects.and_then(|effects| effects.token_deltas.as_deref()),
+        &token_program_evidence,
+        reported_success,
+    )?;
     Ok(Some(HistoricalReconciliation {
         schema_version: 2,
         kind: "hguet_historical_asset_reconciliation",

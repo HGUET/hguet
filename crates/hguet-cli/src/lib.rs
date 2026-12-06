@@ -15,6 +15,7 @@ pub mod programs;
 pub mod reconciliation;
 pub mod report;
 pub mod report_v2;
+pub mod simulation_reconciliation;
 pub mod token_reconciliation;
 pub mod unified;
 

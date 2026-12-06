@@ -248,6 +248,7 @@ fn validate_loaded_addresses(
     Ok(true)
 }
 
+#[cfg(test)]
 pub fn inspect_simulation_effects(
     body: &serde_json::Map<String, Value>,
     parsed: &ParsedTransaction,

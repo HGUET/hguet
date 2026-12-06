@@ -228,7 +228,10 @@ fn decode_with_token_programs(
             }
         }
     }
-    Ok(Some((HistoricalTransaction { wire, evidence }, token_programs)))
+    Ok(Some((
+        HistoricalTransaction { wire, evidence },
+        token_programs,
+    )))
 }
 
 /// Decode a captured getTransaction result as untrusted evidence. This verifies

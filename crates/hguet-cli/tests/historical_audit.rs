@@ -454,13 +454,18 @@ fn token_reconciliation_requires_both_program_identities() {
             .unwrap()
             .remove("programId");
         let report = replay(absent);
-        assert_eq!(report.token_comparisons[0].status, "PROGRAM_IDENTITY_MISSING");
+        assert_eq!(
+            report.token_comparisons[0].status,
+            "PROGRAM_IDENTITY_MISSING"
+        );
         assert!(report.token_comparisons[0].difference_raw.is_none());
         let mut conflict = meta.clone();
-        conflict["postTokenBalances"][0]["programId"] =
-            json!(bs58::encode([9; 32]).into_string());
+        conflict["postTokenBalances"][0]["programId"] = json!(bs58::encode([9; 32]).into_string());
         let report = replay(conflict);
-        assert_eq!(report.token_comparisons[0].status, "PROGRAM_IDENTITY_MISMATCH");
+        assert_eq!(
+            report.token_comparisons[0].status,
+            "PROGRAM_IDENTITY_MISMATCH"
+        );
         assert!(report.token_comparisons[0].observed_delta_raw.is_none());
         let mut failed = meta;
         failed["err"] = json!({"InstructionError":[0,1]});
