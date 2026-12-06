@@ -17,9 +17,7 @@ impl JsonRpcTransport for Provider {
             return Err(RpcError::Transport);
         }
         match request["method"].as_str() {
-            Some("getGenesisHash") => {
-                Ok(json!({"jsonrpc":"2.0","id":1,"result":DEVNET_GENESIS}))
-            }
+            Some("getGenesisHash") => Ok(json!({"jsonrpc":"2.0","id":1,"result":DEVNET_GENESIS})),
             Some("simulateTransaction") => {
                 assert_eq!(request["params"][1]["sigVerify"], false);
                 assert_eq!(request["params"][1]["replaceRecentBlockhash"], true);
@@ -58,13 +56,9 @@ fn simulation_uses_same_arithmetic_without_claiming_execution() {
         calls: Cell::new(0),
         unavailable: false,
     };
-    let report = simulation_reconciliation::inspect(
-        &bytes,
-        "devnet",
-        "https://rpc.example",
-        &provider,
-    )
-    .unwrap();
+    let report =
+        simulation_reconciliation::inspect(&bytes, "devnet", "https://rpc.example", &provider)
+            .unwrap();
     assert_eq!(provider.calls.get(), 2);
     assert_eq!(report.source, "single_provider_simulation");
     assert_eq!(report.native_comparisons.len(), 2);
@@ -75,6 +69,10 @@ fn simulation_uses_same_arithmetic_without_claiming_execution() {
         );
     }
     assert!(report.simulation.is_some());
+    let cpi = hguet::cpi_intelligence::simulation(&report).unwrap();
+    assert_eq!(cpi.reported_instruction_count, Some(0));
+    assert!(cpi.recorded);
+    assert!(cpi.calls.is_empty());
     assert!(!report.execution_proven);
     assert_eq!(report.signing_authorization, "NOT_AUTHORIZED");
 }
@@ -86,23 +84,19 @@ fn rpc_failure_retains_declarations_and_invalid_wire_stays_offline() {
         calls: Cell::new(0),
         unavailable: true,
     };
-    assert!(simulation_reconciliation::inspect(
-        &[0],
-        "devnet",
-        "https://rpc.example",
-        &provider,
-    )
-    .is_err());
+    assert!(
+        simulation_reconciliation::inspect(&[0], "devnet", "https://rpc.example", &provider,)
+            .is_err()
+    );
     assert_eq!(provider.calls.get(), 0);
-    let report = simulation_reconciliation::inspect(
-        &wire(),
-        "devnet",
-        "https://rpc.example",
-        &provider,
-    )
-    .unwrap();
+    let report =
+        simulation_reconciliation::inspect(&wire(), "devnet", "https://rpc.example", &provider)
+            .unwrap();
     assert!(report.rpc_error.is_some());
     assert!(report.simulation.is_none());
+    let cpi = hguet::cpi_intelligence::simulation(&report).unwrap();
+    assert!(!cpi.recorded);
+    assert!(cpi.reported_instruction_count.is_none());
     assert_eq!(report.wire.assets.movements.len(), 1);
     assert!(report
         .native_comparisons

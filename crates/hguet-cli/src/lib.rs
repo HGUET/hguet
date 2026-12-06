@@ -3,6 +3,7 @@ pub mod asset_graph;
 pub mod audit;
 pub mod authority;
 pub mod authority_graph;
+pub mod cpi_intelligence;
 pub mod diff;
 pub mod effects;
 pub mod evidence;

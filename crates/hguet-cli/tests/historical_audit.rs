@@ -474,3 +474,43 @@ fn token_reconciliation_requires_both_program_identities() {
         assert!(!report.execution_proven);
     }
 }
+
+#[test]
+fn cpi_correlates_identity_without_summing_movements() {
+    let program = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+    let (signature, wire, mint) = signed_token_wire(program);
+    let row = |index: usize, amount: &str| {
+        json!({"accountIndex":index,"mint":mint,"programId":program,
+               "uiTokenAmount":{"amount":amount,"decimals":6}})
+    };
+    let mut data = vec![12];
+    data.extend(1234u64.to_le_bytes());
+    data.push(6);
+    let result = response(
+        &wire,
+        json!("legacy"),
+        json!({"err":null,
+               "preTokenBalances":[row(1,"2000"),row(2,"0")],
+               "postTokenBalances":[row(1,"766"),row(2,"1234")],
+               "innerInstructions":[{"index":0,"instructions":[
+                   {"programIdIndex":4,"accounts":[1,3,2,0],
+                    "data":bs58::encode(data).into_string()},
+                   {"programIdIndex":0}
+               ]}]}),
+    );
+    let report = hguet::reconciliation::replay(&signature, result)
+        .unwrap()
+        .unwrap();
+    let graph = hguet::cpi_intelligence::historical(&report).unwrap();
+    assert!(graph.recorded);
+    assert_eq!(graph.reported_instruction_count, Some(2));
+    assert_eq!(graph.unrepresented_instruction_count, Some(1));
+    assert_eq!(graph.calls.len(), 1);
+    let call = &graph.calls[0];
+    assert!(report.wire.evidence.resolve(call.parent_evidence).is_some());
+    assert_eq!(call.balance_links.len(), 2);
+    assert_eq!(call.inner_index, 0);
+    assert_eq!(report.wire.assets.movements.len(), 1);
+    assert_eq!(report.token_comparisons[0].declared_net_raw, "-1234");
+    assert!(!graph.execution_proven);
+}
