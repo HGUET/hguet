@@ -60,7 +60,7 @@ impl<'a> Pe<'a> {
         let image_base = u64_at(optional, 24)?;
         let entries = usize::try_from(u32_at(optional, 108)?)?;
         require(
-            entries <= 16 && entries >= 2,
+            (2..=16).contains(&entries),
             "invalid data directory count",
         )?;
         range(optional, 112, entries * 8)?;
@@ -73,7 +73,7 @@ impl<'a> Pe<'a> {
         }
         let table = range(bytes, pe + 24 + size, count * 40)?;
         let mut sections = Vec::new();
-        for s in table.chunks_exact(40) {
+        for s in table.as_chunks::<40>().0 {
             let address = u32_at(s, 12)?;
             let raw_size = u32_at(s, 16)?;
             let raw_offset = u32_at(s, 20)?;
