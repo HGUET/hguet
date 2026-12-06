@@ -150,7 +150,7 @@ pub(super) fn run(root: &Path, binary: &Path, evidence: &Path) -> Result<()> {
             ]),
         ),
         ("local-only", args(&[tool, "local-only", binary_arg])),
-        ("rust-migration-inventory", args(&[tool, "migration-guard"])),
+        ("rust-migration-inventory", args(&[tool, "no-python"])),
         (
             "json-contract",
             args(&[

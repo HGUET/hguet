@@ -11,10 +11,10 @@ cargo test --workspace --locked
 cargo build --locked -p hguet
 cargo test --locked --manifest-path tools/validation/Cargo.toml
 cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml
-cargo run --locked -p hguet --example dev_tools -- migration-guard
+cargo run --locked -p hguet --example dev_tools -- no-python
 ```
 
-Run workspace-specific fmt/Clippy as well. Rust-only migration is incomplete: retained legacy commands and independent CI suites are documented in [testing](testing/README.md) and [runtime](testing/runtime/README.md). Do not add Python code. Strict no-python gate is expected to fail until migration is complete.
+Run workspace-specific fmt/Clippy as well. All retained project tooling is Rust or OS-specific shell/PowerShell orchestration. Independent suites are documented in [testing](testing/README.md) and [runtime](testing/rust-runtime/README.md). Do not add Python artifacts or Python/pip invocations. The strict no-python gate must pass.
 
 ## Analytical changes
 

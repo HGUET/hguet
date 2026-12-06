@@ -1,2 +1,0 @@
-scripts/build_release.py
-scripts/package_candidate.py
