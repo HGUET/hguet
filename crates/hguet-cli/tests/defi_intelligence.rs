@@ -40,7 +40,9 @@ fn classic_swap_decodes_direction_and_exact_amount_constraints() {
         assert!(report.protocol_gaps.is_empty());
         let claim = &report.operations[0];
         assert!(report.evidence.resolve(claim.evidence).is_some());
-        let EconomicDeclaration::Swap(swap) = &claim.declaration;
+        let EconomicDeclaration::Swap(swap) = &claim.declaration else {
+            panic!("expected swap declaration");
+        };
         assert_eq!(swap.specified_amount_raw, "1000");
         assert_eq!(swap.sqrt_price_limit_x64_raw, u128::MAX.to_string());
         assert_eq!(swap.pool.message_index, 1);
@@ -115,11 +117,13 @@ fn v2_preserves_mint_program_and_remaining_roles() {
     for direction in [0, 1] {
         let bytes = v2_wire(direction, &tail, &[4, 5, 6, 7]);
         let report = OfflineAnalysis::parse(&bytes).unwrap().defi().unwrap();
-        assert_eq!(report.schema_version, 2);
+        assert_eq!(report.schema_version, 3);
         assert!(report.protocol_gaps.is_empty());
         let claim = &report.operations[0];
         assert_eq!(claim.decoder, "orca_whirlpool_swap_v2/v1");
-        let EconomicDeclaration::Swap(swap) = &claim.declaration;
+        let EconomicDeclaration::Swap(swap) = &claim.declaration else {
+            panic!("expected swap declaration");
+        };
         let expected = if direction == 1 { [3, 4] } else { [4, 3] };
         assert_eq!(
             swap.input_mint,

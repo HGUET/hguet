@@ -1,5 +1,8 @@
 //! Source-pinned economic declarations, not observed fills or price quotes.
-use crate::evidence::{EvidenceReport, InstructionId};
+use crate::{
+    evidence::{EvidenceReport, InstructionId},
+    jupiter,
+};
 use hguet_core::{sha256_hex, ParsedTransaction};
 use serde::Serialize;
 
@@ -65,6 +68,7 @@ pub struct SwapDeclaration {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum EconomicDeclaration {
     Swap(Box<SwapDeclaration>),
+    Route(Box<jupiter::RouteDeclaration>),
 }
 
 #[derive(Debug, Serialize)]
@@ -143,7 +147,7 @@ fn remaining(
     let mut consumed = 0usize;
     let mut seen = [false; 3];
     let mut slices = Vec::new();
-    for pair in tail[5..].chunks_exact(2) {
+    for pair in tail[5..].as_chunks::<2>().0 {
         let (role, index) = match pair[0] {
             0 => (RemainingRole::TransferHookA, 0),
             1 => (RemainingRole::TransferHookB, 1),
@@ -280,14 +284,19 @@ pub(crate) fn build(
     let mut operations = Vec::new();
     let mut protocol_gaps = Vec::new();
     for raw in &parsed.compiled_top_level_instructions {
-        if parsed
+        let program = parsed
             .static_account_keys
             .get(raw.program_index)
-            .map(String::as_str)
-            != Some(ORCA_WHIRLPOOL)
-        {
-            continue;
-        }
+            .map(String::as_str);
+        let (program_id, protocol, revision) = match program {
+            Some(ORCA_WHIRLPOOL) => (ORCA_WHIRLPOOL, "orca_whirlpool", SOURCE_REVISION),
+            Some(jupiter::PROGRAM_ID) => (
+                jupiter::PROGRAM_ID,
+                "jupiter_v6",
+                jupiter::SOURCE_REVISION,
+            ),
+            _ => continue,
+        };
         let id = InstructionId(raw.instruction_index);
         let source = evidence
             .resolve(id)
@@ -301,24 +310,31 @@ pub(crate) fn build(
         {
             return Err("DeFi instruction evidence mismatch".into());
         }
-        match decode_swap(&data, &raw.account_indices, parsed) {
-            Ok((decoder, swap)) => operations.push(OperationClaim {
+        let decoded = if program_id == ORCA_WHIRLPOOL {
+            decode_swap(&data, &raw.account_indices, parsed)
+                .map(|(decoder, swap)| (decoder, EconomicDeclaration::Swap(Box::new(swap))))
+        } else {
+            jupiter::decode(&data, &raw.account_indices, parsed)
+                .map(|(decoder, route)| (decoder, EconomicDeclaration::Route(Box::new(route))))
+        };
+        match decoded {
+            Ok((decoder, declaration)) => operations.push(OperationClaim {
                 evidence: id,
-                protocol: "orca_whirlpool",
-                program_id: ORCA_WHIRLPOOL,
+                protocol,
+                program_id,
                 decoder,
-                source_revision: SOURCE_REVISION,
-                declaration: EconomicDeclaration::Swap(Box::new(swap)),
+                source_revision: revision,
+                declaration,
             }),
             Err(reason) => protocol_gaps.push(ProtocolGap {
                 evidence: id,
-                program_id: ORCA_WHIRLPOOL,
+                program_id,
                 reason,
             }),
         }
     }
     Ok(DefiReport {
-        schema_version: 2,
+        schema_version: 3,
         kind: "hguet_defi_declarations",
         evidence,
         operations,
@@ -326,12 +342,13 @@ pub(crate) fn build(
         execution_proven: false,
         signing_authorization: "NOT_AUTHORIZED",
         limitations: vec![
-            "Only statically identified Orca Whirlpool classic swap and swap_v2 are decoded.",
+            "Only selected statically identified Orca and archived Jupiter v6 layouts are decoded.",
             "Source revision identifies a reviewed interface, not deployed bytecode.",
             "Account positions and required signer roles are declarations, not validated pool state.",
             "V2 mint addresses are declared roles; decimals, prices, actual fills, fees and slippage are not inferred.",
             "V2 remaining slice roles are decoded; hook behavior and unclassified remaining accounts are not interpreted.",
-            "Swap declarations are not added to direct asset movements or balance observations.",
+            "Jupiter route indices and percentages are declared arguments, not a validated executable DAG or observed fills.",
+            "Economic declarations are not added to direct asset movements or balance observations.",
         ],
     })
 }

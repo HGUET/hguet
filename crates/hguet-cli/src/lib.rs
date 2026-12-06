@@ -13,6 +13,7 @@ pub mod flow;
 pub mod flow_rpc;
 pub mod html;
 pub mod intelligence;
+pub mod jupiter;
 pub mod lab;
 pub mod multi_source;
 pub mod programs;

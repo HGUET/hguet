@@ -25,3 +25,9 @@ Schema v2 adds input/output program identities, classified slices and unclassifi
 ## Qualification
 
 Synthetic regression tests cover both directions, both amount modes, unknown discriminators, invalid flags and unrelated programs. Public mainnet corpus and independent runtime validation of this decoder remain pending. V2 synthetic tests cover directional mint and token program roles, remaining slices and malformed layouts. Multi-hop swaps and other protocols remain unsupported.
+
+## Jupiter v6 (report schema v3)
+
+Source: [archived official CPI IDL at revision 12bc5f67](https://github.com/jup-ag/jupiter-cpi/blob/12bc5f67b94a2c3edc74d6e721a19442124a0bad/idl.json), and [program ID](https://github.com/jup-ag/jupiter-cpi/blob/12bc5f67b94a2c3edc74d6e721a19442124a0bad/src/lib.rs).
+
+Supports the archived `route`, `shared_accounts_route` and `shared_accounts_exact_out_route` layouts. The decoder preserves ordered swap tags, raw enum arguments, percentages, route-local indices, input/output amount mode, quote, slippage and platform fee arguments. It caps steps at 64 and rejects unknown enum tags, invalid bool/Side values and trailing bytes. Account role declarations are not account-state verification. No route DAG validity, swap allocation, observed fills, fee amount, slippage threshold arithmetic or deployed-code equivalence is inferred. Newer Jupiter layouts and enum tags are unsupported. No CPI amounts are added to wire declarations. Mainnet qualification remains pending.
