@@ -25,3 +25,16 @@ The following immediate parents are derived from the committed runtime Cargo.loc
 4. If no compatible upstream release resolves all findings, document the blocker and assess a separately maintained runtime oracle only with equivalent independent semantics. Never substitute HGUET itself as its own runtime oracle.
 
 No ignored advisories, warning exceptions or production dependency changes are introduced by this document. The strict audit remains a failing release gate until genuinely resolved. Do not remove the retained legacy oracle solely on the basis of source migration.
+
+## Upstream comparison — 2026-12-07
+
+Using cargo-audit 0.22.0 with [RustSec snapshot 3fb8d8a](https://github.com/RustSec/advisory-db/tree/3fb8d8a3cefedbe6f98a6ecea0b2af55080e800b) and warnings treated as failures:
+
+| Lockfile audited | Vulnerability entries | Warnings |
+| --- | ---: | ---: |
+| [HGUET e217397](https://github.com/HGUET/hguet/blob/e217397a582f692053e9ae253d678db59615aba8/testing/rust-runtime/Cargo.lock) | 5 | 6 |
+| [Upstream LiteSVM v0.18.3](https://github.com/LiteSVM/litesvm/blob/3d8710496e3b09451e8b556672fd98f21271388c/Cargo.lock) | 7 | 6 |
+
+The upstream lock still contains the five existing crypto findings, plus two findings for its older serde_json. This compares upstream's own lockfile, not a HGUET migration candidate. More decisively, LiteSVM v0.18.3 constrains agave-precompiles to the 4.3.2 line, and its locked 4.3.2 still uses ed25519-dalek 1.0.1. A version bump alone therefore does not close the gate. Keep the compatible test graph and its existing coverage until a replacement is demonstrated.
+
+The native runtime workflow records the three raw exit codes (RustSec, license/source checks, unchanged lockfile) in audit-status.tsv, alongside their separate logs. Any failing check still fails the workflow.
