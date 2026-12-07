@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "case_id": "mainnet-sol-transfer-001",
+  "category": "sol_transfer",
+  "network": "mainnet",
+  "signature": "5p5kAJk5h4gyvz1VogUb7cumqsA9NhMQG7aMwErHpgV4bPyCCvbPMjhBDPhogrdQwHbjeXodpi5g4BFHhuMGAP5w",
+  "provenance": {
+    "slot": 478731230,
+    "commitment": "finalized",
+    "captured_at_utc": "2026-12-07T21:01:44Z",
+    "genesis_hash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wire_provider": "https://api.mainnet.solana.com/",
+    "parsed_provider": "https://solana-rpc.publicnode.com/",
+    "wire_sha256": "f03712ccb2f41a8a77d3743e0cef90fe5fce309860acda1641b814cd645a8ffc",
+    "message_sha256": "61c7572523518e5ff1da71882b033a68785318c00f8de8a7b223caa047399b9f"
+  },
+  "expected": {
+    "transfer_instruction_index": 2,
+    "source": "BxNLWtQ2XyM6E5Js4kbU99rUNpRGaEnhjHjDRjrNXbXf",
+    "destination": "EPbVH55oS8RxdEpt3cxwiJZGrBedWTfro8S7M7e9MPA4",
+    "transfer_lamports": "1279895",
+    "fee_lamports": "5100",
+    "source_delta_lamports": "-1284995",
+    "destination_delta_lamports": "1279895"
+  },
+  "result": {
+    "slot": 478731230,
+    "version": "legacy",
+    "blockTime": 1796677277,
+    "transaction": [
+      "AfCrZ2zzw66l19M0v27c6OlIaiIw1MpHfI517M9W1kKJaUkf14UajvHHt/DM2vcKiVaGPVj5MqW+zWJCYnYC9w4BAAIEosPwYWw8cfnWB+//Zv8uSvNofXpHwBk7yERwu4J9jtrG8bP5VTIVreiwWTKId3KZw5Am/9MZPGhg8glbiGY6ZQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwZGb+UhFzL/7K26csOb57yM5bvF9xJrLEObOkAAAACde0qjoGamLNWZ+qk6Mr3HsjZEL+f2x4Hr58X9gl1N3QMDAAkCQEIPAAAAAAADAAkDZAAAAAAAAAACAgABDAIAAACXhxMAAAAAAA==",
+      "base64"
+    ],
+    "meta": {
+      "err": null,
+      "fee": 5100,
+      "preBalances": [
+        1284995,
+        0,
+        1,
+        1
+      ],
+      "postBalances": [
+        0,
+        1279895,
+        1,
+        1
+      ],
+      "innerInstructions": [],
+      "loadedAddresses": {
+        "readonly": [],
+        "writable": []
+      }
+    }
+  }
+}
