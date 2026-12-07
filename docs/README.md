@@ -6,11 +6,11 @@
 
 ## Understand the project
 
-[Product vision](PRODUCT.md) · [Architecture index](architecture/README.md) · [Implemented architecture](architecture/current.md) · [Target architecture](architecture/target.md) · [Evidence model](architecture/evidence.md) · [Threat model](architecture/security.md)
+[Product vision](PRODUCT.md) · [Architecture index](architecture/README.md) · [Implemented architecture](architecture/current.md) · [Target architecture](architecture/target.md) · [Evidence model](architecture/evidence.md) · [DeFi intelligence](architecture/defi.md) · [Threat model](architecture/security.md)
 
 ## Develop and validate
 
-[Contributing](../CONTRIBUTING.md) · [Testing](../testing/README.md) · [Rust runtime](../testing/rust-runtime/README.md) · [Legacy runtime migration](../testing/runtime/README.md) · [Local Agave](../testing/validator/README.md) · [Historical evidence](../testing/history/README.md) · [Mainnet corpus design](MAINNET_CORPUS.md) · [Fuzzing](../fuzz/README.md) · [Native validation](../tools/validation/README.md)
+[Contributing](../CONTRIBUTING.md) · [Testing](../testing/README.md) · [Rust runtime](../testing/rust-runtime/README.md) · [Local Agave](../testing/validator/README.md) · [Historical evidence](../testing/history/README.md) · [Mainnet corpus design](MAINNET_CORPUS.md) · [Fuzzing](../fuzz/README.md) · [Native validation](../tools/validation/README.md)
 
 ## Roadmap and release
 
@@ -18,7 +18,7 @@
 
 ## Machine-readable contracts
 
-Implemented contracts, not the proposed unified API. Default inspect/check output remains v1; analysis v2 is opt-in. Combined report v2 is a different contract.
+Implemented CLI contracts; experimental Rust intelligence reports are documented in the [implemented architecture](architecture/current.md) and [evidence model](architecture/evidence.md), not yet stable CLI contracts. Default inspect/check output remains v1; analysis v2 is opt-in. Combined report v2 is a different contract.
 
 | Contract | Reference |
 | --- | --- |

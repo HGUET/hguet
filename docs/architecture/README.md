@@ -1,6 +1,6 @@
 # Architecture
 
-Read [current implementation](current.md) for what exists today and [target architecture](target.md) for planned incremental changes. The [evidence model](evidence.md) is a design proposal; existing schemas are the current contract. [Security model](security.md) defines trust boundaries.
+Read [current implementation](current.md) for what exists today and [target architecture](target.md) for planned incremental changes. The [evidence model](evidence.md) describes implemented experimental Rust reports and remaining design work; existing CLI schemas remain the current command contracts. See [DeFi declaration intelligence](defi.md) for source-pinned protocol layouts. [Security model](security.md) defines trust boundaries.
 
 ## Retired signer subsystem
 

@@ -1,24 +1,53 @@
 # Community Edition development roadmap
 
-Goal: a strong free Rust analytical engine for Solana, with evidence-aware output and a reusable API. Infrastructure serves analytical quality; it is not the product. Work in main with scoped commits; no tag or publication before owner approval. Phases describe planned work, not completed features.
+**Reviewed 2026-12-07 against [e217397](https://github.com/HGUET/hguet/commit/e217397a582f692053e9ae253d678db59615aba8). Unreleased 0.1.0-alpha.1.**
 
-| Phase | Deliverable | Exit criteria |
+Mission: the strongest practical free, local-first Rust analytical engine for Solana, with inspectable evidence and reusable interfaces. No HGUET backend, signing, telemetry, proprietary analytical tiers or Python tooling. Work in main with scoped commits. No tag or publication before owner approval.
+
+Status vocabulary: **Implemented** = exists in source; **Partial** = a bounded implementation exists but scope is incomplete; **Open** = remaining work or unverified gate. None implies release qualification.
+
+## Where we are
+
+| Workstream | Source status | Remaining |
 | --- | --- | --- |
-| 0 — Scope and baseline | Native authority subset passed; signer removed from source; resolve independent test-graph advisories and qualify retained checks | Actual failures explained; retained/retired scope decided with caller/test inventory; no security regression |
-| 1 — Rust-only | Port retained Python test/runtime/benchmark/release tooling; remove obsolete paths | Zero project-owned Python and pip invocations; locked independent test graphs; parity and explicit failure semantics |
-| 2 — Intelligence API | Extract reusable library, typed report models, thin CLI, isolate RPC transport | Independent consumer, CLI/contract parity, deterministic offline analysis, no duplicated semantics |
-| 3 — Evidence Engine | Typed source/claim links, unknowns, provenance, origin and conflict handling | Reference integrity, exact amounts, bounded replay, explicit gaps and disagreement |
-| 4 — Mainnet corpus | 100 attributed public examples target, independent expected properties | Reproducible offline corpus and measured gaps; no fabricated fixtures or traffic accuracy claims |
-| 5 — Advanced intelligence | Decoder registry, authority graph, asset reconciliation, structural diff, deployment observation | Corpus-driven semantics, negative and runtime tests, no double count or safety oracle |
-| 6 — Developer experience | Public Rust API, tested integration examples, JSON/HTML, portable distribution | Documented versioning and compatibility; usable installation and examples; optional wrapper only if justified |
-| 7 — Public preview | Current exact-source qualification, Windows 11/Linux, reviewed notices, external review, owner approval | All applicable release gates met; transparent known limits |
+| Scope / signer retirement | Implemented | Requalify retained no-signing invariants |
+| Rust-only cutover | Implemented | Empty migration inventory; confirm strict exact-source gate and every independent graph |
+| Crypto | Implemented | Product pins ed25519-dalek 3.0.0 and curve25519-dalek 5.1.0; retain strict regressions; independent runtime audit separate |
+| Reusable analysis | Partial | OfflineAnalysis and typed reports exist in hguet library; dedicated crate, typed errors and stable API pending |
+| Evidence and graphs | Partial | Offline evidence, asset/authority graphs and unified correlations exist; broader provenance and bounded replay pending |
+| Historical / simulation / CPI | Partial | Native/token comparison and CPI links exist; wider identity, fee, rollback and coverage validation pending |
+| Multi-source / deployment | Partial | Historical comparison and captured Loader-v3 inspection exist; authenticated provenance, PDA validation and live collection pending |
+| DeFi | Partial | Pinned Orca and archived Jupiter v6 layouts exist; real corpus/runtime validation pending |
+| Structural diff | Open | Existing positional diff is not semantic alignment |
+| Mainnet corpus | Open | 100 distinct attributed public cases target; documented Devnet fixture is not mainnet coverage |
+| Distribution | Partial | Candidate packaging exists; current evidence, Windows 11 consumer and independent review remain open |
+| Public preview | Open | No public release or stable SDK |
 
-## Sequencing
+## Runtime audit follow-up
 
-The standalone signer is retired in source; do not port its former tooling. Preserve independent checks for every retained feature. Use behavior-preserving extraction commits before introducing new semantics. Corpus design can begin early; expectations must not be generated from the implementation under test. Prefer substantive analysis over new release machinery where both are not needed.
+Concurrent commit [efab6ee](https://github.com/HGUET/hguet/commit/efab6eed76633637f29f749809eaaa6c28dc78a5) preserves independent audit outputs on failure and records an upstream LiteSVM comparison. Review the [dependency findings](../../../testing/rust-runtime/DEPENDENCIES.md) before choosing an oracle upgrade; logging improvements do not close the gate.
 
-## Future Professional Desktop
+## Prioritized execution
 
-Separate local application for visual graphs, investigation workspaces, batch processing, history and reporting. Reuse the same free intelligence engine; no mandatory HGUET backend or paid analytical algorithm. No desktop implementation or licensing mechanism is promised for 0.1.0.
+| Priority | Deliverable | Acceptance / exit criteria |
+| --- | --- | --- |
+| P0 — Restore exact-source confidence | Inspect current failures; resolve runtime dependency graph; preserve product crypto and no-Python checks | Locked fmt, Clippy, tests, audit and independent oracle pass; no advisory suppression, no hand-edited locks, no oracle substitution by HGUET |
+| P1 — Mainnet evidence corpus | Collect and review cases, starting with SOL/SPL/Token-2022, failed transactions, Orca and Jupiter | 100 distinct target cases with signature, slot, wire/hash, source/capture metadata and independently derived expected properties; replay offline; report gaps by category |
+| P2 — Correctness before breadth | Improve token/CPI, asset and authority correlations from P1 failures; strengthen source and temporal boundaries | Exact integers, no double count, missing vs zero, failed vs successful observations, malformed/conflicting cases; regression fixtures for each defect |
+| P3 — Intelligence integration | Stabilize one facade; define typed errors and budgets; incrementally extract pure semantics if useful; integrate advanced reports into explicit CLI/export contracts | Independent Rust consumer, one inventory, no hidden network, CLI compatibility and separately versioned experimental schemas; no duplicated semantics |
+| P4 — Advanced analysis | Structural instruction diff; deployment PDA/linkage and broader decoder registry; expand DeFi only on verified layouts | Deterministic alignment including duplicates; independent fixtures; no code identity or execution claims beyond evidence |
+| P5 — Release qualification | Full fuzz/performance, dependency/notice review, distribution and consumer smoke; documentation and independent review | All applicable [release gates](RELEASE_GATES.md) pass on exact candidate source; raw evidence and hashes reviewed; Windows 11 and Linux x64; owner approval |
 
-[Product vision](../../PRODUCT.md) · [Target architecture](../../architecture/target.md) · [Evidence design](../../architecture/evidence.md) · [Corpus plan](../../MAINNET_CORPUS.md) · [Rust-only plan](RUST_ONLY.md) · [Release gates](RELEASE_GATES.md)
+P0 and corpus design/collection can proceed independently. Do not wait for a crate rename to collect evidence. Prioritize a small, well-proven end-to-end investigation over many unsupported program names.
+
+## Release decision
+
+Alpha is a bounded developer preview, not production signing protection. Publish only after P0, applicable P1–P5 acceptance and owner approval; incomplete advanced functionality can be explicitly excluded from the alpha contract if its absence and test impact are documented and approved. No calendar date or performance claim is committed without evidence. The 100-case target is coverage-oriented, not statistical accuracy.
+
+Track the exact source SHA, lockfiles, independent fixture revision, case IDs, raw test/fuzz/performance results and candidate artifact hashes. Prior green runs do not qualify later changes.
+
+## After alpha
+
+Broaden reviewed program coverage, improve performance with comparable raw measurements, evolve API/contract stability and build a separate local Professional Desktop for visual graphs, workspaces, batch analysis and reporting. The free engine remains complete; no desktop or commercial licensing mechanism is required for 0.1.0.
+
+[Product vision](../../PRODUCT.md) · [Implemented architecture](../../architecture/current.md) · [Evidence design](../../architecture/evidence.md) · [Corpus plan](../../MAINNET_CORPUS.md) · [Rust-only plan](RUST_ONLY.md) · [Release gates](RELEASE_GATES.md)

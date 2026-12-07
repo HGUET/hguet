@@ -18,6 +18,6 @@
 | Independent review | External review status and unresolved findings explicitly recorded and accepted by owner; no invented certification |
 | Publication | Owner approves exact scope, SHA and artifacts |
 
-Standalone signer process, OS launcher, refusal command and crate are retired from source. OS isolation and replay-journal acceptance are no longer product gates for removed code. The no-signing guard, retained analysis contracts, pipeline regressions and benchmark v3 properties remain mandatory. Qualify exact new source and single-binary distribution, including both updated locks.
+Standalone signer process, OS launcher, refusal command and crate are retired from source. OS isolation and replay-journal acceptance are no longer product gates for removed code. The no-signing guard, retained analysis contracts, pipeline regressions and benchmark v3 properties remain mandatory. Qualify exact new source and single-binary distribution, including all applicable independent locks. Rust-only source cutover and advanced experimental intelligence are implemented; qualification remains open. See the [runtime dependency blockers](../../../testing/rust-runtime/DEPENDENCIES.md) and distinguish product, runtime, fuzz and validation graphs. The experimental API requires explicit scope and regression evidence; do not silently promote it to a stable CLI or SDK contract.
 
 [Engineering baseline](ALPHA_CANDIDATE.md) records the observed starting point, not current qualification. [Roadmap](ROADMAP.md) defines intended deliverables.

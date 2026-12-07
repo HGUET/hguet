@@ -12,7 +12,7 @@ The complete analytical engine remains free and MIT-licensed: supported decoders
 
 Target workflow: load bytes or an explicitly requested historical transaction; identify the message; inspect instructions, movement and authority; trace claims to evidence; compare changes; export a reproducible report.
 
-Current source supports local analysis and selected RPC observations. Stable SDK, mainnet corpus, unified evidence types, advanced graphs and deployment analysis are planned, not shipped.
+Current source supports local analysis and selected RPC observations. Experimental typed offline evidence, asset/authority graphs, unified correlations, selected historical/simulation reconciliation, CPI links, multi-source capture comparison, Loader-v3 deployment observations and bounded Orca/Jupiter declarations are implemented in source. Stable SDK, dedicated intelligence crate, broader evidence provenance and representative mainnet corpus remain open.
 
 ## Professional Desktop (future, separate product)
 

@@ -18,7 +18,7 @@ Commands below are implemented in the developer-preview source, not a released p
 
 NETWORK is mainnet, devnet or testnet. ENCODING is binary (default), base64 or base58. Transaction file/stdin is limited to 16,384 encoded bytes, with separate decoded-wire limits. Diff permits only one stdin and uses the same encoding for both inputs.
 
-No standalone simulate, explain, intent verify, MCP or released SDK is claimed. The proposed intelligence API and advanced evidence model are not yet CLI commands.
+No standalone simulate, explain, intent verify, MCP or released SDK is claimed. The experimental Rust intelligence API (evidence, graphs, reconciliation, multi-source, deployment and DeFi) exists in source, but these advanced views are not separate CLI commands. See [implemented architecture](architecture/current.md).
 
 ## Output contracts and status codes
 
