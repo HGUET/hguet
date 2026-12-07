@@ -290,11 +290,9 @@ pub(crate) fn build(
             .map(String::as_str);
         let (program_id, protocol, revision) = match program {
             Some(ORCA_WHIRLPOOL) => (ORCA_WHIRLPOOL, "orca_whirlpool", SOURCE_REVISION),
-            Some(jupiter::PROGRAM_ID) => (
-                jupiter::PROGRAM_ID,
-                "jupiter_v6",
-                jupiter::SOURCE_REVISION,
-            ),
+            Some(jupiter::PROGRAM_ID) => {
+                (jupiter::PROGRAM_ID, "jupiter_v6", jupiter::SOURCE_REVISION)
+            }
             _ => continue,
         };
         let id = InstructionId(raw.instruction_index);
