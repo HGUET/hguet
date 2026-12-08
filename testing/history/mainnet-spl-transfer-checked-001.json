@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "case_id": "mainnet-spl-transfer-checked-001",
+  "category": "spl_token",
+  "network": "mainnet",
+  "signature": "NDfCEthacnZi61J8TUgF1dLqQD6NdScTwVPjRuE52UBQeFqCy7NTxwTALMW3tBFpSoWkPLmyXw4sp4CyF4CQ4qP",
+  "provenance": {
+    "slot": 479011749,
+    "commitment": "finalized",
+    "captured_at_utc": "2026-12-08T13:39:54Z",
+    "genesis_hash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wire_provider": "https://api.mainnet.solana.com/",
+    "parsed_provider": "https://solana-rpc.publicnode.com/",
+    "wire_sha256": "9f4fe422972bc39a4fd9228742bd0f74047930490b48b402a55dbaa17424b862",
+    "message_sha256": "79d03c9b70db76146e951ee1fc4b76b4fc8b4933a2547d678850095c703c148f"
+  },
+  "expected": {
+    "transfer_instruction_index": 0,
+    "source": "7dQmths1cyCQ4xaC5KcVfXz4BvVWtnHc3hcgnfnE1PBx",
+    "destination": "6VdbWZZURJBi66MxGxDnULEH5Ted1cFV2RvGeZG3TyCX",
+    "source_index": 2,
+    "destination_index": 1,
+    "fee_lamports": "106500",
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "decimals": 6,
+    "amount_raw": "2017510000",
+    "source_delta_raw": "-2017510000",
+    "destination_delta_raw": "2017510000"
+  },
+  "result": {
+    "slot": 479011749,
+    "version": "legacy",
+    "blockTime": 1796737152,
+    "transaction": [
+      "ARJMPYLA8revlJyTGpFPFDBBTJPcCnaXq5ACvKfTvhXKpoeqIU/FtDOnvdPZxez+IAjMP+cdMbmRRI5x270C1QoBAAMG7778x8TgBvFCNu6P1NusjQ/GGenxG9pseCAgEfRd4OFRoBNL+U7C1zwW0EJpoqX7wyS0q+z+EOCo3hLjokOujGJ56XpBonI7h30r4SwDaoHU2Kn4csFPFhzHxqo+FBWDAwZGb+UhFzL/7K26csOb57yM5bvF9xJrLEObOkAAAADG+nrzvtutOj1l82qryXQxsbvkwtL24OR8pgIDRS9dYQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCptsZFgsmGtKPQK8YFJOlcDrwGEDlRzXTODjbdLR/9PwYCBQQCBAEACgxwwkB4AAAAAAYDAAkDIKEHAAAAAAA=",
+      "base64"
+    ],
+    "meta": {
+      "err": null,
+      "fee": 106500,
+      "preBalances": [
+        17836931487356,
+        2059881,
+        2039690,
+        1,
+        564001705209,
+        251230698
+      ],
+      "postBalances": [
+        17836931380856,
+        2059881,
+        2039690,
+        1,
+        564001705209,
+        251230698
+      ],
+      "innerInstructions": [],
+      "loadedAddresses": {
+        "readonly": [],
+        "writable": []
+      },
+      "preTokenBalances": [
+        {
+          "accountIndex": 1,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "owner": "Hmc2dLxZZ4xfHqn2wFCTBu11oCpYiuwsj23JBjJmD4ni",
+          "uiTokenAmount": {
+            "amount": "58892570252",
+            "decimals": 6
+          }
+        },
+        {
+          "accountIndex": 2,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "owner": "H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS",
+          "uiTokenAmount": {
+            "amount": "526713999888",
+            "decimals": 6
+          }
+        }
+      ],
+      "postTokenBalances": [
+        {
+          "accountIndex": 1,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "owner": "Hmc2dLxZZ4xfHqn2wFCTBu11oCpYiuwsj23JBjJmD4ni",
+          "uiTokenAmount": {
+            "amount": "60910080252",
+            "decimals": 6
+          }
+        },
+        {
+          "accountIndex": 2,
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "owner": "H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS",
+          "uiTokenAmount": {
+            "amount": "524696489888",
+            "decimals": 6
+          }
+        }
+      ]
+    }
+  }
+}

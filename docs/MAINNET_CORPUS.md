@@ -1,6 +1,6 @@
 # Public mainnet validation corpus — plan
 
-**Started: 1 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
+**Started: 3 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
 
 ## Initial target
 
@@ -37,13 +37,20 @@ Acceptance: 100 distinct attributed examples as a target, reviewable case IDs an
 | Case | Primary category | Scope |
 | --- | --- | --- |
 | [mainnet-sol-transfer-001](../testing/history/mainnet-sol-transfer-001.json) | SOL transfer (1/10) | Legacy System Program transfer, Compute Budget declarations, and separate network fee |
+| [mainnet-spl-transfer-checked-001](../testing/history/mainnet-spl-transfer-checked-001.json) | SPL Token (1/15) | Legacy TransferChecked, program/mint/decimals identity and exact paired token deltas |
+| [mainnet-failed-v1-001](../testing/history/mainnet-failed-v1-001.json) | Failed transaction (1/10) | V1 failure before a declared SOL transfer; reported fee is the only changed lamport balance |
 
 The first case contains original base64 transaction bytes from Solana's public mainnet RPC and a bounded projection of its historical metadata. PublicNode's parsed response independently corroborated the slot, transaction status, fee, pre/post balances and transfer details. The expected deltas are hand-checked: source `−1,284,995`, destination `+1,279,895`, reported fee `5,100` lamports. The wire and message SHA-256 digests and the Ed25519 verification were checked separately from HGUET. Two RPC responses still do not establish inclusion or finality independently of the providers.
 
-Replay the committed case without contacting either provider:
+For the two additional cases, both providers identified the same mainnet genesis and agreed on slot, fee, error status, native and token balances, and inner-instruction group counts. The parsed response supplied the independently derived transfer expectations; HGUET did not generate them. Ed25519 verification and wire/message digests were again checked separately from HGUET. Token quantities use canonical raw strings, without UI float values.
+
+- **SPL:** the declared and observed source/destination deltas are `−2,017,510,000` and `+2,017,510,000` raw units (six decimals), with the reported `106,500` lamport fee separate.
+- **Failed v1:** RPC reports an error at instruction index 2 before index 3 (zero-based), which declares a `1,000,000` lamport transfer. The recipient balances are equal in the captured metadata, and the payer loses only the `5,078` lamport fee. The analysis retains the declaration, does not report a recipient change, and does not compute a success-only reconciliation.
+
+Replay the committed cases without contacting either provider:
 
 ```sh
 cargo test --locked -p hguet --test mainnet_corpus
 ```
 
-This case does not cover failed execution, SPL tokens, CPI, ALT resolution or DeFi. It says nothing about traffic prevalence or general accuracy.
+These cases do not qualify Token-2022 extensions, CPI semantics, ALT resolution, or DeFi. They say nothing about traffic prevalence or general accuracy.
