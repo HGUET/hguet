@@ -1,6 +1,6 @@
 # Public mainnet validation corpus — plan
 
-**Started: 3 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
+**Started: 4 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
 
 ## Initial target
 
@@ -39,6 +39,7 @@ Acceptance: 100 distinct attributed examples as a target, reviewable case IDs an
 | [mainnet-sol-transfer-001](../testing/history/mainnet-sol-transfer-001.json) | SOL transfer (1/10) | Legacy System Program transfer, Compute Budget declarations, and separate network fee |
 | [mainnet-spl-transfer-checked-001](../testing/history/mainnet-spl-transfer-checked-001.json) | SPL Token (1/15) | Legacy TransferChecked, program/mint/decimals identity and exact paired token deltas |
 | [mainnet-failed-v1-001](../testing/history/mainnet-failed-v1-001.json) | Failed transaction (1/10) | V1 failure before a declared SOL transfer; reported fee is the only changed lamport balance |
+| [mainnet-token-2022-cpi-v0-001](../testing/history/mainnet-token-2022-cpi-v0-001.json) | Token-2022 (1/10) | V0 Token-2022 TransferChecked CPI through a lookup-loaded program ID with paired raw balance deltas |
 
 The first case contains original base64 transaction bytes from Solana's public mainnet RPC and a bounded projection of its historical metadata. PublicNode's parsed response independently corroborated the slot, transaction status, fee, pre/post balances and transfer details. The expected deltas are hand-checked: source `−1,284,995`, destination `+1,279,895`, reported fee `5,100` lamports. The wire and message SHA-256 digests and the Ed25519 verification were checked separately from HGUET. Two RPC responses still do not establish inclusion or finality independently of the providers.
 
@@ -47,10 +48,12 @@ For the two additional cases, both providers identified the same mainnet genesis
 - **SPL:** the declared and observed source/destination deltas are `−2,017,510,000` and `+2,017,510,000` raw units (six decimals), with the reported `106,500` lamport fee separate.
 - **Failed v1:** RPC reports an error at instruction index 2 before index 3 (zero-based), which declares a `1,000,000` lamport transfer. The recipient balances are equal in the captured metadata, and the payer loses only the `5,078` lamport fee. The analysis retains the declaration, does not report a recipient change, and does not compute a success-only reconciliation.
 
+The fourth case uses one v0 address lookup table. Both providers returned identical base64 and compiled metadata at slot `479,418,763` and agreed on the mainnet genesis. The independently parsed response and compiled CPI bytes agree on the Token-2022 program, source, destination, mint, authority and six decimals. The source and destination deltas are `−2,570,003,681,000` and `+2,570,003,681,000` raw units. Offline replay links both observed balances to the single decoded Token-2022 call; four other reported inner instructions remain outside that call report. Removing the historical lookup response preserves wire identity but suppresses unresolved CPI and balance observations. Lookup contents and CPI remain provider-reported; they are not authenticated by the signed wire.
+
 Replay the committed cases without contacting either provider:
 
 ```sh
 cargo test --locked -p hguet --test mainnet_corpus
 ```
 
-These cases do not qualify Token-2022 extensions, CPI semantics, ALT resolution, or DeFi. They say nothing about traffic prevalence or general accuracy.
+The v0 case exercises one historical lookup and one Token-2022 CPI layout. These cases do not qualify Token-2022 extensions, broader CPI or ALT behavior, or DeFi program semantics. They say nothing about traffic prevalence or general accuracy.

@@ -232,3 +232,144 @@ fn failed_v1_keeps_declared_transfer_separate_from_fee_only_balance_change() {
     assert_eq!(fee_only.account_index, source_index);
     assert_eq!(fee_only.delta_lamports, expected["source_delta_lamports"]);
 }
+
+fn token_2022_cpi_fixture() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../testing/history/mainnet-token-2022-cpi-v0-001.json"
+    ))
+    .unwrap()
+}
+
+#[test]
+fn v0_token_2022_cpi_resolves_program_from_historical_lookup_and_links_balances() {
+    use hguet::cpi_intelligence::{historical, BalanceRole, CallKind};
+
+    let fixture = token_2022_cpi_fixture();
+    let expected = &fixture["expected"];
+    let report = replay_fixture(&fixture);
+    assert_eq!(report.wire.evidence.wire_format, "v0");
+    assert_eq!(report.historical.status, "RPC_REPORTED_SUCCESS");
+    assert_eq!(report.historical.effects_status, "PARTIAL_UNTRUSTED_RPC");
+
+    let lookup = report
+        .historical
+        .historical_loaded_addresses
+        .as_ref()
+        .unwrap();
+    assert_eq!(lookup.context_slot, report.historical.slot);
+    assert_eq!(
+        lookup.table_addresses,
+        [expected["lookup_table"].as_str().unwrap()]
+    );
+    assert_eq!(
+        lookup.resolved_writable_accounts.len(),
+        account_index(expected, "loaded_writable_count")
+    );
+    assert_eq!(
+        lookup.resolved_readonly_accounts.len(),
+        account_index(expected, "loaded_readonly_count")
+    );
+    let program_index = account_index(expected, "program_message_index");
+    let keys = &report.wire.evidence.static_account_keys;
+    assert!(!keys.iter().any(|key| key == &expected["token_program"]));
+    let readonly_index = program_index - keys.len() - lookup.resolved_writable_accounts.len();
+    assert_eq!(
+        lookup.resolved_readonly_accounts[readonly_index],
+        expected["token_program"]
+    );
+
+    // The transfer is reported CPI, not a declaration in the signed message.
+    assert!(report.wire.assets.movements.is_empty());
+    assert!(report.token_comparisons.is_empty());
+    let effects = report.historical.effects.as_ref().unwrap();
+    let [inner] = effects.cpi.token_instructions.as_slice() else {
+        panic!("expected exactly one decoded token CPI");
+    };
+    let parent = account_index(expected, "parent_instruction_index");
+    let inner_index = account_index(expected, "inner_instruction_index");
+    let recorded_count = account_index(expected, "recorded_inner_count");
+    assert_eq!(inner.parent_instruction_index, parent);
+    assert_eq!(inner.inner_instruction_index, inner_index);
+    assert_eq!(inner.operation, "transfer_checked");
+    assert_eq!(inner.program_id, expected["token_program"]);
+    for (actual, field) in [
+        (inner.source_account.as_deref(), "source"),
+        (inner.destination_account.as_deref(), "destination"),
+        (inner.mint.as_deref(), "mint"),
+        (inner.authority.as_deref(), "authority"),
+        (inner.amount_raw.as_deref(), "amount_raw"),
+    ] {
+        assert_eq!(actual, expected[field].as_str());
+    }
+    assert_eq!(inner.decimals.map(u64::from), expected["decimals"].as_u64());
+
+    let correlated = historical(&report).unwrap();
+    assert!(correlated.recorded);
+    assert_eq!(correlated.reported_instruction_count, Some(recorded_count));
+    assert_eq!(
+        correlated.unrepresented_instruction_count,
+        Some(recorded_count - 1)
+    );
+    assert!(!correlated.execution_proven);
+    assert_eq!(correlated.signing_authorization, "NOT_AUTHORIZED");
+    let [call] = correlated.calls.as_slice() else {
+        panic!("expected exactly one correlated CPI call");
+    };
+    assert_eq!(call.kind, CallKind::DecodedToken);
+    assert_eq!(call.parent_evidence, InstructionId(parent));
+    assert_eq!(call.inner_index, inner_index);
+    assert!(call.layout_checked);
+    assert_eq!(call.balance_links.len(), 2);
+
+    let deltas = effects.token_deltas.as_deref().unwrap();
+    for (role, party, index_field, delta_field) in [
+        (
+            BalanceRole::Source,
+            "source",
+            "source_index",
+            "source_delta_raw",
+        ),
+        (
+            BalanceRole::Destination,
+            "destination",
+            "destination_index",
+            "destination_delta_raw",
+        ),
+    ] {
+        let link = call
+            .balance_links
+            .iter()
+            .find(|row| row.role == role)
+            .unwrap();
+        let delta = &deltas[link.observation_index];
+        assert_eq!(delta.account_index, account_index(expected, index_field));
+        assert_eq!(delta.token_account, expected[party]);
+        assert_eq!(delta.mint, expected["mint"]);
+        assert!(delta.complete_pair);
+        assert_eq!(
+            delta.delta_raw_amount.as_deref(),
+            expected[delta_field].as_str()
+        );
+    }
+}
+
+#[test]
+fn v0_token_2022_cpi_is_not_reported_when_historical_lookups_are_missing() {
+    let mut fixture = token_2022_cpi_fixture();
+    fixture["result"]["meta"]
+        .as_object_mut()
+        .unwrap()
+        .remove("loadedAddresses");
+    let report = replay_fixture(&fixture);
+    // Signed identity still verifies, but indices cannot be resolved safely.
+    assert_eq!(
+        report.historical.effects_status,
+        "HISTORICAL_LOOKUPS_UNAVAILABLE"
+    );
+    assert!(report.historical.historical_loaded_addresses.is_none());
+    assert!(report.historical.effects.is_none());
+    let cpi = hguet::cpi_intelligence::historical(&report).unwrap();
+    assert!(!cpi.recorded);
+    assert!(cpi.calls.is_empty());
+    assert!(cpi.reported_instruction_count.is_none());
+}
