@@ -100,3 +100,66 @@ jobs:
           name: native-runtime-evidence
           path: ${{ runner.temp }}/native-runtime/
           if-no-files-found: error
+  sdk-wire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and verify separately locked SDK wire harness
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/sdk-wire"
+          mkdir -p "$evidence"
+          printf '%s\n' "$GITHUB_SHA" > "$evidence/source.txt"
+          rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
+          rustc +1.100.0 -Vv > "$evidence/rustc.txt"
+          manifest=testing/rust-sdk/Cargo.toml
+          cp testing/rust-sdk/Cargo.lock "$evidence/Cargo.lock"
+          cargo +1.100.0 fmt --manifest-path "$manifest" --all -- --check
+          cargo +1.100.0 test --locked --manifest-path "$manifest"
+          cargo +1.100.0 clippy --locked --manifest-path "$manifest" --all-targets -- -D warnings
+          cargo +1.100.0 build --locked --manifest-path "$manifest"
+          cargo +1.100.0 build --locked -p hguet
+      - name: Run all 120 SDK cases in an isolated network namespace
+        shell: bash
+        run: |
+          parent_netns="$(readlink /proc/self/ns/net)"
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+            timeout --kill-after=5s 240s "$PWD/testing/rust-sdk/target/debug/hguet-sdk-wire" "$PWD/target/debug/hguet" "$RUNNER_TEMP/sdk-wire/differential.json" "$parent_netns" 2>&1 | tee "$RUNNER_TEMP/sdk-wire/differential.log"
+      - name: Verify unchanged wire corpus and outcomes
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/sdk-wire/differential.json"
+          jq -e '(.acceptance == "PASS") and (.mandatory_count == 120) and (.passed_count == 120)' "$report" >/dev/null
+          jq -cS '.cases' "$report" | sha256sum | cut -d " " -f1 | tee "$RUNNER_TEMP/sdk-wire/observed-cases.sha256"
+          cmp testing/rust-sdk/parity-cases.sha256 "$RUNNER_TEMP/sdk-wire/observed-cases.sha256"
+      - name: Audit only the SDK wire graph
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/sdk-wire"
+          cargo +1.100.0 install --locked --version 0.22.0 cargo-audit
+          cargo +1.100.0 install --locked --version 0.19.7 cargo-deny
+          git clone --depth 1 https://github.com/RustSec/advisory-db.git "$RUNNER_TEMP/sdk-wire-rustsec"
+          git -C "$RUNNER_TEMP/sdk-wire-rustsec" rev-parse HEAD > "$evidence/rustsec-revision.txt"
+          audit_status=0
+          deny_status=0
+          lock_status=0
+          cargo audit --file testing/rust-sdk/Cargo.lock --db "$RUNNER_TEMP/sdk-wire-rustsec" --no-fetch --json --deny warnings | tee "$evidence/audit.json" || audit_status=$?
+          cargo deny --locked --manifest-path testing/rust-sdk/Cargo.toml --format json check --config "$GITHUB_WORKSPACE/deny.toml" licenses sources 2>&1 | tee "$evidence/deny.log" || deny_status=$?
+          cmp testing/rust-sdk/Cargo.lock "$evidence/Cargo.lock" || lock_status=$?
+          printf 'rustsec\t%s\nlicenses-and-sources\t%s\nlockfile-unchanged\t%s\n' "$audit_status" "$deny_status" "$lock_status" | tee "$evidence/audit-status.tsv"
+          (( audit_status == 0 && deny_status == 0 && lock_status == 0 ))
+      - name: Hash SDK evidence
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/sdk-wire"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sdk-wire-evidence
+          path: ${{ runner.temp }}/sdk-wire/
+          if-no-files-found: error

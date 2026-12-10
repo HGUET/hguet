@@ -35,7 +35,12 @@ fn config(mask: u8) -> v1::TransactionConfig {
     }
 }
 
-pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
+pub(crate) fn run(
+    binary: &Path,
+    path: &Path,
+    sdk: &str,
+    sign_fixture: impl Fn(VersionedMessage, &[&Keypair]) -> Result<VersionedTransaction>,
+) -> Result<()> {
     let payer = Keypair::new_from_array(derive("payer"));
     let second = Keypair::new_from_array(derive("second"));
     let receiver = address("receiver");
@@ -118,7 +123,7 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
     let mut suite = Suite::new(
         path,
         &expected,
-        json!({"corpus_version":1,"seed":SEED,"binary_sha256":digest(&fs::read(binary)?),"sdk":"solana-message 4.4.1; solana-transaction 4.1.6"}),
+        json!({"corpus_version":1,"seed":SEED,"binary_sha256":digest(&fs::read(binary)?),"sdk":sdk}),
     )?;
     for (name, msg, multi, amount) in fixtures {
         let signers = if multi {
@@ -126,7 +131,7 @@ pub(crate) fn run(binary: &Path, path: &Path) -> Result<()> {
         } else {
             vec![&payer]
         };
-        let tx = VersionedTransaction::try_new(msg.clone(), &signers)?;
+        let tx = sign_fixture(msg.clone(), &signers)?;
         let raw = wincode::serialize(&tx)?;
         let positive = (|| -> Result<Value> {
             let decoded: VersionedTransaction = wincode::deserialize(&raw)?;
