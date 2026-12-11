@@ -120,8 +120,8 @@ jobs:
         shell: bash
         run: |
           cargo test --locked --manifest-path tools/validation/Cargo.toml
-          cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder
-          cargo run --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder -- --check
+          cargo test --locked --manifest-path testing/rust-sdk/Cargo.toml --bin scenario-builder
+          cargo run --locked --manifest-path testing/rust-sdk/Cargo.toml --bin scenario-builder -- --check
           cargo build --locked --manifest-path tools/validation/Cargo.toml
           for suite in main regression; do
             subset=all

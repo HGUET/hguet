@@ -24,7 +24,7 @@ cargo build --locked -p hguet
 The benchmark now uses the native generator and runner:
 
 ```sh
-cargo run --locked --manifest-path testing/rust-runtime/Cargo.toml --bin scenario-builder -- --check
+cargo run --locked --manifest-path testing/rust-sdk/Cargo.toml --bin scenario-builder -- --check
 cargo run --locked --manifest-path tools/validation/Cargo.toml -- benchmark-run target/debug/hguet /tmp/hguet-benchmark all all
 ```
 

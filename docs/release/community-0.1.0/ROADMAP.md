@@ -27,6 +27,7 @@ Status vocabulary: **Implemented** = exists in source; **Partial** = a bounded i
 
 Concurrent commit [efab6ee](https://github.com/HGUET/hguet/commit/efab6eed76633637f29f749809eaaa6c28dc78a5) preserves independent audit outputs on failure and records an upstream LiteSVM comparison. Review the [dependency findings](../../../testing/rust-runtime/DEPENDENCIES.md) before choosing an oracle upgrade; logging improvements do not close the gate.
 The [separately locked SDK wire job](../../../testing/rust-sdk/README.md) retains the 120 cases and their original bytes and outcomes. It removes the SDK-only check’s dependency on the execution runtime, but does not close P0: the existing SDK/LiteSVM job, strict execution-graph audit, and Agave qualification remain mandatory.
+The same audited SDK workspace now also drives exact regeneration of 227 authored and regression scenarios in the general Rust checks and benchmark. This does not qualify execution or rollback.
 
 ## Prioritized execution
 

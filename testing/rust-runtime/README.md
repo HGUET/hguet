@@ -18,7 +18,7 @@ All regular runs require the committed Cargo lockfile, strict formatting, Clippy
 | Lab Preview | 7 |
 | Total | 190 |
 
-All 190 groups passed locked build, Clippy and isolated execution at [03995d9](https://github.com/HGUET/hguet/actions/runs/47514711221). The Python runtime directory has been removed. The native harness retains the exact case IDs, deterministic corpus seed, Base64/binary parity, v1 fixture roundtrip, original stdin differential path, local state and exact error checks. Historical/Agave and benchmark generation now use the same independent SDK workspace.
+All 190 groups passed locked build, Clippy and isolated execution at [03995d9](https://github.com/HGUET/hguet/actions/runs/47514711221). The Python runtime directory has been removed. The native harness retains the exact case IDs, deterministic corpus seed, Base64/binary parity, v1 fixture roundtrip, original stdin differential path, local state and exact error checks. Historical and Agave checks use this runtime workspace. Benchmark generation uses the [separate SDK workspace](../rust-sdk/README.md); the runtime job retains its own regeneration check.
 
 Run cargo test --locked --manifest-path testing/rust-runtime/Cargo.toml. The native-runtime workflow runs on every main push and pull request. The separate phase acceptance workflow retains workspace, catalogue, local-only, contracts, framework, benchmark and demo gates. See [dependency findings](DEPENDENCIES.md) for the unresolved strict audit gate. Functional acceptance is not release qualification. No advisory exemptions or production dependency changes.
 

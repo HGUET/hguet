@@ -28,3 +28,16 @@ The `sdk-wire` CI job also runs the unchanged RustSec warning policy and
 source/license checks against this separate lockfile. The existing independent
 execution, state/rollback, scenario regeneration and audit jobs are not replaced.
 A clean SDK wire audit is not a clean execution-runtime audit or release approval.
+
+## Authored scenario regeneration
+
+The same workspace builds the existing `scenario-builder` source without
+linking the execution runtime. The check regenerates 60 authored and 167
+regression scenarios, requiring exact inventories and JSON equality, including
+the wire bytes and deterministic signatures. The benchmark and general Rust
+checks use this workspace; the native runtime still runs its separate checks.
+
+```sh
+cargo test --locked --manifest-path testing/rust-sdk/Cargo.toml --bin scenario-builder
+cargo run --locked --manifest-path testing/rust-sdk/Cargo.toml --bin scenario-builder -- --check
+```

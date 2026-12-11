@@ -122,6 +122,9 @@ jobs:
           cargo +1.100.0 clippy --locked --manifest-path "$manifest" --all-targets -- -D warnings
           cargo +1.100.0 build --locked --manifest-path "$manifest"
           cargo +1.100.0 build --locked -p hguet
+      - name: Verify authored scenario regeneration without LiteSVM
+        shell: bash
+        run: testing/rust-sdk/target/debug/scenario-builder --check | tee "$RUNNER_TEMP/sdk-wire/scenario-regeneration.log"
       - name: Run all 120 SDK cases in an isolated network namespace
         shell: bash
         run: |

@@ -38,3 +38,13 @@ Using cargo-audit 0.22.0 with [RustSec snapshot 3fb8d8a](https://github.com/Rust
 The upstream lock still contains the five existing crypto findings, plus two findings for its older serde_json. This compares upstream's own lockfile, not a HGUET migration candidate. More decisively, LiteSVM v0.18.3 constrains agave-precompiles to the 4.3.2 line, and its locked 4.3.2 still uses ed25519-dalek 1.0.1. A version bump alone therefore does not close the gate. Keep the compatible test graph and its existing coverage until a replacement is demonstrated.
 
 The native runtime workflow records the three raw exit codes (RustSec, license/source checks, unchanged lockfile) in audit-status.tsv, alongside their separate logs. Any failing check still fails the workflow.
+
+## Registry compatibility check — 2026-12-11
+
+LiteSVM 0.18.4 still constrains its optional `precompiles` feature to
+`agave-precompiles ~4.3.2`, whose 4.3.2 release uses
+`ed25519-dalek =1.0.1` as a normal dependency. Version 4.5.0 lists that
+old Ed25519 crate only as a development dependency, but lies outside the
+LiteSVM feature's range. Separately, the published 4.5.0 syscalls crate
+still takes `solana-curve25519 4.x`, which requires `curve25519-dalek 4.x`.
+These are registry manifest checks, not a full candidate audit.
