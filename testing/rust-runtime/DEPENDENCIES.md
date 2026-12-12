@@ -48,3 +48,14 @@ old Ed25519 crate only as a development dependency, but lies outside the
 LiteSVM feature's range. Separately, the published 4.5.0 syscalls crate
 still takes `solana-curve25519 4.x`, which requires `curve25519-dalek 4.x`.
 These are registry manifest checks, not a full candidate audit.
+
+## Runtime lock maintenance — 2026-12-12
+
+The strict hosted audit at [40747e8](https://github.com/HGUET/hguet/actions/runs/48850015282)
+also detected yanked `ecdsa 0.17.0`. Updating to the non-yanked
+`0.17.1` removes that warning. Cargo also adjusted selections between the
+existing `getrandom` entries; it added no packages and changed no other
+package versions. Against RustSec snapshot `9af89d8`, the runtime lock
+still has five vulnerability findings and six advisory warnings. The
+license policy still rejects the 0BSD-only `enum-iterator` and
+`enum-iterator-derive` packages. None of these checks has been relaxed.
