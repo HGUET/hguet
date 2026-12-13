@@ -158,6 +158,12 @@ impl Evidence {
     }
 }
 
+fn audit_registry_complete(stderr: &str) -> bool {
+    !stderr.lines().any(|line| {
+        line.contains("error:") || line.contains("couldn't check if the package is yanked")
+    })
+}
+
 fn bom_shape(value: &Value, pkg: &str) -> bool {
     value["bomFormat"] == "CycloneDX"
         && value["specVersion"] == "1.5"
@@ -262,7 +268,21 @@ fn collect(ev: &mut Evidence, db: &Path) -> Result<()> {
         ("workspace", "Cargo.toml", "Cargo.lock"),
         ("fuzz", "fuzz/Cargo.toml", "fuzz/Cargo.lock"),
     ] {
-        if db_ok {
+        // cargo-audit can silently skip yank checks with an empty registry cache.
+        let metadata_ok = ev.run(
+            &format!("{scope}/metadata"),
+            &[
+                "cargo",
+                "metadata",
+                "--locked",
+                "--manifest-path",
+                manifest,
+                "--format-version",
+                "1",
+            ],
+            Some(&format!("{scope}/metadata.json")),
+        )?;
+        if db_ok && metadata_ok {
             let lock = ev.root.join(lock);
             ev.run(
                 &format!("{scope}/audit"),
@@ -285,26 +305,23 @@ fn collect(ev: &mut Evidence, db: &Path) -> Result<()> {
                 &format!("{scope}/audit.json"),
                 |v| v["vulnerabilities"].is_object() && v["warnings"].is_object(),
             )?;
+            ev.assertion(
+                &format!("{scope}/audit-registry-coverage"),
+                text(&ev.out.join(format!("{scope}/audit.stderr.txt")))
+                    .is_ok_and(|stderr| audit_registry_complete(&stderr)),
+                "No cargo-audit registry lookup errors",
+            )?;
         } else {
             ev.assertion(
                 &format!("{scope}/audit"),
                 false,
-                "RustSec snapshot unavailable",
+                if db_ok {
+                    "Locked dependency metadata unavailable"
+                } else {
+                    "RustSec snapshot unavailable"
+                },
             )?;
         }
-        ev.run(
-            &format!("{scope}/metadata"),
-            &[
-                "cargo",
-                "metadata",
-                "--locked",
-                "--manifest-path",
-                manifest,
-                "--format-version",
-                "1",
-            ],
-            Some(&format!("{scope}/metadata.json")),
-        )?;
         ev.run(
             &format!("{scope}/license-source-policy"),
             &[
@@ -472,6 +489,17 @@ pub(super) fn run(root: &Path, out: &Path, db: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rejects_audit_errors_but_not_lock_wait_warnings() {
+        assert!(audit_registry_complete(""));
+        assert!(audit_registry_complete(
+            "warning: directory is locked, waiting"
+        ));
+        assert!(!audit_registry_complete(
+            "error: couldn't check if the package is yanked"
+        ));
+    }
+
     #[test]
     fn rejects_missing_or_wrong_bom_identity() {
         let good = json!({"bomFormat":"CycloneDX","specVersion":"1.5","metadata":{"component":{"name":"hguet"}},"components":[],"dependencies":[]});
