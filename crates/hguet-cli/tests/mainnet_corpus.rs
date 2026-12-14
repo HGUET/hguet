@@ -373,3 +373,78 @@ fn v0_token_2022_cpi_is_not_reported_when_historical_lookups_are_missing() {
     assert!(cpi.calls.is_empty());
     assert!(cpi.reported_instruction_count.is_none());
 }
+
+fn replay_stake_fixture(input: &str) -> (Value, HistoricalReconciliation) {
+    let fixture: Value = serde_json::from_str(input).unwrap();
+    let report = replay_fixture(&fixture);
+    assert_eq!(report.wire.evidence.wire_format, "legacy");
+    assert_eq!(report.historical.status, "RPC_REPORTED_SUCCESS");
+    let effects = report.historical.effects.as_ref().unwrap();
+    let deltas = effects.lamport_deltas.as_ref().unwrap();
+    let expected = &fixture["expected"];
+    let rows = expected["observed_deltas"].as_array().unwrap();
+    assert_eq!(deltas.len(), rows.len());
+    for (delta, row) in deltas.iter().zip(rows) {
+        assert_eq!(delta.account_index, account_index(row, "index"));
+        assert_eq!(delta.address, row["address"]);
+        assert_eq!(delta.delta_lamports, row["delta_lamports"]);
+    }
+    for raw in expected["opaque_stake_indices"].as_array().unwrap() {
+        let id = InstructionId(raw.as_u64().unwrap().try_into().unwrap());
+        let instruction = report.wire.evidence.resolve(id).unwrap();
+        assert_eq!(
+            report.wire.evidence.static_account_keys[instruction.program_index],
+            "Stake11111111111111111111111111111111111111"
+        );
+        assert!(report
+            .wire
+            .evidence
+            .gaps
+            .iter()
+            .any(|gap| gap.evidence == id));
+        assert!(!report
+            .wire
+            .assets
+            .movements
+            .iter()
+            .any(|m| m.evidence == id));
+    }
+    (fixture, report)
+}
+
+#[test]
+fn stake_withdrawal_balances_do_not_imply_a_decoded_wire_transfer() {
+    let (_, report) = replay_stake_fixture(include_str!(
+        "../../../testing/history/mainnet-stake-withdraw-001.json"
+    ));
+    assert!(report.wire.assets.movements.is_empty());
+    assert!(report.native_comparisons.is_empty());
+}
+
+#[test]
+fn stake_funding_is_decoded_separately_from_opaque_stake_operations() {
+    let (fixture, report) = replay_stake_fixture(include_str!(
+        "../../../testing/history/mainnet-stake-funding-001.json"
+    ));
+    let expected = &fixture["expected"];
+    let [movement] = report.wire.assets.movements.as_slice() else {
+        panic!("expected exactly one System Program funding movement");
+    };
+    assert_eq!(
+        movement.evidence,
+        InstructionId(account_index(expected, "funding_instruction_index"))
+    );
+    assert_eq!(movement.kind, MovementKind::Funding);
+    assert_eq!(movement.operation, "create_account_with_seed");
+    assert_eq!(movement.amount_raw, expected["amount_lamports"]);
+    assert_eq!(movement.from, GraphEndpoint::Account { message_index: 0 });
+    assert_eq!(movement.to, GraphEndpoint::Account { message_index: 1 });
+    assert_eq!(report.native_comparisons.len(), 2);
+    for row in &report.native_comparisons {
+        assert_eq!(row.declarations, [movement.evidence]);
+        assert_eq!(
+            row.difference_after_reported_fee_lamports.as_deref(),
+            Some("0")
+        );
+    }
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "case_id": "mainnet-stake-withdraw-001",
+  "category": "sol_transfer",
+  "network": "mainnet",
+  "signature": "3kvgDns9smkVXhesoMoFsmHvboQ2dvq6nUnUrVEesWWpcC6LLQknne7xwxCj2spVqwGTi6mrPEfrHmem3rXTQRo6",
+  "provenance": {
+    "slot": 481425031,
+    "commitment": "finalized",
+    "captured_at_utc": "2026-12-14T13:26:00Z",
+    "genesis_hash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wire_provider": "https://api.mainnet-beta.solana.com/",
+    "parsed_provider": "https://solana-rpc.publicnode.com/",
+    "wire_sha256": "683d4b42ec644444be7b57a8434286559f94dd03a235ed826979916feccac566",
+    "message_sha256": "efef87a148a3d55ad2c285be19923f882b81a4db83708a4c81ae16e2aa65c922"
+  },
+  "expected": {
+    "fee_lamports": "80000",
+    "amount_lamports": "30349733232",
+    "observed_deltas": [
+      {
+        "index": 0,
+        "address": "9wkuZTdN8Gj9aL4PLbkasPRMnCsmha8rrezZwaRJrDs8",
+        "delta_lamports": "30349653232"
+      },
+      {
+        "index": 1,
+        "address": "GqFzjWPXi2TChAWhQiF3riLx47hsNCndeQFVUwViAGCC",
+        "delta_lamports": "-30349733232"
+      }
+    ],
+    "opaque_stake_indices": [
+      2
+    ],
+    "funding_instruction_index": null
+  },
+  "result": {
+    "slot": 481425031,
+    "version": "legacy",
+    "blockTime": 1797254704,
+    "transaction": [
+      "AYnp5EJjMT6qGzZPls0Xv6c7wG81bAcXjghonDPwE15sY+Wxfgrw+KhLvfvyWqjrHTtc1bLnQEFGssSubFs/UQkBAAQGhOSBBikO9H/MF5uTgiJKVVqDHzPAvX59HtZTWQYeSwPrPCNZCdZX/vYLF8/l4iz2HYt+92zQbRMi+7rV/8KhHQMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAABqHYF5E3VCqYNDe9/ip6slV/U1yKeHIraKSdwAAAAAAGp9UXGMd0yShWY5hpHV62i164o5tLbVxzVVshAAAAAAan1RcZNYTQ/u2bs0MdEyBr5UQoG1e4VmzFN1/0AAAAdjlHXIsqSUgtKAT2ETbp/qNH9MxhNUmuZUKCX8XUGPoDAgAJA9i4BQAAAAAAAgAFAkANAwADBQEABAUADAQAAABwLfwQBwAAAA==",
+      "base64"
+    ],
+    "meta": {
+      "err": null,
+      "fee": 80000,
+      "preBalances": [
+        6216528157,
+        30349733232,
+        1,
+        1141440,
+        1169280,
+        114979200
+      ],
+      "postBalances": [
+        36566181389,
+        0,
+        1,
+        1141440,
+        1169280,
+        114979200
+      ],
+      "innerInstructions": [],
+      "loadedAddresses": {
+        "readonly": [],
+        "writable": []
+      }
+    }
+  }
+}

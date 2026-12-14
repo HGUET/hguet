@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "mainnet-stake-funding-001",
+  "category": "sol_transfer",
+  "network": "mainnet",
+  "signature": "3A7tngs6b8QyZTSi78AKD8Z2LinA5SmsVBGD5BjpXgwWdv1YAewHMt3WBEgsYLtUYzvuJdMNxoukzdyuvEjUsXB8",
+  "provenance": {
+    "slot": 481424768,
+    "commitment": "finalized",
+    "captured_at_utc": "2026-12-14T13:26:00Z",
+    "genesis_hash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wire_provider": "https://api.mainnet-beta.solana.com/",
+    "parsed_provider": "https://solana-rpc.publicnode.com/",
+    "wire_sha256": "c9bfae3ee83964322fd9ee9f8313366f7c1e8174ab9c44a8858301d2587dfb3f",
+    "message_sha256": "f7d45ea98715788ffb81a86c0cd56adb6559d527bd07660df9754c0744ffce0b"
+  },
+  "expected": {
+    "fee_lamports": "77783",
+    "amount_lamports": "5900000000",
+    "observed_deltas": [
+      {
+        "index": 0,
+        "address": "9gUJL1Hnd9U3dBopmsrVbJpnUVFcx2sgkUrtnKngYryC",
+        "delta_lamports": "-5900077783"
+      },
+      {
+        "index": 1,
+        "address": "HnMsFks23BqjbeuaUSKMiHXNox41MUU15tYzsUdi1p4i",
+        "delta_lamports": "5900000000"
+      }
+    ],
+    "opaque_stake_indices": [
+      3,
+      4
+    ],
+    "funding_instruction_index": 2
+  },
+  "result": {
+    "slot": 481424768,
+    "version": "legacy",
+    "blockTime": 1797254648,
+    "transaction": [
+      "AWvl0lc0O6OsciSA4k2f4cBr7bFG+BMGEu2P1mlfrlVfkegEuy4heD8paxrrczdeOWl9I2ZoRlYdBtIEO4d7PwMBAAgKgPoDhfsP4l3IZWc3VwmphaebR10qCb/7KIWvwI75MAf5WbiT4O1qachYIRTwp376bec2td8uuvnzJ4IIwGCNQwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfOBpD4L7YUdf670WBe8gw0apFncG2CnORplDXEwngK4DBkZv5SEXMv/srbpyw5vnvIzlu8X3EmssQ5s6QAAAAAah2BeRN1QqmDQ3vf4qerJVf1NcinhyK2ikncAAAAAABqHYF6UCBQtoB5Hmzm24jh5bcVD2H8Z5Ck600QAAAAAGp9UXGMd0yShWY5hpHV62i164o5tLbVxzVVshAAAAAAan1RcZLFxRIYzJTD1K8X9Y2u4Im6H9ROPb2YoAAAAABqfVFxk1hND+7ZuzQx0TIGvlRCgbV7hWbMU3X/QAAADkzLR7tMuBWxHghCJSf4sL0dEQ7cRIuriaSu4GlVNMuAUEAAUCxV4AAAQACQPAxi0AAAAAAAICAAFwAwAAAID6A4X7D+JdyGVnN1cJqYWnm0ddKgm/+yiFr8CO+TAHFAAAAAAAAABleG9kdXM6MTc5NzI1NDY0Mjc3MwDbql8BAAAAyAAAAAAAAAAGodgXkTdUKpg0N73+KnqyVX9TXIp4citopJ3AAAAAAAUCAQh0AAAAAID6A4X7D+JdyGVnN1cJqYWnm0ddKgm/+yiFr8CO+TAHgPoDhfsP4l3IZWc3VwmphaebR10qCb/7KIWvwI75MAcAAAAAAAAAAAAAAAAAAAAAgPoDhfsP4l3IZWc3VwmphaebR10qCb/7KIWvwI75MAcFBgEDBwkGAAQCAAAA",
+      "base64"
+    ],
+    "meta": {
+      "err": null,
+      "fee": 77783,
+      "preBalances": [
+        5925818060,
+        0,
+        1,
+        10000000000,
+        1,
+        1141440,
+        960480,
+        1169280,
+        1009200,
+        114979200
+      ],
+      "postBalances": [
+        25740277,
+        5900000000,
+        1,
+        10000000000,
+        1,
+        1141440,
+        960480,
+        1169280,
+        1009200,
+        114979200
+      ],
+      "innerInstructions": [],
+      "loadedAddresses": {
+        "readonly": [],
+        "writable": []
+      }
+    }
+  }
+}
