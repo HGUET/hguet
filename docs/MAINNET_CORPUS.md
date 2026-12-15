@@ -1,6 +1,6 @@
 # Public mainnet validation corpus — plan
 
-**Started: 6 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
+**Started: 8 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
 
 ## Initial target
 
@@ -42,6 +42,8 @@ Acceptance: 100 distinct attributed examples as a target, reviewable case IDs an
 | [mainnet-token-2022-cpi-v0-001](../testing/history/mainnet-token-2022-cpi-v0-001.json) | Token-2022 (1/10) | V0 Token-2022 TransferChecked CPI through a lookup-loaded program ID with paired raw balance deltas |
 | [mainnet-stake-withdraw-001](../testing/history/mainnet-stake-withdraw-001.json) | SOL transfer (2/10) | Legacy Stake withdrawal, observed sender debit and recipient credit minus fee, no decoded wire movement |
 | [mainnet-stake-funding-001](../testing/history/mainnet-stake-funding-001.json) | SOL funding (3/10) | Legacy System Program account funding plus opaque Stake initialization and delegation |
+| [mainnet-orca-swap-v2-001](../testing/history/mainnet-orca-swap-v2-001.json) | DeFi swaps (1/20) | V0 Orca Whirlpool SwapV2 with a supplemental tick-array slice and separately reported SPL Token/Token-2022 CPIs |
+| [mainnet-jupiter-route-gap-001](../testing/history/mainnet-jupiter-route-gap-001.json) | DeFi swaps (2/20) | V0 Jupiter route outside the pinned decoder; four reported token CPIs, no inferred quote |
 
 The first case contains original base64 transaction bytes from Solana's public mainnet RPC and a bounded projection of its historical metadata. PublicNode's parsed response independently corroborated the slot, transaction status, fee, pre/post balances and transfer details. The expected deltas are hand-checked: source `−1,284,995`, destination `+1,279,895`, reported fee `5,100` lamports. The wire and message SHA-256 digests and the Ed25519 verification were checked separately from HGUET. Two RPC responses still do not establish inclusion or finality independently of the providers.
 
@@ -54,10 +56,15 @@ The fourth case uses one v0 address lookup table. Both providers returned identi
 
 For the two Stake cases, both providers returned identical base64 and compiled transaction metadata. Ed25519 signatures and wire/message hashes were verified independently. The withdrawal at slot `481425031` reports a stake debit of `30,349,733,232` lamports and a recipient credit of `30,349,653,232` after the `80,000` lamport fee. The funding case at slot `481424768` declares `5,900,000,000` lamports through the System Program, with a reported fee of `77,783` lamports. The replay recognizes only that funding declaration; Stake instructions remain explicit coverage gaps and reported balances do not prove execution.
 
+For the DeFi cases, both providers identified mainnet and agreed on the finalized base64 and parsed responses. The checked-in projection omits unrelated logs and floating-point UI amounts. The original signed messages and SHA-256 digests were checked independently; the CPI argument bytes were compared with the parsed RPC fields.
+
+- **Orca (slot 481822197):** the signed SwapV2 request specifies `2,140,632,047` raw input and `24,105,092` raw minimum output, and declares two supplemental tick arrays. The reported output-side Token-2022 CPI carries `120,526,665` raw units. Both token calls have paired program/mint/account balance observations; the intervening memo is not a token movement. The minimum is a wire declaration, not a reported fill.
+- **Jupiter (slot 481822013):** the signed discriminator is outside the pinned decoder, so there is no decoded economic declaration. RPC reports four token calls out of seven inner instructions. Three wrapped-SOL calls share a source whose transaction-wide debit is `339,576,154` raw units; no single call is that whole debit. The unchecked transfer has no mint argument and therefore no mint-based balance link.
+
 Replay the committed cases without contacting either provider:
 
 ```sh
 cargo test --locked -p hguet --test mainnet_corpus
 ```
 
-The v0 case exercises one historical lookup and one Token-2022 CPI layout. These cases do not qualify Token-2022 extensions, broader CPI or ALT behavior, or DeFi program semantics. They say nothing about traffic prevalence or general accuracy.
+These cases cover selected lookup and CPI layouts and one bounded Orca declaration. They do not qualify Token-2022 extensions, general CPI or ALT behavior, other DeFi layouts, or actual execution. They say nothing about traffic prevalence or general accuracy.

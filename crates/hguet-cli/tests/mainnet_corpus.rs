@@ -448,3 +448,214 @@ fn stake_funding_is_decoded_separately_from_opaque_stake_operations() {
         );
     }
 }
+
+fn replay_defi_fixture(input: &str) -> (Value, hguet::defi::DefiReport) {
+    use hguet::cpi_intelligence::{historical, BalanceRole};
+    use hguet::intelligence::OfflineAnalysis;
+
+    let fixture: Value = serde_json::from_str(input).unwrap();
+    let expected = &fixture["expected"];
+    let report = replay_fixture(&fixture);
+    assert_eq!(report.wire.evidence.wire_format, "v0");
+    assert_eq!(report.historical.status, "RPC_REPORTED_SUCCESS");
+    assert!(report.wire.assets.movements.is_empty());
+    assert!(report.token_comparisons.is_empty());
+
+    let parent = account_index(expected, "parent_instruction_index");
+    let effects = report.historical.effects.as_ref().unwrap();
+    let cpi = historical(&report).unwrap();
+    let expected_transfers = expected["transfers"].as_array().unwrap();
+    let count = account_index(expected, "recorded_inner_count");
+    assert_eq!(cpi.reported_instruction_count, Some(count));
+    assert_eq!(
+        cpi.unrepresented_instruction_count,
+        Some(count - expected_transfers.len())
+    );
+    assert!(!cpi.execution_proven);
+    assert_eq!(cpi.signing_authorization, "NOT_AUTHORIZED");
+    assert_eq!(
+        effects.cpi.token_instructions.len(),
+        expected_transfers.len()
+    );
+    let deltas = effects.token_deltas.as_deref().unwrap();
+
+    for (actual, wanted) in effects
+        .cpi
+        .token_instructions
+        .iter()
+        .zip(expected_transfers)
+    {
+        assert_eq!(actual.parent_instruction_index, parent);
+        assert_eq!(
+            actual.inner_instruction_index,
+            account_index(wanted, "inner_index")
+        );
+        assert_eq!(actual.operation, wanted["operation"]);
+        assert_eq!(actual.program_id, wanted["program"]);
+        for (value, field) in [
+            (actual.source_account.as_deref(), "source"),
+            (actual.destination_account.as_deref(), "destination"),
+            (actual.mint.as_deref(), "mint"),
+            (actual.authority.as_deref(), "authority"),
+            (actual.amount_raw.as_deref(), "amount_raw"),
+        ] {
+            assert_eq!(value, wanted[field].as_str());
+        }
+        assert_eq!(actual.decimals.map(u64::from), wanted["decimals"].as_u64());
+        // Whole-transaction deltas are not amounts attributed to individual calls.
+        let call = cpi
+            .calls
+            .iter()
+            .find(|call| {
+                call.parent_evidence == InstructionId(parent)
+                    && call.inner_index == actual.inner_instruction_index
+            })
+            .unwrap();
+        assert_eq!(
+            call.balance_links.len(),
+            if actual.mint.is_some() { 2 } else { 0 }
+        );
+        for (role, account, delta) in [
+            (BalanceRole::Source, "source", "source_delta_raw"),
+            (
+                BalanceRole::Destination,
+                "destination",
+                "destination_delta_raw",
+            ),
+        ] {
+            let mut matching = deltas
+                .iter()
+                .enumerate()
+                .filter(|(_, row)| row.token_account == wanted[account]);
+            let (index, matched) = matching
+                .next()
+                .expect("expected deltas for both transfer parties");
+            assert!(matching.next().is_none());
+            if actual.mint.is_some() {
+                let link = call
+                    .balance_links
+                    .iter()
+                    .find(|link| link.role == role)
+                    .unwrap();
+                assert_eq!(link.observation_index, index);
+            }
+            assert!(matched.complete_pair);
+            assert_eq!(matched.delta_raw_amount.as_deref(), wanted[delta].as_str());
+        }
+    }
+
+    let wire = STANDARD
+        .decode(fixture["result"]["transaction"][0].as_str().unwrap())
+        .unwrap();
+    let parsed = parse_transaction(&wire).unwrap();
+    let instruction = &parsed.compiled_top_level_instructions[parent];
+    assert_eq!(
+        parsed.static_account_keys[instruction.program_index],
+        expected["program"]
+    );
+    let data = bs58::decode(&instruction.data_base58).into_vec().unwrap();
+    let discriminator = u64::from_be_bytes(data[..8].try_into().unwrap());
+    assert_eq!(
+        format!("{discriminator:016x}"),
+        expected["discriminator_hex"]
+    );
+    let defi = OfflineAnalysis::parse(&wire).unwrap().defi().unwrap();
+    assert!(!defi.execution_proven);
+    assert_eq!(defi.signing_authorization, "NOT_AUTHORIZED");
+    (fixture, defi)
+}
+
+#[test]
+fn orca_swap_v2_keeps_minimum_output_separate_from_reported_token_cpis() {
+    use hguet::defi::{AmountMode, EconomicDeclaration, RemainingRole};
+
+    let (fixture, defi) = replay_defi_fixture(include_str!(
+        "../../../testing/history/mainnet-orca-swap-v2-001.json"
+    ));
+    let expected = &fixture["expected"];
+    assert!(defi.protocol_gaps.is_empty());
+    let [claim] = defi.operations.as_slice() else {
+        panic!("expected exactly one Orca declaration");
+    };
+    assert_eq!(
+        claim.evidence,
+        InstructionId(account_index(expected, "parent_instruction_index"))
+    );
+    assert_eq!(claim.decoder, "orca_whirlpool_swap_v2/v1");
+    let EconomicDeclaration::Swap(swap) = &claim.declaration else {
+        panic!("expected a swap");
+    };
+    assert_eq!(swap.amount_mode, AmountMode::InputSpecified);
+    assert!(swap.a_to_b);
+    assert_eq!(swap.specified_amount_raw, expected["specified_amount_raw"]);
+    assert_eq!(
+        swap.minimum_output_raw.as_deref(),
+        expected["minimum_output_raw"].as_str()
+    );
+    assert!(swap.maximum_input_raw.is_none());
+    assert_eq!(
+        swap.sqrt_price_limit_x64_raw,
+        expected["sqrt_price_limit_x64_raw"]
+    );
+    for (reference, field) in [
+        (&swap.pool, "pool"),
+        (&swap.authority, "authority"),
+        (&swap.input_account, "source"),
+        (&swap.output_account, "destination"),
+    ] {
+        assert_eq!(reference.address.as_deref(), expected[field].as_str());
+    }
+    let [slice] = swap.remaining_slices.as_slice() else {
+        panic!("expected one remaining-account slice");
+    };
+    assert_eq!(slice.role, RemainingRole::SupplementalTickArrays);
+    let indices: Vec<_> = slice
+        .accounts
+        .iter()
+        .map(|account| account.message_index)
+        .collect();
+    assert_eq!(
+        serde_json::json!(indices),
+        expected["supplemental_tick_array_indices"]
+    );
+    assert_eq!(swap.unclassified_remaining_account_count, 0);
+    assert_ne!(
+        expected["minimum_output_raw"],
+        expected["transfers"][1]["amount_raw"]
+    );
+}
+
+#[test]
+fn unrecognized_jupiter_route_keeps_reported_cpis_without_inventing_a_quote() {
+    use hguet::defi::GapReason;
+
+    let (fixture, defi) = replay_defi_fixture(include_str!(
+        "../../../testing/history/mainnet-jupiter-route-gap-001.json"
+    ));
+    let expected = &fixture["expected"];
+    assert!(defi.operations.is_empty());
+    let [gap] = defi.protocol_gaps.as_slice() else {
+        panic!("expected one explicit Jupiter coverage gap");
+    };
+    assert_eq!(
+        gap.evidence,
+        InstructionId(account_index(expected, "parent_instruction_index"))
+    );
+    assert_eq!(gap.program_id, expected["program"]);
+    assert_eq!(gap.reason, GapReason::UnsupportedInstruction);
+    let transfers = expected["transfers"].as_array().unwrap();
+    let source = &transfers[1]["source"];
+    let source_legs: Vec<_> = transfers
+        .iter()
+        .filter(|row| &row["source"] == source)
+        .collect();
+    assert_eq!(source_legs.len(), 3);
+    let sum: i128 = source_legs
+        .iter()
+        .map(|row| row["amount_raw"].as_str().unwrap().parse::<i128>().unwrap())
+        .sum();
+    for row in source_legs {
+        assert_eq!(row["source_delta_raw"], (-sum).to_string());
+        assert_ne!(row["amount_raw"], sum.to_string());
+    }
+}
