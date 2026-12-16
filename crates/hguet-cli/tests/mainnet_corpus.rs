@@ -41,6 +41,85 @@ fn replay_fixture(fixture: &Value) -> HistoricalReconciliation {
 }
 
 #[test]
+fn mainnet_inventory_replays_every_distinct_documented_case() {
+    use std::{collections::BTreeSet, fs, path::Path};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let history = root.join("testing/history");
+    let plan = fs::read_to_string(root.join("docs/MAINNET_CORPUS.md")).unwrap();
+    let mut documented = BTreeSet::new();
+    for row in plan.lines().filter(|row| row.starts_with("| [mainnet-")) {
+        let (label, rest) = row
+            .trim_start_matches("| [")
+            .split_once("](../testing/history/")
+            .expect("mainnet case must link to the historical fixture");
+        let (file, _) = rest.split_once(") | ").unwrap();
+        assert_eq!(file, format!("{label}.json"));
+        assert!(
+            documented.insert(label.to_owned()),
+            "duplicate docs row: {label}"
+        );
+    }
+
+    let mut paths: Vec<_> = fs::read_dir(history)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| {
+            path.extension().is_some_and(|ext| ext == "json")
+                && path
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("mainnet-")
+        })
+        .collect();
+    paths.sort_unstable();
+    assert!(!paths.is_empty(), "the mainnet inventory cannot be empty");
+
+    let mut actual = BTreeSet::new();
+    let mut signatures = BTreeSet::new();
+    for path in paths {
+        let id = path.file_stem().unwrap().to_str().unwrap();
+        let fixture: Value = serde_json::from_slice(&fs::read(&path).unwrap())
+            .unwrap_or_else(|error| panic!("{id}: invalid fixture JSON: {error}"));
+        assert_eq!(fixture["case_id"], id);
+        assert!(actual.insert(id.to_owned()));
+        let signature = fixture["signature"]
+            .as_str()
+            .expect("public transaction signature");
+        assert!(
+            signatures.insert(signature.to_owned()),
+            "{id}: duplicate mainnet transaction signature {signature}"
+        );
+        let provenance = &fixture["provenance"];
+        for field in ["captured_at_utc", "wire_provider", "parsed_provider"] {
+            assert!(
+                provenance[field]
+                    .as_str()
+                    .is_some_and(|value| !value.trim().is_empty()),
+                "{id}: missing provenance field {field}"
+            );
+        }
+        replay_fixture(&fixture);
+    }
+    assert_eq!(
+        actual, documented,
+        "fixture files and documented cases differ"
+    );
+    let progress = plan
+        .lines()
+        .find(|line| line.starts_with("**Started: "))
+        .unwrap();
+    assert!(
+        progress.starts_with(&format!(
+            "**Started: {} of 100 target cases.**",
+            actual.len()
+        )),
+        "documented mainnet count differs from the verified inventory"
+    );
+}
+
+#[test]
 fn legacy_sol_transfer_with_compute_budget_and_fee_replays_offline() {
     let fixture: Value = serde_json::from_str(include_str!(
         "../../../testing/history/mainnet-sol-transfer-001.json"

@@ -61,6 +61,8 @@ For the DeFi cases, both providers identified mainnet and agreed on the finalize
 - **Orca (slot 481822197):** the signed SwapV2 request specifies `2,140,632,047` raw input and `24,105,092` raw minimum output, and declares two supplemental tick arrays. The reported output-side Token-2022 CPI carries `120,526,665` raw units. Both token calls have paired program/mint/account balance observations; the intervening memo is not a token movement. The minimum is a wire declaration, not a reported fill.
 - **Jupiter (slot 481822013):** the signed discriminator is outside the pinned decoder, so there is no decoded economic declaration. RPC reports four token calls out of seven inner instructions. Three wrapped-SOL calls share a source whose transaction-wide debit is `339,576,154` raw units; no single call is that whole debit. The unchecked transfer has no mint argument and therefore no mint-based balance link.
 
+The offline inventory test enumerates every `mainnet-*.json` fixture, checks its case ID and provenance fields, verifies its signed wire and replay, and rejects duplicate transaction signatures or drift in the table and progress count above. It does not replace the per-case assertions about historical effects or independently establish provider authenticity.
+
 Replay the committed cases without contacting either provider:
 
 ```sh
