@@ -19,7 +19,7 @@ Status vocabulary: **Implemented** = exists in source; **Partial** = a bounded i
 | Multi-source / deployment | Partial | Historical comparison and captured Loader-v3 inspection exist; authenticated provenance, PDA validation and live collection pending |
 | DeFi | Partial | Pinned Orca and archived Jupiter v6 layouts exist; real corpus/runtime validation pending |
 | Structural diff | Open | Existing positional diff is not semantic alignment |
-| Mainnet corpus | Open | 4 of 100 target cases committed (SOL, SPL Token, failed v1, Token-2022 v0 CPI); Devnet fixture is not mainnet coverage |
+| Mainnet corpus | Open | See the [verified inventory](../../MAINNET_CORPUS.md) for committed cases and the 100-case target; Devnet is excluded |
 | Distribution | Partial | Candidate packaging exists; current evidence, Windows 11 consumer and independent review remain open |
 | Public preview | Open | No public release or stable SDK |
 

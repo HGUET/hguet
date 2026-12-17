@@ -738,3 +738,66 @@ fn unrecognized_jupiter_route_keeps_reported_cpis_without_inventing_a_quote() {
         assert_ne!(row["amount_raw"], sum.to_string());
     }
 }
+
+#[test]
+fn legacy_spl_delegate_allowance_is_not_the_reported_burn_delta() {
+    use hguet::cpi_intelligence::{historical, BalanceRole};
+
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../testing/history/mainnet-spl-delegate-burn-001.json"
+    ))
+    .unwrap();
+    let expected = &fixture["expected"];
+    let report = replay_fixture(&fixture);
+    assert_eq!(report.wire.evidence.wire_format, "legacy");
+    assert_eq!(report.historical.status, "RPC_REPORTED_SUCCESS");
+    assert!(report.wire.assets.movements.is_empty());
+    assert!(report.token_comparisons.is_empty());
+    let effects = report.historical.effects.as_ref().unwrap();
+    let [approve, burn] = effects.cpi.token_instructions.as_slice() else {
+        panic!("expected only the observed SPL approve and burn");
+    };
+    let parent = account_index(expected, "parent_instruction_index");
+    for (item, operation, index, amount) in [
+        (approve, "approve", "approve_inner_index", "allowance_raw"),
+        (burn, "burn", "burn_inner_index", "burn_raw"),
+    ] {
+        assert_eq!(item.operation, operation);
+        assert_eq!(item.parent_instruction_index, parent);
+        assert_eq!(item.inner_instruction_index, account_index(expected, index));
+        assert_eq!(item.amount_raw.as_deref(), expected[amount].as_str());
+        assert_eq!(item.source_account.as_deref(), expected["source"].as_str());
+        assert_eq!(item.authority.as_deref(), expected["authority"].as_str());
+        assert_eq!(item.program_id, expected["program"]);
+        assert!(item.destination_account.is_none());
+    }
+    assert_eq!(approve.delegate.as_deref(), expected["delegate"].as_str());
+    assert!(approve.mint.is_none());
+    assert_eq!(burn.mint.as_deref(), expected["mint"].as_str());
+    assert!(burn.delegate.is_none());
+
+    let cpi = historical(&report).unwrap();
+    let count = account_index(expected, "recorded_inner_count");
+    assert_eq!(cpi.reported_instruction_count, Some(count));
+    assert_eq!(cpi.unrepresented_instruction_count, Some(count - 2));
+    assert!(!cpi.execution_proven);
+    assert_eq!(cpi.signing_authorization, "NOT_AUTHORIZED");
+    let [approve_call, burn_call] = cpi.calls.as_slice() else {
+        panic!("expected exactly two represented calls");
+    };
+    assert_eq!(approve_call.operation, "approve");
+    assert!(approve_call.balance_links.is_empty());
+    assert_eq!(burn_call.operation, "burn");
+    let [link] = burn_call.balance_links.as_slice() else {
+        panic!("expected the mint-qualified burn source observation");
+    };
+    assert_eq!(link.role, BalanceRole::Source);
+    let delta = &effects.token_deltas.as_deref().unwrap()[link.observation_index];
+    assert_eq!(delta.token_account, expected["source"]);
+    assert_eq!(delta.mint, expected["mint"]);
+    assert!(delta.complete_pair);
+    assert_eq!(
+        delta.delta_raw_amount.as_deref(),
+        expected["source_delta_raw"].as_str()
+    );
+}

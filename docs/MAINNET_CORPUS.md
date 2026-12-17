@@ -1,6 +1,6 @@
 # Public mainnet validation corpus — plan
 
-**Started: 8 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
+**Started: 9 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
 
 ## Initial target
 
@@ -44,6 +44,7 @@ Acceptance: 100 distinct attributed examples as a target, reviewable case IDs an
 | [mainnet-stake-funding-001](../testing/history/mainnet-stake-funding-001.json) | SOL funding (3/10) | Legacy System Program account funding plus opaque Stake initialization and delegation |
 | [mainnet-orca-swap-v2-001](../testing/history/mainnet-orca-swap-v2-001.json) | DeFi swaps (1/20) | V0 Orca Whirlpool SwapV2 with a supplemental tick-array slice and separately reported SPL Token/Token-2022 CPIs |
 | [mainnet-jupiter-route-gap-001](../testing/history/mainnet-jupiter-route-gap-001.json) | DeFi swaps (2/20) | V0 Jupiter route outside the pinned decoder; four reported token CPIs, no inferred quote |
+| [mainnet-spl-delegate-burn-001](../testing/history/mainnet-spl-delegate-burn-001.json) | Authority changes (1/10) | Legacy SPL Token Approve and Burn CPIs; allowance is not a debit |
 
 The first case contains original base64 transaction bytes from Solana's public mainnet RPC and a bounded projection of its historical metadata. PublicNode's parsed response independently corroborated the slot, transaction status, fee, pre/post balances and transfer details. The expected deltas are hand-checked: source `−1,284,995`, destination `+1,279,895`, reported fee `5,100` lamports. The wire and message SHA-256 digests and the Ed25519 verification were checked separately from HGUET. Two RPC responses still do not establish inclusion or finality independently of the providers.
 
@@ -70,3 +71,5 @@ cargo test --locked -p hguet --test mainnet_corpus
 ```
 
 These cases cover selected lookup and CPI layouts and one bounded Orca declaration. They do not qualify Token-2022 extensions, general CPI or ALT behavior, other DeFi layouts, or actual execution. They say nothing about traffic prevalence or general accuracy.
+
+**SPL delegate and burn:** Both RPCs returned identical base64 and parsed evidence for slot `482,625,034`. Independent Ed25519 verification covered the signed message, not the CPI observations. Compiled CPI bytes and parsed roles agree on a provider-reported allowance of `43,862` raw units and a separate owner-authorized burn of `1,034`; the reported token balance decreases from `44,896` to `43,862`. The allowance is not a transfer and this response does not establish persistent delegate state. Only two of seven reported inner instructions are represented by this token CPI report.
