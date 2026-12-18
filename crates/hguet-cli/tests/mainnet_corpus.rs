@@ -801,3 +801,77 @@ fn legacy_spl_delegate_allowance_is_not_the_reported_burn_delta() {
         expected["source_delta_raw"].as_str()
     );
 }
+
+#[test]
+fn failed_v1_retains_reported_token_cpis_without_committed_balance_movement() {
+    use hguet::cpi_intelligence::historical;
+
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../testing/history/mainnet-failed-token-cpi-v1-001.json"
+    ))
+    .unwrap();
+    let expected = &fixture["expected"];
+    let meta = &fixture["result"]["meta"];
+    assert_eq!(meta["err"], expected["error"]);
+    assert_eq!(meta["preTokenBalances"], meta["postTokenBalances"]);
+    assert_eq!(meta["preTokenBalances"].as_array().unwrap().len(), 6);
+
+    let report = replay_fixture(&fixture);
+    assert_eq!(report.wire.evidence.wire_format, "v1");
+    assert_eq!(report.historical.status, "RPC_REPORTED_FAILURE");
+    assert!(report.wire.assets.movements.is_empty());
+    assert!(report.token_comparisons.is_empty());
+    let effects = report.historical.effects.as_ref().unwrap();
+    let [fee] = effects.lamport_deltas.as_deref().unwrap() else {
+        panic!("failure must show only the fee-payer balance change");
+    };
+    assert_eq!(fee.account_index, 0);
+    assert_eq!(
+        fee.delta_lamports,
+        format!("-{}", expected["fee_lamports"].as_str().unwrap())
+    );
+    let balances = effects.token_deltas.as_deref().unwrap();
+    assert_eq!(balances.len(), 6);
+    assert!(balances
+        .iter()
+        .all(|row| row.complete_pair && row.delta_raw_amount.as_deref() == Some("0")));
+
+    let cpi = historical(&report).unwrap();
+    let count = account_index(expected, "inner_count");
+    let parent = account_index(expected, "parent_index");
+    let token_calls = expected["token_calls"].as_array().unwrap();
+    assert_eq!(cpi.reported_instruction_count, Some(count));
+    assert_eq!(cpi.unrepresented_instruction_count, Some(count - 4));
+    assert_eq!(cpi.calls.len(), 4);
+    assert_eq!(effects.cpi.token_instructions.len(), 4);
+    assert_eq!(token_calls.len(), 4);
+    assert!(!cpi.execution_proven);
+    assert_eq!(cpi.signing_authorization, "NOT_AUTHORIZED");
+    for (call, want) in cpi.calls.iter().zip(token_calls) {
+        assert_eq!(call.parent_evidence, InstructionId(parent));
+        assert_eq!(call.inner_index, account_index(want, "index"));
+        assert_eq!(call.operation, want["operation"]);
+        assert_eq!(call.program_id, want["program"]);
+        let detail = &effects.cpi.token_instructions[call.observation_index];
+        for (value, field) in [
+            (detail.source_account.as_deref(), "source"),
+            (detail.destination_account.as_deref(), "destination"),
+            (detail.authority.as_deref(), "authority"),
+            (detail.mint.as_deref(), "mint"),
+            (detail.amount_raw.as_deref(), "amount"),
+        ] {
+            assert_eq!(value, want[field].as_str());
+        }
+        assert_eq!(detail.decimals.map(u64::from), want["decimals"].as_u64());
+        assert_eq!(
+            call.balance_links.len(),
+            if detail.mint.is_some() { 2 } else { 0 }
+        );
+        for link in &call.balance_links {
+            assert_eq!(
+                balances[link.observation_index].delta_raw_amount.as_deref(),
+                Some("0")
+            );
+        }
+    }
+}
