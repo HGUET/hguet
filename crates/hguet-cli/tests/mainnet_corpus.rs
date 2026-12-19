@@ -875,3 +875,100 @@ fn failed_v1_retains_reported_token_cpis_without_committed_balance_movement() {
         }
     }
 }
+
+#[test]
+fn v0_two_tables_keep_signed_indexes_separate_from_reported_load_order() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../testing/history/mainnet-v0-two-lookup-tables-001.json"
+    ))
+    .unwrap();
+    let expected = &fixture["expected"];
+    let result = &fixture["result"];
+    let wire = STANDARD
+        .decode(result["transaction"][0].as_str().unwrap())
+        .unwrap();
+    let parsed = parse_transaction(&wire).unwrap();
+    assert_eq!(parsed.wire_format, "v0");
+    assert_eq!(parsed.static_account_keys.len(), 3);
+    assert_eq!(parsed.unresolved_lookup_addresses, 20);
+    assert_eq!(
+        serde_json::to_value(parsed.address_table_lookups).unwrap(),
+        expected["tables"]
+    );
+
+    let report = replay_fixture(&fixture);
+    assert_eq!(report.historical.status, "RPC_REPORTED_SUCCESS");
+    let lookup = report
+        .historical
+        .historical_loaded_addresses
+        .as_ref()
+        .unwrap();
+    assert_eq!(lookup.context_slot, report.historical.slot);
+    let tables: Vec<_> = expected["tables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|table| table["table_address"].as_str().unwrap())
+        .collect();
+    assert_eq!(lookup.table_addresses, tables);
+    assert_eq!(
+        serde_json::to_value(&lookup.resolved_writable_accounts).unwrap(),
+        expected["writable"]
+    );
+    assert_eq!(
+        serde_json::to_value(&lookup.resolved_readonly_accounts).unwrap(),
+        expected["readonly"]
+    );
+    assert!(report.wire.assets.movements.is_empty());
+    assert!(report.token_comparisons.is_empty());
+    let effects = report.historical.effects.as_ref().unwrap();
+    assert!(effects.cpi.token_instructions.is_empty());
+    let [fee] = effects.lamport_deltas.as_deref().unwrap() else {
+        panic!("one changed lamport balance expected");
+    };
+    assert_eq!(fee.account_index, 0);
+    assert_eq!(fee.delta_lamports, "-6611");
+    let deltas = effects.token_deltas.as_deref().unwrap();
+    let indices: Vec<_> = deltas.iter().map(|row| row.account_index).collect();
+    assert_eq!(
+        serde_json::to_value(indices).unwrap(),
+        expected["token_indices"]
+    );
+    for row in deltas {
+        assert_eq!(
+            row.token_account,
+            lookup.resolved_writable_accounts[row.account_index - 3]
+        );
+        assert!(row.complete_pair);
+        assert_eq!(row.delta_raw_amount.as_deref(), Some("0"));
+    }
+
+    let signature = fixture["signature"].as_str().unwrap();
+    let mut missing = result.clone();
+    missing["meta"]
+        .as_object_mut()
+        .unwrap()
+        .remove("loadedAddresses");
+    let without = replay(signature, missing).unwrap().unwrap();
+    assert_eq!(without.signature, report.signature);
+    assert_eq!(
+        without.historical.effects_status,
+        "HISTORICAL_LOOKUPS_UNAVAILABLE"
+    );
+    assert!(without.historical.effects.is_none());
+
+    let mut malformed = result.clone();
+    let one_key = malformed["meta"]["loadedAddresses"]["writable"]
+        .as_array_mut()
+        .unwrap()
+        .pop()
+        .unwrap();
+    malformed["meta"]["loadedAddresses"]["readonly"]
+        .as_array_mut()
+        .unwrap()
+        .push(one_key);
+    assert!(
+        replay(signature, malformed).is_err(),
+        "same total must not mask wrong partition lengths"
+    );
+}
