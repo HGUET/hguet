@@ -6,10 +6,11 @@ use crate::{
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use socket2::{Domain, Protocol, Socket, Type};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{Ipv4Addr, SocketAddrV4, TcpListener, TcpStream};
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::{
@@ -77,6 +78,7 @@ struct Mock {
     url: String,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
+    _port_reservation: Option<Socket>,
 }
 
 impl Mock {
@@ -85,13 +87,26 @@ impl Mock {
             matches!(behavior, "closed_port" | "non_tls_garbage" | "hangup"),
             "unknown mock behavior",
         )?;
-        let listener = TcpListener::bind("127.0.0.1:0")?;
-        let url = format!("https://127.0.0.1:{}", listener.local_addr()?.port());
         let stop = Arc::new(AtomicBool::new(false));
-        let worker = if behavior == "closed_port" {
-            drop(listener);
-            None
-        } else {
+        if behavior == "closed_port" {
+            // Reserve the ephemeral port without listening. Releasing it first
+            // lets a concurrent test (or the client itself) reuse the port.
+            let socket = Socket::new(Domain::IPV4, Type::STREAM, Some(Protocol::TCP))?;
+            socket.bind(&SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0).into())?;
+            let addr = socket
+                .local_addr()?
+                .as_socket_ipv4()
+                .ok_or("not an IPv4 socket")?;
+            return Ok(Self {
+                url: format!("https://{addr}"),
+                stop,
+                worker: None,
+                _port_reservation: Some(socket),
+            });
+        }
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let url = format!("https://{}", listener.local_addr()?);
+        let worker = {
             listener.set_nonblocking(true)?;
             let garbage = behavior == "non_tls_garbage";
             let flag = Arc::clone(&stop);
@@ -111,7 +126,12 @@ impl Mock {
                 }
             }))
         };
-        Ok(Self { url, stop, worker })
+        Ok(Self {
+            url,
+            stop,
+            worker,
+            _port_reservation: None,
+        })
     }
 }
 
@@ -541,6 +561,20 @@ mod tests {
         assert_eq!(base58(&[]), "");
         assert_eq!(base58(&[0, 0, 1]), "112");
         assert_eq!(base58(b"Hello World"), "JxF12TrwUP45BMd");
+    }
+    #[test]
+    fn closed_port_is_reserved_without_accepting_connections() -> Result<()> {
+        let mock = Mock::new("closed_port")?;
+        let addr = mock.url.strip_prefix("https://").ok_or("invalid URL")?;
+        assert_eq!(
+            TcpListener::bind(addr).unwrap_err().kind(),
+            std::io::ErrorKind::AddrInUse
+        );
+        assert_eq!(
+            TcpStream::connect(addr).unwrap_err().kind(),
+            std::io::ErrorKind::ConnectionRefused
+        );
+        Ok(())
     }
     #[test]
     fn mocks_are_loopback_and_fail_without_tls() -> Result<()> {
