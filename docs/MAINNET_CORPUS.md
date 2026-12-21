@@ -1,6 +1,6 @@
 # Public mainnet validation corpus — plan
 
-**Started: 11 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
+**Started: 12 of 100 target cases.** The documented Devnet historical fixture is not counted. This corpus complements independent synthetic SDK/LiteSVM and local Agave verification.
 
 ## Initial target
 
@@ -47,6 +47,7 @@ Acceptance: 100 distinct attributed examples as a target, reviewable case IDs an
 | [mainnet-spl-delegate-burn-001](../testing/history/mainnet-spl-delegate-burn-001.json) | Authority changes (1/10) | Legacy SPL Token Approve and Burn CPIs; allowance is not a debit |
 | [mainnet-failed-token-cpi-v1-001](../testing/history/mainnet-failed-token-cpi-v1-001.json) | Failed transaction (2/10) | V1 route reports four token calls but no net token balance change; only the fee changes lamports |
 | [mainnet-v0-two-lookup-tables-001](../testing/history/mainnet-v0-two-lookup-tables-001.json) | ALT / complex formats (1/10) | V0 with two tables, eight writable and twelve read-only loaded accounts; no transfer inferred |
+| [mainnet-durable-nonce-transfer-001](../testing/history/mainnet-durable-nonce-transfer-001.json) | ALT / complex formats (2/10) | Legacy durable nonce with distinct nonce authority and fee payer; only the separate SOL transfer is a movement |
 
 The first case contains original base64 transaction bytes from Solana's public mainnet RPC and a bounded projection of its historical metadata. PublicNode's parsed response independently corroborated the slot, transaction status, fee, pre/post balances and transfer details. The expected deltas are hand-checked: source `−1,284,995`, destination `+1,279,895`, reported fee `5,100` lamports. The wire and message SHA-256 digests and the Ed25519 verification were checked separately from HGUET. Two RPC responses still do not establish inclusion or finality independently of the providers.
 
@@ -79,3 +80,5 @@ These cases cover selected lookup and CPI layouts and one bounded Orca declarati
 **Failed v1 with token CPI:** Both RPCs agreed on the finalized base64 and parsed evidence for slot `483,027,799`. The two unchecked and two checked SPL transfer observations come from provider metadata, not the independently verified signed message. The outer instruction reports custom error `6001`; all six captured token-balance pairs match, and only the payer's `10,500` lamport fee changes native balances. The report retains the four call arguments without treating them as committed movements. This is historical evidence consistent with rollback, not independent runtime execution proof.
 
 **V0 with two lookup tables:** Both providers returned matching base64, compiled and parsed responses at slot `483,422,485`. Independent byte parsing verified the signed table keys and indexes; decoded account roles from the parsed response agree with the reported load order (all writable accounts, then all read-only accounts, each in table order). The five token balance pairs are unchanged, and the payer loses only the `6,611` lamport fee. The actual loaded keys remain provider-reported; neither the signed indexes nor provider agreement authenticates the historical table contents.
+
+**Legacy durable nonce and SOL transfer:** For slot `484,223,957`, both finalized providers agree on the base64, compiled and parsed representations. Independent verification confirms both message signatures and the first System Program instruction's nonce roles. The fee payer and nonce authority are distinct; the nonce account's lamports do not change. Only the separate transfer declares a movement: `1,823,425,000` lamports credited to the recipient, with `10,037` additional lamports debited as the fee. Historical balance metadata does not include nonce account data and cannot establish the stored nonce before or after.

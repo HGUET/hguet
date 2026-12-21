@@ -972,3 +972,86 @@ fn v0_two_tables_keep_signed_indexes_separate_from_reported_load_order() {
         "same total must not mask wrong partition lengths"
     );
 }
+
+#[test]
+fn legacy_durable_nonce_does_not_create_a_balance_movement() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../testing/history/mainnet-durable-nonce-transfer-001.json"
+    ))
+    .unwrap();
+    let expected = &fixture["expected"];
+    let result = &fixture["result"];
+    let wire = STANDARD
+        .decode(result["transaction"][0].as_str().unwrap())
+        .unwrap();
+    let parsed = parse_transaction(&wire).unwrap();
+    assert_eq!(parsed.wire_format, "legacy");
+    assert_eq!(parsed.required_signatures, 2);
+    assert_eq!(parsed.signature_count, 2);
+
+    let nonce = &parsed.compiled_top_level_instructions[0];
+    let keys = &parsed.static_account_keys;
+    assert_eq!(
+        keys[nonce.program_index],
+        "11111111111111111111111111111111"
+    );
+    assert_eq!(
+        bs58::decode(&nonce.data_base58).into_vec().unwrap(),
+        [4, 0, 0, 0]
+    );
+    let nonce_indices: Vec<_> = expected["nonce_account_indices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_u64().unwrap() as usize)
+        .collect();
+    assert_eq!(nonce.account_indices, nonce_indices);
+    for (index, field) in nonce_indices.iter().zip([
+        "nonce_account",
+        "recent_blockhashes_sysvar",
+        "nonce_authority",
+    ]) {
+        assert_eq!(keys[*index], expected[field]);
+    }
+    assert_eq!(keys[0], expected["source"]);
+    assert_eq!(keys[1], expected["nonce_authority"]);
+    assert_ne!(keys[0], keys[1]);
+
+    let report = replay_fixture(&fixture);
+    assert_eq!(report.historical.status, "RPC_REPORTED_SUCCESS");
+    let [movement] = report.wire.assets.movements.as_slice() else {
+        panic!("only the explicit SOL transfer is a movement");
+    };
+    assert_eq!(movement.evidence, InstructionId(1));
+    assert_eq!(movement.kind, MovementKind::Transfer);
+    assert_eq!(
+        report.wire.assets.assets[movement.asset_index],
+        AssetIdentity::Sol
+    );
+    assert_eq!(movement.amount_raw, expected["transfer_lamports"]);
+
+    let [payer, recipient] = report.native_comparisons.as_slice() else {
+        panic!("nonce account must not get a transfer comparison");
+    };
+    for (row, index, addr, delta) in [
+        (payer, 0, "source", "source_delta_lamports"),
+        (recipient, 3, "destination", "destination_delta_lamports"),
+    ] {
+        assert_eq!(row.message_index, index);
+        assert_eq!(row.address, expected[addr]);
+        assert_eq!(row.declarations, [InstructionId(1)]);
+        assert_eq!(
+            row.observed_delta_lamports.as_deref(),
+            expected[delta].as_str()
+        );
+        assert_eq!(
+            row.difference_after_reported_fee_lamports.as_deref(),
+            Some("0")
+        );
+    }
+    let effects = report.historical.effects.unwrap();
+    let lamports = effects.lamport_deltas.unwrap();
+    assert_eq!(lamports.len(), 2);
+    assert_eq!(lamports[0].account_index, 0);
+    assert_eq!(lamports[1].account_index, 3);
+}

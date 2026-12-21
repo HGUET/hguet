@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "mainnet-durable-nonce-transfer-001",
+  "category": "alt_complex_formats",
+  "network": "mainnet",
+  "signature": "2WDeEWZApFYDyV8SW7nkYf4EVmi8RC25wdL19y9dLi7D9VgJiWx94XD8Uf6sFwKXnnb4dFuGFiChigG9xL9C3yDh",
+  "provenance": {
+    "slot": 484223957,
+    "commitment": "finalized",
+    "captured_at_utc": "2026-12-21T13:53:11Z",
+    "genesis_hash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "wire_provider": "https://api.mainnet.solana.com/",
+    "parsed_provider": "https://solana-rpc.publicnode.com/",
+    "wire_sha256": "e7cd5dac52c385b317d9fb10bafcb991788874567f609b7c8876dfda0075be62",
+    "message_sha256": "9bab2ae5509e40b2d23ddd1f185480ea7455116e6d4e700606a9cf6736becc12"
+  },
+  "expected": {
+    "fee_lamports": "10037",
+    "nonce_account": "3VF5FS9wNvhcKpCgFizYLn3BLAnqW4Tj9FyghKh5stQz",
+    "nonce_authority": "EbsUZEFAU23Z2SgAymFtU2hADLiyNLzaPLKiJfvpKnE7",
+    "recent_blockhashes_sysvar": "SysvarRecentB1ockHashes11111111111111111111",
+    "nonce_account_indices": [
+      2,
+      4,
+      1
+    ],
+    "source": "BdZBQGZ3icyTGyhmQnzTpnWmQjDmHbGpmenWN6QPNipE",
+    "destination": "67vi9ZFbiEsGTyJyf21nALzXKv9ZWheDeyzgUVcdkqAC",
+    "transfer_lamports": "1823425000",
+    "source_delta_lamports": "-1823435037",
+    "destination_delta_lamports": "1823425000"
+  },
+  "result": {
+    "blockTime": 1797861129,
+    "meta": {
+      "err": null,
+      "fee": 10037,
+      "preBalances": [
+        134166106695171,
+        21853163682,
+        1500001,
+        388876000,
+        42706560,
+        1,
+        1
+      ],
+      "postBalances": [
+        134164283260134,
+        21853163682,
+        1500001,
+        2212301000,
+        42706560,
+        1,
+        1
+      ],
+      "preTokenBalances": [],
+      "postTokenBalances": [],
+      "loadedAddresses": {
+        "readonly": [],
+        "writable": []
+      },
+      "innerInstructions": []
+    },
+    "slot": 484223957,
+    "transaction": [
+      "Aks2pXGqeLMANrOYnIbcl6pl5NWZaDodE3Ja7To95WxU0fLpKmvPA8kEBNAHjPx+UAtRKWqECobmlrSl96RBngDIxRnImy33EVpr5U1HUTE/Hs/n0VUnce6xEq7dRBtAe0Vqm88ITFQAK6R4jpkKDmYPDnD6v9uBTpupYNLcuogJAgEDB53yKeagdkeZrwXgCZl9pE2GCPv24JaySi2QQFEYLio/yha/+yWS3ihSSiGhrp6o7V4IAQQWneno5Zm2D0aEsiwk84yXmiogVcwCGHJaJYAe+fBzM5R1BMSTaeSWvBl4K0wQpiEq47fRA4jqRZ8+bm9Q2khQBcjyfPv2/vZzHwwtBqfVFxksVo7gioRfc9KXiM8DXDFFshqzRNgGLqlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAADupYfYsRsOJRRzLnnSHPJO18ADsLH2bprlyu/st3W2YEBQMCBAEEBAAAAAUCAAMMAgAAAOhBr2wAAAAABgAFAlgCAAAGAAkDePAAAAAAAAA=",
+      "base64"
+    ],
+    "transactionIndex": 50,
+    "version": "legacy"
+  }
+}
